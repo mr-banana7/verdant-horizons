@@ -22,11 +22,11 @@ Barra in basso con cinque schede; in alto, sempre visibili, l'Exchange scelto, �
 Il progetto Android (Capacitor 9) è nella cartella `android/`. Lo compila GitHub a ogni push su `main`:
 
 1. Carica tutto nel repo (branch `main`).
-2. Su GitHub apri **Actions › APK Android** e attendi la fine dell'esecuzione (pochi minuti; si può anche avviare a
-   mano con *Run workflow*).
-3. In fondo alla pagina dell'esecuzione, in **Artifacts**, scarica `verdant-horizons-apk`: è uno zip con
-   `app-debug.apk`.
-4. Sul telefono apri l'APK e consenti l'installazione da questa fonte quando Android lo chiede.
+2. Attendi qualche minuto che finisca **Actions › APK Android**.
+3. Dal telefono scarica l'APK dal link fisso, senza login:
+   **https://github.com/mr-banana7/verdant-horizons/releases/latest/download/verdant-horizons.apk**
+   (è anche in *Releases* nell'app GitHub). In alternativa, in Actions › ultima esecuzione › **Artifacts**.
+4. Apri il file e consenti l'installazione da quella fonte quando Android lo chiede.
 
 Le versioni successive si installano sopra la precedente senza perdere i dati, perché l'APK è sempre firmato con la
 stessa chiave (`android/app/verdant-debug.keystore`). È una chiave di debug: va bene per uso personale, ma per il Play
