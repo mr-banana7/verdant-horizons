@@ -24,7 +24,8 @@ const parts = (raw) =>
     .filter((p) => isTicker(p.ticker) && p.amount !== null && p.amount >= 0);
 
 function readOrder(o) {
-  const durationMs = num(o?.DurationMs);
+  const started = num(o?.StartedEpochMs), completion = num(o?.CompletionEpochMs);
+  const durationMs = num(o?.DurationMs) || (started && completion > started ? completion - started : null);
   const outputs = parts(o?.Outputs);
   if (!durationMs || durationMs <= 0 || !outputs.length) return null;
   return {
@@ -74,12 +75,14 @@ export function buildSnapshot(sites, storage, production) {
   if (production.status === 200 && Array.isArray(production.data))
     for (const line of production.data.slice(0, 200)) {
       if (!line || typeof line !== "object") continue;
-      const orders = (Array.isArray(line.Orders) ? line.Orders : []).slice(0, 200).map(readOrder).filter(Boolean);
+      const raw = Array.isArray(line.Orders) ? line.Orders : [];
+      const orders = raw.slice(0, 200).map(readOrder).filter(Boolean);
       baseFor(line.SiteId, line.PlanetName, line.PlanetNaturalId, line.PlanetIdentifier).lines.push({
         building: buildingOf(line, orders),
         capacity: Math.max(1, Math.min(200, Math.floor(num(line.Capacity) || 1))),
         efficiency: num(line.Efficiency),
         seenAt: fioTime(line.Timestamp), // when FIO last saw this line in the game
+        fioOrders: raw.length, // orders as FIO sent them, to spot any the app could not read
         orders,
       });
     }
@@ -141,6 +144,43 @@ export function scheduleLine(line, now) {
   };
 }
 
+/**
+ * What is probably happening now, for display only: from the FIO data the line moves on by
+ * itself. Finished orders free their building, queued orders start in turn and recurring orders
+ * go back to the end of the queue (as in the game). Stops after 14 days or 400 steps.
+ */
+export function simulateLine(line, now) {
+  const active = line.orders.filter((o) => !o.halted);
+  const running = active.filter((o) => o.started);
+  const queue = active.filter((o) => !o.started).map((o) => ({ order: o, fio: false }));
+  const slots = Math.max(line.capacity, running.length, 1);
+  const busy = []; // per slot: the item in progress
+  const items = [];
+  running.forEach((o, i) => {
+    const it = { order: o, slot: i, start: o.started, end: o.completion ?? o.started + o.durationMs, fio: true };
+    items.push(it);
+    busy[i] = it;
+  });
+  const limit = now + 14 * 86400e3;
+  const start = (slot, t) => {
+    const next = queue.shift();
+    if (!next) return (busy[slot] = null);
+    const it = { order: next.order, slot, start: t, end: t + next.order.durationMs, fio: false, again: next.again };
+    items.push(it);
+    busy[slot] = it;
+  };
+  for (let i = running.length; i < slots; i++) start(i, now);
+  for (let step = 0; step < 400; step++) {
+    let i = -1;
+    busy.forEach((it, k) => { if (it && (i < 0 || it.end < busy[i].end)) i = k; });
+    if (i < 0 || busy[i].end > limit) break;
+    const done = busy[i];
+    if (done.order.recurring) queue.push({ order: done.order, again: true });
+    start(i, done.end);
+  }
+  return items.sort((a, b) => a.end - b.end || a.start - b.start);
+}
+
 // ---- Formatting ----
 
 function span(ms) {
@@ -190,32 +230,46 @@ function allLines(now) {
 }
 
 function lineCard({ line, s, state, title }, now) {
-  const running = s.plan.filter((p) => p.running).sort((a, b) => a.end - b.end);
-  const orders = running
-    .map((p) => {
-      const total = p.end - p.start;
-      const pct = total > 0 ? Math.max(0, Math.min(100, ((now - p.start) / total) * 100)) : 0;
-      const when = p.end <= now ? "finito alle " + clock(p.end, now) : "fine " + clock(p.end, now) + " (fra " + span(p.end - now) + ")";
-      return `<div class="queue-order">▸ ${productText(p.order)} · ${when}<div class="queue-bar"><div style="width:${pct.toFixed(1)}%"></div></div></div>`;
-    })
-    .join("");
-  // Queued orders one by one, in the order the game will start them (estimated times).
-  const waiting = s.plan.filter((p) => !p.running).sort((a, b) => a.start - b.start);
-  const SHOWN = 8;
-  const queuedHtml = waiting
-    .slice(0, SHOWN)
-    .map(
-      (p) =>
-        `<div class="queue-order queued">⋯ ${productText(p.order)}${p.order.recurring ? " · ↻" : ""} · ` +
-        (p.start <= now ? "parte subito" : "parte " + clock(p.start, now)) +
-        `, fine ${clock(p.end, now)}</div>`,
+  // Reality (FIO) vs estimate (the app moves the queue on from the FIO data).
+  const sim = simulateLine(line, now);
+  const done = sim.filter((p) => p.end <= now);
+  const current = sim.filter((p) => p.start <= now && p.end > now);
+  // Future repeats of recurring orders are not listed: the ↻ on the order says it.
+  const waiting = sim.filter((p) => p.start > now && !p.again).sort((a, b) => a.start - b.start);
+  const lastEnd = Math.max(...sim.filter((p) => !p.again).map((p) => p.end));
+  const bar = (p) => {
+    const pct = Math.max(0, Math.min(100, ((now - p.start) / (p.end - p.start)) * 100));
+    return `<div class="queue-bar${p.fio ? "" : " sim"}"><div style="width:${pct.toFixed(1)}%"></div></div>`;
+  };
+  const doneHtml = done.length
+    ? `<div class="queue-order done">✓ Finiti (stima): ${done
+        .slice(-6)
+        .map((p) => `${productText(p.order)} alle ${escapeHTML(clock(p.end, now))}`)
+        .join(", ")}${done.length > 6 ? ` e altri ${done.length - 6}` : ""}</div>`
+    : "";
+  const currentHtml = current
+    .map((p) =>
+      p.fio
+        ? `<div class="queue-order">▸ ${productText(p.order)} · fine ${escapeHTML(clock(p.end, now))} (fra ${span(p.end - now)})${bar(p)}</div>`
+        : `<div class="queue-order sim">▹ ${productText(p.order)}${p.order.recurring ? " · ↻" : ""} · iniziato ${escapeHTML(clock(p.start, now))} (stima), fine ${escapeHTML(clock(p.end, now))} (fra ${span(p.end - now)})${bar(p)}</div>`,
     )
-    .join("") + (waiting.length > SHOWN ? `<div class="queue-order queued">… e altri ${waiting.length - SHOWN}</div>` : "");
+    .join("");
+  const SHOWN = 8;
+  const queuedHtml =
+    waiting
+      .slice(0, SHOWN)
+      .map(
+        (p) =>
+          `<div class="queue-order queued">⋯ ${productText(p.order)}${p.order.recurring ? " · ↻" : ""} · parte ${escapeHTML(clock(p.start, now))}, fine ${escapeHTML(clock(p.end, now))}</div>`,
+      )
+      .join("") + (waiting.length > SHOWN ? `<div class="queue-order queued">… e altri ${waiting.length - SHOWN}</div>` : "");
+  const orders = doneHtml + currentHtml;
   const idleSlots = s.slots - s.running;
   const more = [
-    s.queued ? `In coda: ${s.queued === 1 ? "1 ordine, finisce" : s.queued + " ordini, l'ultimo finisce"} ${clock(s.lastEnd, now)}` : "Nessun ordine in coda",
+    waiting.length ? `In coda: ${waiting.length === 1 ? "1 ordine, finisce" : waiting.length + " ordini, l'ultimo finisce"} ${clock(lastEnd, now)}` : "Nessun ordine in coda",
     idleSlots > 0 && !s.queued ? `${idleSlots} di ${s.slots} edifici senza ordini` : "",
     s.halted ? `⚠ ${s.halted === 1 ? "1 ordine sospeso" : s.halted + " ordini sospesi"}` : "",
+    line.fioOrders - line.orders.length === 1 ? "⚠ 1 ordine di FIO non leggibile" : line.fioOrders > line.orders.length ? `⚠ ${line.fioOrders - line.orders.length} ordini di FIO non leggibili` : "",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -227,7 +281,7 @@ function seenText(line, now) {
   if (!line.seenAt) return "";
   const old = now - line.seenAt > OLD_SNAPSHOT_MS;
   return (
-    `<div class="queue-seen${old ? " old" : ""}">FIO ha visto questa linea ${escapeHTML(clock(line.seenAt, now))} (${escapeHTML(ago(line.seenAt, now))})` +
+    `<div class="queue-seen${old ? " old" : ""}">FIO ha visto questa linea ${escapeHTML(clock(line.seenAt, now))} (${escapeHTML(ago(line.seenAt, now))}) con ${line.fioOrders ?? line.orders.length} ordini` +
     (old ? ". Gli ordini aggiunti dopo non compaiono: apri PROD nel gioco con FIO Client attivo." : "") +
     "</div>"
   );
@@ -322,7 +376,7 @@ export function renderQueues() {
       missing +
       " Gli orari tengono conto della durata reale; i materiali li verifica il Planner.";
     meta.className = old ? "hint warning" : "hint";
-    list.innerHTML = lines.map((l) => lineCard(l, now)).join("") || (missing ? "" : '<div class="hint">Nessuna linea di produzione in FIO.</div>');
+    list.innerHTML = (lines.length ? '<div class="queue-legend">▸ barra piena: dato FIO · ▹ barra a righe e corsivo: stima dell\'app</div>' : "") + lines.map((l) => lineCard(l, now)).join("") || (missing ? "" : '<div class="hint">Nessuna linea di produzione in FIO.</div>');
   }
 
   syncNotifications();

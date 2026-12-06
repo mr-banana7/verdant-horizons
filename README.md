@@ -98,10 +98,13 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 
 ## Novità della v45
 
-- **Quando FIO ha visto ogni linea:** sotto ogni linea c'è l'ora in cui FIO l'ha letta dal gioco (campo `Timestamp`
-  di `/production`). Se è più vecchia di 6 ore diventa arancione: gli ordini aggiunti dopo nel gioco non possono comparire.
-  In cima a Code c'è anche l'ora della linea meno recente.
-- Gli ordini in corso sono in ordine di fine.
+- **Code che vanno avanti da sole (stima):** tra una lettura FIO e l'altra l'app fa proseguire le code: gli ordini
+  finiti vengono dati per terminati, quelli in coda partono a turno, i ricorrenti ricominciano. Quello che arriva da FIO
+  ha la barra piena; la stima è in corsivo con la barra a righe. Ordini aggiunti nel gioco dopo l'ultima lettura FIO
+  restano invisibili finché FIO non li vede.
+- **Quando FIO ha visto ogni edificio e con quanti ordini:** dal campo `Timestamp` di `/production`, arancione oltre 6 h.
+  Se FIO manda ordini che l'app non riesce a leggere, lo dice («⚠ 1 ordine di FIO non leggibile»).
+- Ordini ordinati per fine dentro ogni edificio.
 
 ## Novità della v44
 
