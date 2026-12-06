@@ -11,6 +11,8 @@ import { initProfiles } from "./profiles.js";
 import { initFio } from "./fio.js";
 import { initFx } from "./fx.js";
 import { initQueues } from "./queues.js";
+import { initAlerts } from "./alerts.js";
+import { initNotifySettings } from "./notifyView.js";
 
 loadStore();
 initNav(); // restores saved field values before the sections render
@@ -23,6 +25,8 @@ initProfiles();
 initFio();
 initFx();
 initQueues();
+initAlerts();
+initNotifySettings();
 showView("dashboardView");
 
 // Last saved prices and recipes appear immediately; fresh ones are fetched if they are old.
@@ -30,5 +34,7 @@ restoreRecipes();
 restoreCache();
 autoUpdate();
 
-if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost"))
+// Inside the Android app files are already local: no service worker needed.
+const inApp = window.Capacitor?.isNativePlatform?.();
+if (!inApp && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost"))
   navigator.serviceWorker.register("./service-worker.js").catch(() => {});

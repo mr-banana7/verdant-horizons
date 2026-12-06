@@ -15,7 +15,7 @@
   </head>
   <body>
     <header class="app-topbar">
-      <div class="app-top-label">VERDANT <em>HORIZONS</em><small>APEX EDITION · v39</small></div>
+      <div class="app-top-label">VERDANT <em>HORIZONS</em><small>APEX EDITION · v40</small></div>
       <span class="app-top-right">FIO · MARKET</span>
     </header>
 
@@ -48,6 +48,10 @@
         <section class="panel">
           <div class="panel-title"><b>Prossime scadenze</b><button id="homeFioRefresh" type="button" class="small-button">Aggiorna da FIO</button></div>
           <div id="homeQueues" class="home-detail">Importa l'azienda da FIO per vedere le code.</div>
+        </section>
+        <section class="panel">
+          <div class="panel-title"><b>Alert di prezzo</b></div>
+          <div id="homeAlerts" class="watch-list"></div>
         </section>
         <section class="panel">
           <div class="panel-title"><b>Preferiti</b><button type="button" class="small-button secondary" data-nav="marketsView">Mercati</button></div>
@@ -120,6 +124,19 @@
             <div id="historyResults" class="scroll"></div>
           </details>
           <div id="historyInfo" class="hint history-info">Lo storico si carica aprendo la scheda.</div>
+        </section>
+        <section class="panel">
+          <b>Alert di prezzo</b>
+          <div class="alert-form">
+            <select id="alertSide" aria-label="Condizione">
+              <option value="bid">Avvisami se il Bid sale a ≥</option>
+              <option value="ask">Avvisami se l'Ask scende a ≤</option>
+            </select>
+            <input id="alertPrice" type="number" min="0" step="any" inputmode="decimal" aria-label="Prezzo" />
+            <button id="alertAdd" type="button" class="secondary">Aggiungi</button>
+            <span id="alertExchange" class="hint"></span>
+          </div>
+          <div id="alertList" class="alert-list"></div>
         </section>
         <section class="panel">
           <b>Ricette</b>
@@ -258,6 +275,7 @@
         <section class="panel more-list">
           <button type="button" class="secondary more-item" data-nav="bilancioView">▤ <span>Bilancio<small>Margine teorico dell'azienda</small></span></button>
           <button type="button" class="secondary more-item" data-nav="profilesView">▣ <span>Profili e FIO<small>Azienda, collegamento FIO, backup</small></span></button>
+          <button type="button" class="secondary more-item" data-nav="notifyView">🔔 <span>Notifiche<small>Code in scadenza e alert di prezzo</small></span></button>
           <button type="button" class="secondary more-item" data-nav="fxView">⇄ <span>Cambi<small>Tassi tra valute per confrontare gli Exchange</small></span></button>
           <button type="button" id="vhRefreshApp" class="secondary more-item">↻ <span>Aggiorna app<small>Scarica l'ultima versione</small></span></button>
         </section>
@@ -406,6 +424,40 @@
           <details class="info"><summary>ⓘ Dettagli</summary><p>Dati salvati esclusivamente nel browser di questo dispositivo: cancellando i dati del sito potrebbero andare
             persi. L’importazione FIO crea il profilo e registra basi ed edifici disponibili. Le code FIO compaiono in «Code»;
             il Planner cambia solo quando lo chiedi tu.</p></details>
+        </section>
+      </div>
+
+      <!-- Notifiche -->
+      <div id="notifyView" class="none" data-title="Notifiche" data-tab="moreView" data-back="moreView">
+        <section class="panel">
+          <div id="notifyStatus" class="muted-box">Verifica delle notifiche…</div>
+          <div class="row notify-actions">
+            <button id="notifyAsk" type="button" hidden>Consenti notifiche</button>
+            <button id="notifyTest" type="button" class="secondary">Prova una notifica</button>
+          </div>
+        </section>
+        <section class="panel">
+          <b>Code di produzione</b>
+          <label class="check-row"><input id="notifyQueues" type="checkbox" /> Avvisami quando una linea sta per restare senza lavoro</label>
+          <label>Con quanto anticipo
+            <select id="notifyLead">
+              <option value="0">Al momento</option>
+              <option value="15">15 minuti prima</option>
+              <option value="30">30 minuti prima</option>
+              <option value="60">1 ora prima</option>
+              <option value="120">2 ore prima</option>
+            </select>
+          </label>
+          <div id="notifyExactRow" class="exact-row" hidden>
+            <span id="notifyExactText" class="hint"></span>
+            <button id="notifyExactAsk" type="button" class="secondary small-button">Consenti orari precisi</button>
+          </div>
+          <p class="micro-note">Gli orari vengono dall'ultimo aggiornamento FIO: dopo aver cambiato le code in gioco, premi «Aggiorna da FIO».</p>
+        </section>
+        <section class="panel">
+          <b>Prezzi</b>
+          <label class="check-row"><input id="notifyPrices" type="checkbox" /> Notificami quando scatta un alert di prezzo</label>
+          <p class="micro-note">Gli alert si impostano dalla scheda di un materiale e vengono controllati a ogni download dei prezzi: ogni 5 minuti circa, mentre l'app è aperta.</p>
         </section>
       </div>
 

@@ -17,7 +17,28 @@ Barra in basso con cinque schede; in alto, sempre visibili, l'Exchange scelto, �
 | **Code** | Code reali da FIO con orari di fine; sotto, richiudibile, la simulazione del Planner |
 | **Altro** | Bilancio, Profili e collegamento FIO, Cambi (tassi di riferimento), Aggiorna app |
 
-## Usarla
+## App Android (APK)
+
+Il progetto Android (Capacitor 9) è nella cartella `android/`. Lo compila GitHub a ogni push su `main`:
+
+1. Carica tutto nel repo (branch `main`).
+2. Su GitHub apri **Actions › APK Android** e attendi la fine dell'esecuzione (pochi minuti; si può anche avviare a
+   mano con *Run workflow*).
+3. In fondo alla pagina dell'esecuzione, in **Artifacts**, scarica `verdant-horizons-apk`: è uno zip con
+   `app-debug.apk`.
+4. Sul telefono apri l'APK e consenti l'installazione da questa fonte quando Android lo chiede.
+
+Le versioni successive si installano sopra la precedente senza perdere i dati, perché l'APK è sempre firmato con la
+stessa chiave (`android/app/verdant-debug.keystore`). È una chiave di debug: va bene per uso personale, ma per il Play
+Store serve una chiave di rilascio privata, da non mettere nel repo.
+
+Nell'app le notifiche delle code sono native: arrivano anche ad app chiusa. Per avere l'orario esatto, in
+Altro › Notifiche premi «Consenti orari precisi». Gli alert di prezzo vengono controllati mentre l'app è aperta.
+
+Per compilare in locale servono Node 24, JDK 21 e Android Studio: `npm ci`, `npm run android`, poi apri `android/`
+in Android Studio.
+
+## Usarla nel browser
 
 Pubblicata su GitHub Pages (o qualsiasi hosting HTTPS) si installa come app dal browser del telefono.
 
@@ -45,7 +66,10 @@ js/api.js             chiamate FIO pubbliche e autenticate
 js/markets.js         Mercati, scheda materiale, preferiti, cache dei prezzi
 js/history.js         storico e grafici della scheda materiale
 js/production.js      PROD · Ricette
-js/queues.js          code reali da FIO (Planner e Home)
+js/queues.js          code reali da FIO (Planner e Home) e avvisi di scadenza
+js/notify.js          notifiche: browser o plugin nativo Android
+js/notifyView.js      pagina Altro › Notifiche
+js/alerts.js          alert di prezzo
 js/planner.js         Planner
 js/balance.js         Bilancio e Dashboard
 js/profiles.js        Profili, watchlist, backup
@@ -53,7 +77,10 @@ js/fio.js             collegamento FIO in sola lettura
 js/fx.js              Cambi: tassi di riferimento e conversione
 js/nav.js             schede in basso, pagine con «indietro», preferenze, aggiornamento app
 js/util.js            funzioni di formato e di supporto
-service-worker.js     cache offline (network-first)
+service-worker.js     cache offline (network-first), solo nel browser
+android/              progetto Android generato da Capacitor (icone, firma, permessi)
+scripts/build-www.mjs copia l'app in www/ per Capacitor
+.github/workflows/    compilazione automatica dell'APK
 ```
 
 I moduli non si "avvolgono" a vicenda: quando cambia qualcosa (nuovi prezzi, ricette caricate, profilo attivo…)
@@ -65,6 +92,16 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
   DOM, e viene inviata unicamente a `https://rest.fnar.net` nell'header `Authorization`.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
+
+## Novità della v40
+
+- **Notifiche delle code:** avviso quando una linea sta per restare senza lavoro, con anticipo regolabile (Altro ›
+  Notifiche). Nell'app Android sono notifiche di sistema programmate (plugin LocalNotifications); nel browser
+  funzionano solo ad app aperta.
+- **Alert di prezzo** dalla scheda del materiale («Bid sale a ≥», «Ask scende a ≤» sull'Exchange selezionato), controllati
+  a ogni download; quelli scattati compaiono in Home e possono essere riattivati.
+- Con l'app aperta i prezzi si aggiornano da soli ogni 5 minuti circa.
+- Progetto Android e workflow GitHub Actions che produce l'APK.
 
 ## Novità della v39 (nuova interfaccia)
 

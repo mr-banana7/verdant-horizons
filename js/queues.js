@@ -8,6 +8,7 @@ import { db, activeProfile, commitPlanner } from "./store.js";
 import { recipeLabel } from "./production.js";
 import { showView } from "./nav.js";
 import { hasFioSession, importCompany } from "./fio.js";
+import { GROUP, scheduleGroup, settings } from "./notify.js";
 import { $, code, escapeHTML, fillSelect, isTicker, money } from "./util.js";
 
 const SOON_MS = 2 * 3600e3; // a line free within 2 h is highlighted
@@ -200,6 +201,25 @@ function ago(iso, now) {
 }
 
 let hadSnapshot = null;
+let notifiedFor = "";
+
+/** Schedule "a line is about to run out of work" notifications from the FIO snapshot. */
+function syncNotifications(force = false) {
+  const snap = snapshot();
+  const prefs = settings();
+  const signature = [activeProfile()?.name, snap?.syncedAt, prefs.queues, prefs.lead].join("|");
+  if (!force && signature === notifiedFor) return;
+  notifiedFor = signature;
+  const now = Date.now();
+  const events = !snap || !prefs.queues ? [] : allLines(now)
+    .filter((l) => l.state.sortKey !== Infinity && l.s.firstIdle > now)
+    .map((l) => ({
+      at: l.s.firstIdle - prefs.lead * 60000,
+      title: `Coda in scadenza: ${l.title}`,
+      body: `${l.s.lastEnd > l.s.firstIdle ? "Un edificio resta" : "La linea resta"} senza lavoro alle ${clock(l.s.firstIdle, now)}.`,
+    }));
+  scheduleGroup(GROUP.queues, events);
+}
 
 export function renderQueues() {
   const now = Date.now();
@@ -234,6 +254,8 @@ export function renderQueues() {
     meta.className = old ? "hint warning" : "hint";
     list.innerHTML = lines.map((l) => lineCard(l, now)).join("") || (missing ? "" : '<div class="hint">Nessuna linea di produzione in FIO.</div>');
   }
+
+  syncNotifications();
 
   // Home: the next lines to run out of work.
   const home = $("homeQueues");
@@ -318,6 +340,7 @@ export function initQueues() {
   $("fioQueuesRefresh").addEventListener("click", refresh);
   $("homeFioRefresh").addEventListener("click", refresh);
   on("profiles", renderQueues);
+  on("notify", () => syncNotifications(true));
   on("view", (name) => {
     if (name === "plannerView" || name === "dashboardView") renderQueues();
   });

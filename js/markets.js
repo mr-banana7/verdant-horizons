@@ -442,6 +442,7 @@ async function update() {
     );
     if (market.chosenMaterial && currentView() === "materialView") loadHistory();
     saveCache();
+    emit("prices"); // fresh download: price alerts are checked now
     loadRecipes();
   } catch (e) {
     lastError = e.message;
@@ -531,5 +532,12 @@ export function initMarkets() {
     if (currentView() === "materialView") renderRank();
   });
   renderFreshness();
-  setInterval(renderFreshness, 60000);
+  // While the app is open, prices refresh by themselves (autoUpdate waits 5 minutes between downloads).
+  setInterval(() => {
+    renderFreshness();
+    if (document.visibilityState === "visible") autoUpdate();
+  }, 60000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") autoUpdate();
+  });
 }
