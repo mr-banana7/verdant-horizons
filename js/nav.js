@@ -1,4 +1,4 @@
-// Navigation: bottom tab bar, sub-pages with a back button, saved preferences, app refresh.
+// Navigation: bottom tab bar, sub-pages with a back button, saved preferences.
 import { emit } from "./state.js";
 import { KEYS } from "./store.js";
 import { $, readJSON, writeJSON } from "./util.js";
@@ -54,21 +54,6 @@ function savePrefs() {
   writeJSON(KEYS.prefs, { ...readJSON(KEYS.prefs), ...Object.fromEntries(PREF_IDS.map((id) => [id, $(id).value])) });
 }
 
-/** Drop cached app files, ask the service worker for a new version, then reload. */
-async function refreshApp() {
-  const button = $("vhRefreshApp");
-  button.disabled = true;
-  try {
-    if ("caches" in window) for (const k of await caches.keys()) if (k.startsWith("verdant-")) await caches.delete(k);
-    await (await navigator.serviceWorker?.getRegistration())?.update();
-  } catch (err) {
-    console.warn("Aggiornamento cache non completo", err);
-  }
-  const url = new URL(location.href);
-  url.searchParams.set("r", Date.now().toString());
-  location.replace(url.href);
-}
-
 export function initNav() {
   // One listener for every [data-nav] button, including those rendered later.
   document.addEventListener("click", (e) => {
@@ -76,7 +61,6 @@ export function initNav() {
     if (b) showView(b.dataset.nav);
   });
   $("viewBack").addEventListener("click", goBack);
-  $("vhRefreshApp").addEventListener("click", refreshApp);
   restorePrefs();
   for (const id of PREF_IDS) $(id).addEventListener("change", savePrefs);
 }

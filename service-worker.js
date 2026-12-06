@@ -1,6 +1,6 @@
 // Network-first for the app's own files, with an offline fallback.
 // FIO requests (another origin) are never intercepted or cached.
-const CACHE = "verdant-horizons-v41";
+const CACHE = "verdant-horizons-v42";
 const STATIC = [
   "./",
   "./index.html",
@@ -22,6 +22,8 @@ const STATIC = [
   "./js/alerts.js",
   "./js/notify.js",
   "./js/notifyView.js",
+  "./js/updates.js",
+  "./js/version.js",
   "./js/profiles.js",
   "./js/state.js",
   "./js/store.js",

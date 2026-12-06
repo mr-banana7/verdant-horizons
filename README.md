@@ -22,11 +22,11 @@ Barra in basso con cinque schede; in alto, sempre visibili, l'Exchange scelto, �
 Il progetto Android (Capacitor 9) è nella cartella `android/`. Lo compila GitHub a ogni push su `main`:
 
 1. Carica tutto nel repo (branch `main`).
-2. Su GitHub apri **Actions › APK Android** e attendi la fine dell'esecuzione (pochi minuti; si può anche avviare a
-   mano con *Run workflow*).
-3. In fondo alla pagina dell'esecuzione, in **Artifacts**, scarica `verdant-horizons-apk`: è uno zip con
-   `app-debug.apk`.
-4. Sul telefono apri l'APK e consenti l'installazione da questa fonte quando Android lo chiede.
+2. Attendi qualche minuto che finisca **Actions › APK Android**.
+3. Dal telefono scarica l'APK dal link fisso, senza login:
+   **https://github.com/mr-banana7/verdant-horizons/releases/latest/download/verdant-horizons.apk**
+   (è anche in *Releases* nell'app GitHub). In alternativa, in Actions › ultima esecuzione › **Artifacts**.
+4. Apri il file e consenti l'installazione da quella fonte quando Android lo chiede.
 
 Le versioni successive si installano sopra la precedente senza perdere i dati, perché l'APK è sempre firmato con la
 stessa chiave (`android/app/verdant-debug.keystore`). È una chiave di debug: va bene per uso personale, ma per il Play
@@ -92,6 +92,18 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
   DOM, e viene inviata unicamente a `https://rest.fnar.net` nell'header `Authorization`.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
+
+## Novità della v42
+
+- Barra superiore compatta e fissa: sezione, Exchange e ↻ su una riga, età dei prezzi sotto.
+- **Corretto:** nell'app Android l'intestazione finiva sotto la barra di stato (ora, batteria). Ora la barra lascia lo
+  spazio indicato da Android (`env(safe-area-inset-top)`).
+- **Corretto:** sotto il contenuto lo sfondo ripartiva con una fascia più chiara.
+- Nome e versione dell'app spostati in Altro.
+- **Aggiornamenti dall'app Android:** all'avvio e al ritorno nell'app (al massimo una volta all'ora) l'app controlla l'ultima release su GitHub; se è
+  più recente compare «Scarica e installa» in Home. In Altro, «Controlla aggiornamenti» verifica subito. Android chiede sempre di
+  confermare l'installazione. Il numero di versione sta in `js/version.js`, deve coincidere con `package.json` (la build
+  si ferma se non è così) e va alzato insieme a `versionCode` in `android/app/build.gradle`.
 
 ## Novità della v41
 
