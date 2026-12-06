@@ -13,6 +13,7 @@ import { initFx } from "./fx.js";
 import { initQueues } from "./queues.js";
 import { initAlerts } from "./alerts.js";
 import { initNotifySettings } from "./notifyView.js";
+import { initUpdates } from "./updates.js";
 
 loadStore();
 initNav(); // restores saved field values before the sections render
@@ -27,6 +28,7 @@ initFx();
 initQueues();
 initAlerts();
 initNotifySettings();
+initUpdates();
 showView("dashboardView");
 
 // Last saved prices and recipes appear immediately; fresh ones are fetched if they are old.

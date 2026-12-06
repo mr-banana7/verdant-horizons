@@ -22,6 +22,8 @@ const STATIC = [
   "./js/alerts.js",
   "./js/notify.js",
   "./js/notifyView.js",
+  "./js/updates.js",
+  "./js/version.js",
   "./js/profiles.js",
   "./js/state.js",
   "./js/store.js",

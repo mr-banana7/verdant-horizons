@@ -13,6 +13,7 @@ export const KEYS = {
   fx: "verdant-horizons-fx-v39", // manual exchange rates to a reference currency
   notify: "verdant-horizons-notify-v40",
   alerts: "verdant-horizons-alerts-v40",
+  updates: "verdant-horizons-updates-v42",
 };
 export const NO_PROFILE = "__unassigned";
 

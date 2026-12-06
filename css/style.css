@@ -486,3 +486,5 @@ details.fold[open] > summary { margin-bottom: 10px; }
 .freshness.stale { color: var(--gold); }
 .freshness.error { color: #ffaaa4; white-space: normal; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.update-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-color: var(--orange); font-weight: 600; }
+.update-banner button { flex: 0 0 auto; }

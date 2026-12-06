@@ -57,7 +57,8 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk verdant-horizons.apk
           gh release delete apk --yes --cleanup-tag || true
+          VERSION=$(node -p "parseInt(require('./package.json').version, 10)")
           gh release create apk verdant-horizons.apk \
-            --title "Verdant Horizons · APK Android" \
+            --title "Verdant Horizons v$VERSION" \
             --notes "Ultima versione compilata da main (${GITHUB_SHA::7}). Scarica verdant-horizons.apk e aprilo sul telefono; si installa sopra la precedente senza perdere i dati." \
             --target "$GITHUB_SHA" --latest

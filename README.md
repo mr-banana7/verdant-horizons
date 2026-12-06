@@ -100,6 +100,10 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
   spazio indicato da Android (`env(safe-area-inset-top)`).
 - **Corretto:** sotto il contenuto lo sfondo ripartiva con una fascia più chiara.
 - Nome e versione dell'app spostati in Altro.
+- **Aggiornamenti dall'app Android:** all'avvio (al massimo ogni 6 ore) l'app controlla l'ultima release su GitHub; se è
+  più recente compare «Scarica e installa» in Home, e lo stesso fa «Aggiorna app» in Altro. Android chiede sempre di
+  confermare l'installazione. Il numero di versione sta in `js/version.js`, deve coincidere con `package.json` (la build
+  si ferma se non è così) e va alzato insieme a `versionCode` in `android/app/build.gradle`.
 
 ## Novità della v41
 
