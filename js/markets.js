@@ -332,7 +332,7 @@ export function renderFreshness() {
   const ex = code($("exchange").value);
   let text;
   let kind = "";
-  if (updating) text = "Scarico i prezzi da FIO… (tocca Annulla per interrompere)";
+  if (updating) text = "Scarico i prezzi da FIO… (tocca ✕ per interrompere)";
   else if (!market.downloaded) text = "Prezzi non ancora scaricati: premi Aggiorna.";
   else {
     const old = Date.now() - new Date(market.downloaded).getTime() > STALE_AFTER_MS;
@@ -373,7 +373,12 @@ export function restoreCache() {
   const all = c.all.filter((x) => x && typeof x === "object" && code(x.ExchangeCode) && tickerOf(x));
   const codes = [...new Set(all.map((x) => code(x.ExchangeCode)))].sort();
   const labels = new Map(c.exchanges.filter((o) => Array.isArray(o) && codes.includes(o[0])).map((o) => [o[0], String(o[1])]));
-  fillSelect($("exchange"), codes.map((id) => [id, labels.get(id) || id]));
+  // Labels saved by v41 and earlier read "Name · CODE": show the code first.
+  const label = (id) => {
+    const l = labels.get(id) || id;
+    return l.endsWith(" · " + id) ? id + " · " + l.slice(0, -(id.length + 3)) : l;
+  };
+  fillSelect($("exchange"), codes.map((id) => [id, label(id)]));
   $("exchange").value = codes.includes(c.selected) ? c.selected : codes.includes("IC1") ? "IC1" : codes[0];
   market.all = all;
   market.materials = new Map((Array.isArray(c.materials) ? c.materials : []).filter((m) => Array.isArray(m) && typeof m[1] === "string"));
@@ -407,8 +412,9 @@ async function update() {
   const { signal } = controller;
   lastError = "";
   renderFreshness();
-  button.textContent = "✕ Annulla";
-  button.classList.add("secondary");
+  button.innerHTML = '<span aria-hidden="true">✕</span><span class="sr-only">Annulla</span>';
+  button.title = "Annulla il download";
+  button.classList.add("busy");
   resetHistory("Aggiornamento dello storico in attesa…");
   $("export").disabled = true;
   setStatus("Verifica elenco mercati e prezzi FIO…");
@@ -436,7 +442,8 @@ async function update() {
       }
     const select = $("exchange");
     const previous = code(select.value);
-    fillSelect(select, codes.map((id) => [id, (names.get(id) || STATION_FALLBACK[id] || "Exchange") + " · " + id]));
+    // Code first: the picker in the top bar is narrow.
+    fillSelect(select, codes.map((id) => [id, id + " · " + (names.get(id) || STATION_FALLBACK[id] || "Exchange")]));
     orderCache.clear();
     if (market.all.length && market.downloaded) {
       market.previous = new Map(market.all.map((x) => [prevKey(tickerOf(x), code(x.ExchangeCode)), { bid: validNum(x.Bid) }]));
@@ -475,8 +482,9 @@ async function update() {
   } finally {
     updating = false;
     controller = null;
-    button.textContent = "↻ Aggiorna";
-    button.classList.remove("secondary");
+    button.innerHTML = '<span aria-hidden="true">↻</span><span class="sr-only">Aggiorna</span>';
+    button.title = "Scarica prezzi e ricette FIO";
+    button.classList.remove("busy");
     renderFreshness();
   }
 }

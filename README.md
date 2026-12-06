@@ -93,6 +93,14 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
 
+## Novità della v42
+
+- Barra superiore compatta e fissa: sezione, Exchange e ↻ su una riga, età dei prezzi sotto.
+- **Corretto:** nell'app Android l'intestazione finiva sotto la barra di stato (ora, batteria). Ora la barra lascia lo
+  spazio indicato da Android (`env(safe-area-inset-top)`).
+- **Corretto:** sotto il contenuto lo sfondo ripartiva con una fascia più chiara.
+- Nome e versione dell'app spostati in Altro.
+
 ## Novità della v41
 
 - **Corretto:** il pulsante «Aggiorna» poteva restare bloccato per sempre se una richiesta a FIO non rispondeva (rete

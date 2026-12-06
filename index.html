@@ -14,23 +14,18 @@
     <script type="module" src="./js/main.js"></script>
   </head>
   <body>
-    <header class="app-topbar">
-      <div class="app-top-label">VERDANT <em>HORIZONS</em><small>APEX EDITION · v41</small></div>
-      <span class="app-top-right">FIO · MARKET</span>
+    <!-- Top bar: section, Exchange and refresh, below Android's status bar -->
+    <header id="exchangeBar" class="app-bar">
+      <div class="app-bar-row">
+        <button id="viewBack" class="back-button" type="button" hidden aria-label="Indietro">‹</button>
+        <h1 id="vhActiveSection" class="vh-section-name" aria-live="polite">Home</h1>
+        <select id="exchange" class="exchange-chip" aria-label="Exchange"><option value="">Exchange</option></select>
+        <button id="update" class="refresh-button" title="Scarica prezzi e ricette FIO"><span aria-hidden="true">↻</span><span class="sr-only">Aggiorna</span></button>
+      </div>
+      <div id="freshness" class="freshness" role="status">Prezzi non ancora scaricati.</div>
     </header>
 
     <main>
-      <!-- Exchange and price freshness: always visible -->
-      <div id="exchangeBar" class="exchange-bar">
-        <select id="exchange" aria-label="Exchange"><option value="">Carica i mercati con Aggiorna</option></select>
-        <button id="update" title="Scarica prezzi e ricette FIO">↻ Aggiorna</button>
-        <div id="freshness" class="freshness" role="status">Prezzi non ancora scaricati.</div>
-      </div>
-
-      <div class="section-head">
-        <button id="viewBack" class="secondary back-button" type="button" hidden aria-label="Indietro">‹</button>
-        <h1 id="vhActiveSection" class="vh-section-name" aria-live="polite">Home</h1>
-      </div>
 
       <!-- Home -->
       <div id="dashboardView" data-title="Home" data-tab="dashboardView">
@@ -280,7 +275,7 @@
           <button type="button" id="vhRefreshApp" class="secondary more-item">↻ <span>Aggiorna app<small>Scarica l'ultima versione</small></span></button>
         </section>
         <section class="panel">
-          <b>Informazioni sui dati</b>
+          <b>Verdant Horizons · v42</b>
           <p class="micro-note">
             Fonte: <a href="https://doc.fnar.net/" target="_blank" rel="noopener">FIO</a>. «Scaricato» indica l’ora della
             richiesta, non l’ultimo aggiornamento del mercato. Nessuna operazione viene eseguita nel gioco. Strumento non
