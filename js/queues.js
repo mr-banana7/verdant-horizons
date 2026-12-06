@@ -39,6 +39,15 @@ function readOrder(o) {
   };
 }
 
+/** FIO "Timestamp" of a line (ISO, usually UTC without "Z") in ms, or null. */
+function fioTime(v) {
+  if (typeof v === "number") return Number.isFinite(v) && v > 0 ? v : null;
+  const t = String(v ?? "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(t)) return null;
+  const ms = Date.parse(/(Z|[+-]\d{2}:?\d{2})$/i.test(t) ? t : t + "Z");
+  return Number.isFinite(ms) ? ms : null;
+}
+
 /** Building ticker of a line: its Type when it looks like a ticker, else the recipe prefix ("FRM:…"). */
 function buildingOf(line, orders) {
   const type = code(line?.Type);
@@ -70,6 +79,7 @@ export function buildSnapshot(sites, storage, production) {
         building: buildingOf(line, orders),
         capacity: Math.max(1, Math.min(200, Math.floor(num(line.Capacity) || 1))),
         efficiency: num(line.Efficiency),
+        seenAt: fioTime(line.Timestamp), // when FIO last saw this line in the game
         orders,
       });
     }
@@ -161,6 +171,11 @@ function lineState(s, now) {
 
 // ---- Rendering ----
 
+const oldestSeen = (snap) => {
+  const t = snap.bases.flatMap((b) => b.lines.map((l) => l.seenAt)).filter(Boolean);
+  return t.length ? Math.min(...t) : null;
+};
+
 const snapshot = () => activeProfile()?.fioSnapshot;
 
 function allLines(now) {
@@ -175,7 +190,7 @@ function allLines(now) {
 }
 
 function lineCard({ line, s, state, title }, now) {
-  const running = s.plan.filter((p) => p.running);
+  const running = s.plan.filter((p) => p.running).sort((a, b) => a.end - b.end);
   const orders = running
     .map((p) => {
       const total = p.end - p.start;
@@ -204,11 +219,22 @@ function lineCard({ line, s, state, title }, now) {
   ]
     .filter(Boolean)
     .join(" · ");
-  return `<div class="queue-line ${state.kind}"><div class="queue-head"><strong>${escapeHTML(title)}</strong><span class="queue-end">${escapeHTML(state.label)}</span></div>${orders}${queuedHtml}<div class="queue-more">${escapeHTML(more)}</div></div>`;
+  return `<div class="queue-line ${state.kind}"><div class="queue-head"><strong>${escapeHTML(title)}</strong><span class="queue-end">${escapeHTML(state.label)}</span></div>${orders}${queuedHtml}<div class="queue-more">${escapeHTML(more)}</div>${seenText(line, now)}</div>`;
+}
+
+/** When FIO saw the line: anything changed in the game after that is not here. */
+function seenText(line, now) {
+  if (!line.seenAt) return "";
+  const old = now - line.seenAt > OLD_SNAPSHOT_MS;
+  return (
+    `<div class="queue-seen${old ? " old" : ""}">FIO ha visto questa linea ${escapeHTML(clock(line.seenAt, now))} (${escapeHTML(ago(line.seenAt, now))})` +
+    (old ? ". Gli ordini aggiunti dopo non compaiono: apri PROD nel gioco con FIO Client attivo." : "") +
+    "</div>"
+  );
 }
 
 function ago(iso, now) {
-  const ms = now - new Date(iso).getTime();
+  const ms = now - (typeof iso === "number" ? iso : new Date(iso).getTime());
   return ms < 60000 ? "adesso" : span(ms) + " fa";
 }
 
@@ -291,6 +317,7 @@ export function renderQueues() {
       snap.productionStatus !== 200 ? " Code non disponibili da FIO (HTTP " + snap.productionStatus + ")." : "";
     meta.textContent =
       `Dati FIO aggiornati ${ago(snap.syncedAt, now)}.` +
+      (oldestSeen(snap) ? ` FIO li ha raccolti dal gioco ${ago(oldestSeen(snap), now)} (la linea meno recente): se dopo hai cambiato le code, qui non si vede.` : "") +
       (old ? " Sono vecchi: gli ordini messi in coda dopo non compaiono." : "") +
       missing +
       " Gli orari tengono conto della durata reale; i materiali li verifica il Planner.";

@@ -96,6 +96,13 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
 
+## Novità della v45
+
+- **Quando FIO ha visto ogni linea:** sotto ogni linea c'è l'ora in cui FIO l'ha letta dal gioco (campo `Timestamp`
+  di `/production`). Se è più vecchia di 6 ore diventa arancione: gli ordini aggiunti dopo nel gioco non possono comparire.
+  In cima a Code c'è anche l'ora della linea meno recente.
+- Gli ordini in corso sono in ordine di fine.
+
 ## Novità della v44
 
 - **Ordini in coda visibili:** in Code ogni linea elenca anche gli ordini in attesa, uno per riga, con l'orario stimato di
