@@ -1,7 +1,7 @@
-// Analisi (cross-Exchange table + CXPC daily history) and ADV charts.
+// Material sheet: CXPC daily history (table + CSV) and SVG charts.
 import { getJSON } from "./api.js";
 import { market, on } from "./state.js";
-import { $, code, csvCell, dateValue, escapeHTML, formatInt, money, saveBlob, tickerOf, validNum } from "./util.js";
+import { $, code, csvCell, dateValue, escapeHTML, formatInt, money, saveBlob, validNum } from "./util.js";
 
 const history = { rows: [], key: "", days: 30, requestId: 0 };
 let graphMode = "volume";
@@ -62,43 +62,11 @@ export async function loadHistory() {
   }
 }
 
-/** Summary + per-Exchange table for the chosen material. */
-export function drawAnalysis() {
-  const metrics = $("analysisMetrics");
-  const chart = $("analysisChart");
-  if (!market.all.length) {
-    metrics.innerHTML = '<div class="muted-box">Nessun dato caricato.</div>';
-    chart.innerHTML = "";
-    return;
-  }
-  const records = market.all
-    .filter((x) => tickerOf(x) === market.chosenMaterial && market.availableCodes.has(code(x.ExchangeCode)))
-    .sort((a, b) => code(a.ExchangeCode).localeCompare(code(b.ExchangeCode)));
-  const exchanges = new Set(market.all.map((x) => code(x.ExchangeCode))).size;
-  const tile = (label, value) => `<div class="quote"><div class="mini">${label}</div><strong>${value}</strong></div>`;
-  metrics.innerHTML =
-    tile("Exchange rilevati", exchanges) +
-    tile("Prodotti nel mercato scelto", market.current.length) +
-    tile("Quotazioni del materiale scelto", records.length);
-  if (!records.length) {
-    chart.innerHTML = '<div class="muted-box">Seleziona un materiale.</div>';
-    return;
-  }
-  const rows = records
-    .map(
-      (r) =>
-        `<tr><td>${escapeHTML(code(r.ExchangeCode))}</td><td>${money(validNum(r.Bid))}</td><td>${money(validNum(r.Ask))}</td><td>${escapeHTML(r.Demand ?? "—")}</td><td>${escapeHTML(r.Supply ?? "—")}</td></tr>`,
-    )
-    .join("");
-  chart.innerHTML = `<table><thead><tr><th>Exchange</th><th>Bid</th><th>Ask</th><th>Domanda</th><th>Offerta</th></tr></thead><tbody>${rows}</tbody></table><small class="warning">Valute locali diverse: i numeri non rappresentano profitti tra mercati.</small>`;
-}
-
 const shownRows = () => history.rows.slice(-history.days);
 
 function redrawHistory() {
   if (!history.rows.length) return;
-  const pickLabel = $("materialPick").selectedOptions[0]?.textContent || history.key.split(".")[0];
-  $("historyHeading").textContent = "Storico · " + history.key + " · " + pickLabel;
+  $("historyHeading").textContent = "Storico scambi · " + history.key;
   const shown = shownRows();
   const newestFirst = [...shown].reverse();
   const max = Math.max(1, ...shown.map((x) => x.traded));
@@ -222,6 +190,6 @@ export function initHistory() {
     });
   $("advDays").addEventListener("change", drawTest);
   on("view", (name) => {
-    if (name === "testView") drawTest();
+    if (name === "materialView") drawTest();
   });
 }

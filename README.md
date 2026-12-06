@@ -6,17 +6,16 @@ build e nessun dato inviato altrove. Profili e pianificazioni restano nel browse
 
 ## Sezioni
 
-| Sezione | Cosa fa |
+Barra in basso con cinque schede; in alto, sempre visibili, l'Exchange scelto, «Aggiorna» e l'età dei prezzi.
+
+| Scheda | Cosa fa |
 | --- | --- |
-| **Mercati** | Bid/Ask/domanda/offerta di un materiale in tutti gli Exchange, i 5 migliori ordini e l'export CSV del mercato |
-| **Analisi** | Tabella tra Exchange e storico giornaliero CXPC (7/30/90 giorni) con export CSV |
-| **ADV · Grafici** | Grafici SVG di quantità, prezzo medio ponderato e valore scambiato |
-| **PROD · Ricette** | Tutte le ricette FIO con margine per ciclo e per ora (input all'Ask, output al Bid) |
-| **Planner · Code** | Scorte iniziali, linee di produzione e simulazione cronologica di blocchi e ritardi |
-| **Bilancio** | Ricavi, costi e margine teorico per azienda, con import delle linee dal Planner |
-| **Dashboard** | Panoramica dell'azienda attiva |
-| **Profili e preferiti** | Profili locali, watchlist, import dell'azienda da FIO (sola lettura) e backup JSON |
-| **Cambi** | Conversione tra valute con un tasso inserito a mano |
+| **Home** | Azienda attiva, prossime scadenze delle code FIO, preferiti con il prezzo e la variazione |
+| **Mercati** | Lista dei materiali con Bid/Ask e variazione dall'ultimo download; ricerca; preferiti in cima |
+| **Scheda materiale** | Si apre toccando qualsiasi codice: prezzi in tutti gli Exchange (ordinati in una valuta se imposti i cambi), ordini 5+5, storico e grafici CXPC, ricette che lo producono/usano, comandi APEX da copiare, ☆ preferito |
+| **Produzione** | Tutte le ricette FIO in righe compatte con il margine all'ora (input all'Ask, output al Bid) |
+| **Code** | Code reali da FIO con orari di fine; sotto, richiudibile, la simulazione del Planner |
+| **Altro** | Bilancio, Profili e collegamento FIO, Cambi (tassi di riferimento), Aggiorna app |
 
 ## Usarla
 
@@ -43,16 +42,16 @@ js/main.js            avvio
 js/state.js           stato condiviso + piccolo bus di eventi (market, recipes, profiles, company, view)
 js/store.js           localStorage: profili, dati per azienda, backup (formati compatibili con v21–v36)
 js/api.js             chiamate FIO pubbliche e autenticate
-js/markets.js         Mercati
-js/history.js         Analisi e ADV
+js/markets.js         Mercati, scheda materiale, preferiti, cache dei prezzi
+js/history.js         storico e grafici della scheda materiale
 js/production.js      PROD · Ricette
 js/queues.js          code reali da FIO (Planner e Home)
 js/planner.js         Planner
 js/balance.js         Bilancio e Dashboard
 js/profiles.js        Profili, watchlist, backup
 js/fio.js             collegamento FIO in sola lettura
-js/fx.js              Cambi
-js/nav.js             menu, sezioni, preferenze, aggiornamento app
+js/fx.js              Cambi: tassi di riferimento e conversione
+js/nav.js             schede in basso, pagine con «indietro», preferenze, aggiornamento app
 js/util.js            funzioni di formato e di supporto
 service-worker.js     cache offline (network-first)
 ```
@@ -66,6 +65,17 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
   DOM, e viene inviata unicamente a `https://rest.fnar.net` nell'header `Authorization`.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
+
+## Novità della v39 (nuova interfaccia)
+
+- Navigazione a schede in basso; l'app si apre sulla Home.
+- Mercati diventa una lista toccabile; Analisi e ADV confluiscono nella **scheda materiale**.
+- **Dove vendere:** con i tassi impostati in Cambi gli Exchange vengono ordinati per Bid convertito e il prezzo migliore
+  è evidenziato. Senza tassi l'app non indica un «migliore», perché le valute non sono confrontabili.
+- Variazione dei prezzi rispetto al download precedente (▲▼).
+- Preferiti con ☆ dalla scheda: legati al profilo attivo, o al dispositivo se non c'è un profilo.
+- Comandi APEX della scheda (`CXOB`, `CXPO`, `CXPC`, `CXM`, `MAT`) copiabili con un tocco.
+- Spiegazioni lunghe richiuse in «ⓘ»; simulazione del Planner richiusa quando ci sono le code FIO.
 
 ## Novità della v38
 

@@ -23,7 +23,7 @@ initProfiles();
 initFio();
 initFx();
 initQueues();
-showView("marketsView");
+showView("dashboardView");
 
 // Last saved prices and recipes appear immediately; fresh ones are fetched if they are old.
 restoreRecipes();

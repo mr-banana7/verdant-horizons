@@ -1,9 +1,9 @@
-// Profili e preferiti: local company profiles, watchlist, JSON backup/restore.
-import { market, on } from "./state.js";
+// Profili: local company profiles, favourites list, JSON backup/restore.
+import { on } from "./state.js";
 import { db, activeProfile, applyBackup, backupData, commitProfiles, parseBackup, renameProfile, setActiveProfile } from "./store.js";
 import { getDashboard, setDashboard } from "./balance.js";
 import { disconnectFio } from "./fio.js";
-import { $, escapeHTML, isTicker, money, saveBlob } from "./util.js";
+import { $, escapeHTML, isTicker, saveBlob } from "./util.js";
 
 const MAX_BACKUP_BYTES = 2e6;
 
@@ -90,23 +90,9 @@ function renderProfiles() {
   $("fioProfileStatus").textContent = p
     ? `Profilo: ${p.name} · Identificativo FIO: ${p.fioUser || "non impostato"} · dati privati non collegati.`
     : "Nessun profilo selezionato.";
-  renderWatchlist();
-}
-
-function renderWatchlist() {
-  const p = activeProfile();
-  const area = $("watchlist");
-  if (!p) return void (area.textContent = "Seleziona o salva un profilo aziendale.");
-  if (!p.watch?.length) return void (area.textContent = "Aggiungi i codici dei prodotti seguiti nel profilo.");
-  area.innerHTML = p.watch
-    .map((t) => {
-      const m = market.current.find((x) => x.ticker === t);
-      const quote = m
-        ? `Bid ${money(m.bid)} · Ask ${money(m.ask)} · Supply ${escapeHTML(m.supply)} · Demand ${escapeHTML(m.demand)}`
-        : "Quotazione non disponibile nel mercato selezionato: premi Aggiorna.";
-      return `<div class="plan-entry"><strong>${escapeHTML(t)}</strong> · ${escapeHTML(market.materials.get(t) || "")}<small>${quote}</small></div>`;
-    })
-    .join("");
+  // Favourites can also change from the ☆ in a material sheet: keep the form in step.
+  const shown = db.profiles.find((x) => x.name === editing);
+  if (shown) $("profileWatch").value = (shown.watch || []).join(", ");
 }
 
 function exportBackup() {
@@ -137,7 +123,6 @@ export function initProfiles() {
   $("profileBackup").addEventListener("click", exportBackup);
   $("profileRestore").addEventListener("change", importBackup);
   on("profiles", renderProfiles);
-  on("market", renderWatchlist);
   const p = activeProfile();
   if (p) fillProfileForm(p);
   else showEditing();

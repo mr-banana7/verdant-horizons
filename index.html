@@ -15,36 +15,9 @@
   </head>
   <body>
     <header class="app-topbar">
-      <button id="menuToggle" class="menu-toggle secondary" aria-label="Apri menu di navigazione" aria-controls="navDrawer" aria-expanded="false">
-        <span aria-hidden="true">☰</span><span>Menu</span>
-      </button>
-      <div class="app-top-label">VERDANT <em>HORIZONS</em><small>APEX EDITION · v38</small></div>
+      <div class="app-top-label">VERDANT <em>HORIZONS</em><small>APEX EDITION · v39</small></div>
       <span class="app-top-right">FIO · MARKET</span>
     </header>
-
-    <div id="navShade" class="nav-shade" hidden></div>
-    <aside id="navDrawer" class="nav-drawer" aria-label="Navigazione principale" aria-hidden="true">
-      <div class="nav-head">
-        <strong>VERDANT HORIZONS</strong>
-        <button id="menuClose" class="secondary nav-close" aria-label="Chiudi menu">✕</button>
-      </div>
-      <div class="nav-caption">STRUMENTI</div>
-      <nav class="nav-list">
-        <button data-nav="dashboardView">▣ <span>Dashboard</span></button>
-        <button data-nav="bilancioView">▤ <span>Bilancio</span></button>
-        <button data-nav="marketsView" aria-current="page">▦ <span>Mercati</span></button>
-        <button data-nav="analysisView">▥ <span>Analisi</span></button>
-        <button data-nav="testView">▤ <span>ADV · Grafici</span></button>
-        <button data-nav="productionView">⚙ <span>PROD · Ricette</span></button>
-        <button data-nav="plannerView">◷ <span>Planner · Code</span></button>
-        <button data-nav="profilesView">▣ <span>Profili e preferiti</span></button>
-        <button data-nav="fxView">⇄ <span>Cambi</span></button>
-      </nav>
-      <div class="nav-foot">
-        <span>Dati pubblici FIO · Strumento non ufficiale</span>
-        <button type="button" id="vhRefreshApp" class="secondary vh-refresh">Aggiorna app</button>
-      </div>
-    </aside>
 
     <main>
       <!-- Exchange and price freshness: always visible -->
@@ -54,57 +27,257 @@
         <div id="freshness" class="freshness" role="status">Prezzi non ancora scaricati.</div>
       </div>
 
-      <h1 id="vhActiveSection" class="vh-section-name" aria-live="polite">Mercati</h1>
+      <div class="section-head">
+        <button id="viewBack" class="secondary back-button" type="button" hidden aria-label="Indietro">‹</button>
+        <h1 id="vhActiveSection" class="vh-section-name" aria-live="polite">Home</h1>
+      </div>
 
-      <!-- Market details: shown only in sections marked data-toolbar (Mercati) -->
-      <section id="vhMarketToolbar" class="panel">
-        <div id="status" role="status">Premi «Aggiorna» per identificare i mercati e caricare le quotazioni pubbliche FIO.</div>
-        <div class="kpis">
-          <span id="n">Prodotti: —</span>
-          <span id="date">Scaricato: —</span>
-          <span id="age">Data prezzi FIO: non disponibile</span>
-        </div>
-        <button id="export" class="secondary toolbar-export" disabled>Scarica CSV del mercato</button>
-      </section>
-
-      <!-- Dashboard -->
-      <div id="dashboardView" class="none" data-title="Dashboard">
+      <!-- Home -->
+      <div id="dashboardView" data-title="Home" data-tab="dashboardView">
         <section class="panel home-overview">
           <div class="home-topline">
             <div>
-              <div class="home-eyebrow">PANORAMICA AZIENDA</div>
+              <div class="home-eyebrow">LA TUA AZIENDA</div>
               <h2 id="homeCompany">Nessuna azienda selezionata</h2>
-              <p id="homePlanet" class="micro-note">Apri Profili e seleziona un'azienda.</p>
+              <p id="homePlanet" class="micro-note">Apri Altro › Profili e importa la tua azienda da FIO.</p>
             </div>
             <span class="home-symbol" aria-hidden="true">▣</span>
           </div>
-          <div class="home-summary-grid">
-            <div class="home-summary-tile"><b>Edifici</b><div id="homeBuildings" class="home-detail">Edifici non configurati</div></div>
-            <div class="home-summary-tile"><b>Scorte registrate</b><div id="homeStocks" class="home-detail">Nessuna scorta registrata</div></div>
-            <div class="home-summary-tile home-wide"><b>Prossime scadenze FIO</b><div id="homeQueues" class="home-detail">Importa l'azienda da FIO per vedere le code.</div></div>
-            <div class="home-summary-tile home-wide"><b>Pianificazione</b><div id="homeJobs" class="home-detail">Nessun ordine configurato</div></div>
+          <div id="homeBuildings" class="hint">Edifici non configurati</div>
+        </section>
+        <section class="panel">
+          <div class="panel-title"><b>Prossime scadenze</b><button id="homeFioRefresh" type="button" class="small-button">Aggiorna da FIO</button></div>
+          <div id="homeQueues" class="home-detail">Importa l'azienda da FIO per vedere le code.</div>
+        </section>
+        <section class="panel">
+          <div class="panel-title"><b>Preferiti</b><button type="button" class="small-button secondary" data-nav="marketsView">Mercati</button></div>
+          <div id="homeWatch" class="watch-list">Aggiungi materiali ai preferiti con ☆ nella loro scheda.</div>
+        </section>
+      </div>
+
+      <!-- Mercati -->
+      <div id="marketsView" class="none" data-title="Mercati" data-tab="marketsView" data-toolbar>
+        <section class="panel">
+          <input id="filter" type="search" placeholder="Cerca materiale: BEA, Water, Rations…" aria-label="Cerca materiale" />
+          <div id="marketList" class="market-list"><div class="muted-box">Nessun dato caricato.</div></div>
+        </section>
+        <!-- Market details -->
+        <details id="vhMarketToolbar" class="panel fold">
+          <summary>Dettagli del download e CSV</summary>
+          <div id="status" role="status">Premi «Aggiorna» per identificare i mercati e caricare le quotazioni pubbliche FIO.</div>
+          <div class="kpis">
+            <span id="n">Prodotti: —</span>
+            <span id="date">Scaricato: —</span>
+            <span id="age">Data prezzi FIO: non disponibile</span>
           </div>
-          <div class="home-actions">
-            <button id="homeToPlanner" type="button">Apri Planner</button>
-            <button id="homeToBalance" type="button" class="secondary">Apri Bilancio</button>
-            <button id="homeToProfiles" type="button" class="secondary">Gestisci profili</button>
+          <button id="export" class="secondary toolbar-export" disabled>Scarica CSV del mercato</button>
+        </details>
+      </div>
+
+      <!-- Scheda materiale -->
+      <div id="materialView" class="none" data-title="Materiale" data-tab="marketsView" data-back="marketsView">
+        <section class="panel material-head">
+          <div>
+            <div id="materialTicker" class="material-ticker">—</div>
+            <div id="materialName" class="hint"></div>
           </div>
+          <button id="materialStar" type="button" class="secondary star-button" aria-pressed="false">☆ Preferito</button>
+        </section>
+        <section class="panel">
+          <b>Dove vendere e comprare</b>
+          <div id="materialRank"></div>
+          <div id="comparison" class="price-grid"></div>
+        </section>
+        <section class="panel">
+          <b id="historyHeading">Storico scambi</b>
+          <div class="segment">
+            <button data-graph="volume" class="active">Quantità</button>
+            <button data-graph="price" class="secondary">Prezzo medio</button>
+            <button data-graph="value" class="secondary">Valore</button>
+          </div>
+          <label for="advDays">Periodo
+            <select id="advDays">
+              <option value="7">Ultimi 7 giorni</option>
+              <option value="15">Ultimi 15 giorni</option>
+              <option value="30" selected>Ultimi 30 giorni</option>
+              <option value="60">Ultimi 60 giorni</option>
+              <option value="90">Ultimi 90 giorni</option>
+            </select>
+          </label>
+          <div id="testMeta" class="hint"></div>
+          <div id="testGraph"></div>
+          <details class="info">
+            <summary>Tabella giorno per giorno</summary>
+            <div id="historyPeriods" class="segment">
+              <button class="secondary" data-days="7">7 giorni</button>
+              <button class="active" data-days="30">30 giorni</button>
+              <button class="secondary" data-days="90">90 giorni</button>
+            </div>
+            <div class="row">
+              <button id="historyLoad" class="secondary" disabled>Ricarica storico</button>
+              <button id="historyCsv" class="secondary" disabled>Esporta CSV</button>
+            </div>
+            <div id="historyResults" class="scroll"></div>
+          </details>
+          <div id="historyInfo" class="hint history-info">Lo storico si carica aprendo la scheda.</div>
+        </section>
+        <section class="panel">
+          <b>Ricette</b>
+          <div id="materialRecipes"></div>
+        </section>
+        <section class="panel">
+          <b>In APEX</b>
+          <div id="materialCommands" class="command-list"></div>
+        </section>
+      </div>
+
+      <!-- Produzione -->
+      <div id="productionView" class="none" data-title="Produzione" data-tab="productionView">
+        <section class="panel">
+          <div class="row">
+            <label>Cerca materiale o ricetta<input id="prodSearch" type="search" placeholder="BEA, RAT, Protein Beans…" /></label>
+            <label>Edificio<select id="prodBuilding"><option value="">Tutti gli edifici</option></select></label>
+          </div>
+          <label>Ordina per
+            <select id="prodSort">
+              <option value="marginHour">Margine all'ora</option>
+              <option value="margin">Margine per ciclo</option>
+              <option value="name">Nome</option>
+            </select>
+          </label>
+          <details class="info">
+            <summary>Parametri del calcolo</summary>
+            <div class="row">
+              <label>Edifici attivi<input id="prodCount" type="number" min="1" max="500" value="1" /></label>
+              <label>Efficienza (%)<input id="prodEfficiency" type="number" min="1" max="500" value="100" /></label>
+              <label>Cicli per edificio<input id="prodCycles" type="number" min="1" max="999" value="1" /></label>
+              <label>Commissione per ciclo<input id="prodFee" type="number" min="0" step="0.01" value="0" /></label>
+            </div>
+            <p class="micro-note">Prezzi dell'Exchange selezionato: input all'Ask, output al Bid. Esclusi salari, consumabili, trasporti e commissioni di vendita.</p>
+          </details>
+          <div id="prodStatus" class="hint">Premi Aggiorna per scaricare tutte le ricette FIO.</div>
+          <div id="prodSummary" class="analysis-summary"></div>
+          <div id="prodResults"></div>
+        </section>
+      </div>
+
+      <div id="plannerView" class="none" data-title="Code" data-tab="plannerView">
+          <section id="fioQueuesPanel" class="panel">
+            <b>Code reali da FIO</b>
+            <div id="fioQueuesMeta" class="hint">Importa l'azienda da FIO in Profili per vedere code e scorte reali.</div>
+            <div id="fioQueues" class="plan-list"></div>
+            <div class="row fio-queue-actions">
+              <label id="fioBasePickLabel" hidden>Base<select id="fioBasePick"></select></label>
+              <button id="fioQueuesToPlanner" class="secondary" type="button" disabled>Usa scorte e code FIO nel Planner</button>
+              <button id="fioQueuesRefresh" type="button">Aggiorna da FIO</button>
+            </div>
+          </section>
+        <details id="plannerFold" class="panel fold">
+          <summary>Simulazione: scorte e code manuali</summary>
+          <details class="info"><summary>ⓘ Come funziona la simulazione</summary>
+            <p>Simula gli eventi in ordine temporale. Inserisci le scorte disponibili <strong>adesso</strong>; non sottrarre
+            nuovamente gli ingredienti degli ordini già avviati. Un ordine in lavorazione aggiunge soltanto i prodotti alla
+            fine. Con «Usa scorte e code FIO nel Planner» tutto questo viene compilato dai dati reali.</p>
+          </details>
+          <label for="planHours">Orizzonte
+            <select id="planHours">
+              <option value="24">24 ore</option>
+              <option value="48">48 ore</option>
+              <option value="72" selected>72 ore</option>
+            </select>
+          </label>
+          <div class="panel">
+            <b>Magazzino iniziale</b>
+            <div class="row">
+              <label>Materiale<input id="planStockTicker" placeholder="H2O" maxlength="16" autocapitalize="characters" /></label>
+              <label>Quantità<input id="planStockQty" type="number" step="any" min="0" value="0" /></label>
+            </div>
+            <button id="planAddStock" class="secondary" type="button">Imposta scorta</button>
+            <div id="plannerCompanyBanner" class="muted-box">Dati locali del profilo attivo.</div>
+            <div id="planStockList" class="plan-list"></div>
+          </div>
+          <div class="panel">
+            <b>Produzioni e code</b>
+            <div class="row">
+              <label>Linea / edificio<input id="planLine" placeholder="RIG 1, FRM 2…" maxlength="40" /></label>
+              <label>Ricerca ricetta / prodotto
+                <input id="planRecipeSearch" type="search" placeholder="Cerca RIG, H2O, BEA…" autocomplete="off" />
+                <select id="planRecipe"><option value="">Carica ricette con Aggiorna</option></select>
+                <small id="planRecipeCount" class="micro-note">Digita per filtrare le ricette.</small>
+              </label>
+            </div>
+            <div class="panel custom-recipe">
+              <label><input type="checkbox" id="planCustom" /> Produzione manuale (se la ricetta non è presente)</label>
+              <div id="planCustomFields" hidden>
+                <div class="row">
+                  <label>Input, es. 6 H2O<input id="planCustomInputs" placeholder="6 H2O, 1 BEA" /></label>
+                  <label>Output, es. 24 H2O<input id="planCustomOutputs" placeholder="24 H2O" /></label>
+                </div>
+                <details class="info"><summary>ⓘ Dettagli</summary><p>Quantità per ciclo. Formato: numero + codice materiale, separati da virgola. Per le produzioni già
+                  attive gli input sono stati consumati e non vengono sottratti nuovamente.</p></details>
+              </div>
+            </div>
+            <div class="row">
+              <label>Stato
+                <select id="planState">
+                  <option value="queued">In coda · materiali necessari all'avvio</option>
+                  <option value="active">Già in lavorazione · ingredienti già consumati</option>
+                </select>
+              </label>
+            </div>
+            <div class="row">
+              <label>Tempo di produzione (ore:minuti)
+                <input id="planDuration" type="text" placeholder="Es. 8:50" autocomplete="off" />
+                <small class="micro-note">Accetta 8:50, 8h 50m oppure ore decimali (8,83).</small>
+              </label>
+              <label>Numero di cicli consecutivi<input id="planRepeat" type="number" min="1" max="30" value="1" /></label>
+            </div>
+            <details class="info"><summary>ⓘ Dettagli</summary><p>Indica <strong>tempo di produzione</strong> e <strong>numero di cicli complessivi</strong>. Se la produzione
+              è già avviata, il Planner simula <strong>un ciclo completo a partire da ora</strong>. Scrivi i tempi come
+              ore:minuti, senza convertirli in decimali. Gli ordini in coda partono automaticamente dopo quelli
+              precedenti della stessa linea, se i materiali bastano. Ogni linea esegue le proprie produzioni nell’ordine
+              inserito; i cicli consecutivi sono una simulazione della tua pianificazione. Non vengono simulate
+              commissioni e salari.</p></details>
+            <button id="planAddJob" class="secondary">Aggiungi alla linea</button>
+            <div id="planJobList" class="plan-list"></div>
+          </div>
+          <div class="row">
+            <button id="planRun">Analizza le code</button>
+            <button id="planClear" class="secondary">Azzera pianificazione</button>
+          </div>
+          <div id="planSummary" class="muted-box" role="status">Inserisci le scorte e almeno una produzione, poi avvia l'analisi.</div>
+          <div id="planTimeline" class="plan-list"></div>
+          <details class="info"><summary>ⓘ Dettagli</summary><p>Simulazione prudenziale: quando eventi diversi dipendono dallo stesso materiale e avvengono nello stesso
+            istante, l’ordine reale di avvio può differire. I blocchi vengono riprovati ai completamenti successivi;
+            l'app non modifica code o magazzini nel gioco.</p></details>
+        </details>
+      </div>
+
+      <!-- Altro -->
+      <div id="moreView" class="none" data-title="Altro" data-tab="moreView">
+        <section class="panel more-list">
+          <button type="button" class="secondary more-item" data-nav="bilancioView">▤ <span>Bilancio<small>Margine teorico dell'azienda</small></span></button>
+          <button type="button" class="secondary more-item" data-nav="profilesView">▣ <span>Profili e FIO<small>Azienda, collegamento FIO, backup</small></span></button>
+          <button type="button" class="secondary more-item" data-nav="fxView">⇄ <span>Cambi<small>Tassi tra valute per confrontare gli Exchange</small></span></button>
+          <button type="button" id="vhRefreshApp" class="secondary more-item">↻ <span>Aggiorna app<small>Scarica l'ultima versione</small></span></button>
+        </section>
+        <section class="panel">
+          <b>Informazioni sui dati</b>
           <p class="micro-note">
-            Le scadenze arrivano da FIO: per aggiornarle usa «Aggiorna da FIO» nel Planner o l'import in Profili. Scorte e
-            ordini del Planner sono quelli salvati nel profilo locale.
+            Fonte: <a href="https://doc.fnar.net/" target="_blank" rel="noopener">FIO</a>. «Scaricato» indica l’ora della
+            richiesta, non l’ultimo aggiornamento del mercato. Nessuna operazione viene eseguita nel gioco. Strumento non
+            ufficiale.
           </p>
         </section>
       </div>
 
       <!-- Bilancio -->
-      <div id="bilancioView" class="none" data-title="Bilancio">
+      <div id="bilancioView" class="none" data-title="Bilancio" data-tab="moreView" data-back="moreView">
         <section class="panel">
           <b>Bilancio · Analisi economica</b>
-          <p class="micro-note">
-            Bilancio di scenario. Carica le ricette e le quotazioni FIO, seleziona un profilo aziendale e aggiungi le
+          <details class="info"><summary>ⓘ Dettagli</summary><p>Bilancio di scenario. Carica le ricette e le quotazioni FIO, seleziona un profilo aziendale e aggiungi le
             produzioni da simulare. Le spese sono stime inserite da te: nessun valore è spacciato per un costo aziendale
-            reale.
-          </p>
+            reale.</p></details>
           <div class="row">
             <label>Profilo aziendale<select id="dashProfile"><option value="">Scenario senza profilo</option></select></label>
             <label>Periodo
@@ -128,11 +301,9 @@
           <div id="dashDataStatus" class="muted-box">Premi Aggiorna per caricare prezzi e ricette.</div>
           <div id="dashCompanySync" class="panel">
             <b>Collega il profilo aziendale</b>
-            <p class="micro-note">
-              Edifici dal profilo e produzioni del Planner sono due fonti distinte. Puoi importare una copia delle ricette
+            <details class="info"><summary>ⓘ Dettagli</summary><p>Edifici dal profilo e produzioni del Planner sono due fonti distinte. Puoi importare una copia delle ricette
               FIO e delle produzioni manuali del Planner nello scenario economico, senza modificare le code reali.
-              Verifica sempre durata ed efficienza: questa analisi è teorica.
-            </p>
+              Verifica sempre durata ed efficienza: questa analisi è teorica.</p></details>
             <div id="dashCompanyFacilities" class="muted-box">Seleziona un profilo con edifici registrati.</div>
             <div id="dashPlannerReview" class="micro-note"></div>
             <div class="row">
@@ -142,11 +313,9 @@
           </div>
           <div class="panel">
             <b>Produzioni nello scenario</b>
-            <p class="micro-note">
-              Ogni riga rappresenta una linea o un gruppo di edifici identici. I cicli al giorno sono una stima teorica
+            <details class="info"><summary>ⓘ Dettagli</summary><p>Ogni riga rappresenta una linea o un gruppo di edifici identici. I cicli al giorno sono una stima teorica
               dalle ore della ricetta e dall’efficienza: non simulano blocchi o scorte. Non contare due volte materie
-              prime prodotte internamente come se fossero acquistate e vendute.
-            </p>
+              prime prodotte internamente come se fossero acquistate e vendute.</p></details>
             <div class="row">
               <label>Ricetta<select id="dashRecipe"><option value="">Carica ricette FIO</option></select></label>
               <label>Numero edifici<input id="dashCount" type="number" min="1" max="1000" value="1" /></label>
@@ -170,221 +339,14 @@
           </div>
           <div id="dashSummary" class="analysis-summary"></div>
           <div id="dashBreakdown" class="panel"></div>
-          <p class="micro-note">
-            Modello a prezzi di mercato: input agli Ask e output ai Bid dell’Exchange selezionato. È un margine
+          <details class="info"><summary>ⓘ Dettagli</summary><p>Modello a prezzi di mercato: input agli Ask e output ai Bid dell’Exchange selezionato. È un margine
             potenziale, non il flusso di cassa. I prodotti intermedi condivisi richiedono una contabilizzazione distinta,
-            da integrare nel motore avanzato. Cambio tra valute non applicato.
-          </p>
-        </section>
-      </div>
-
-      <!-- Mercati -->
-      <div id="marketsView" data-title="Mercati" data-toolbar>
-        <section class="panel">
-          <b>Confronto fra Exchange</b>
-          <p class="muted">
-            Scegli un materiale per visualizzare Bid, Ask e quantità aggregate in tutti i mercati FIO. Prezzi espressi
-            nella <strong>valuta propria di ciascun Exchange</strong>.
-          </p>
-          <label for="filter">Cerca materiale (nome inglese o codice)</label>
-          <input id="filter" type="search" placeholder="Protein Beans, Basic Rations, BEA, H2O…" />
-          <label for="materialPick">Materiale da confrontare</label>
-          <select id="materialPick"><option value="">Carica i prezzi con Aggiorna</option></select>
-          <div id="comparison" class="price-grid"><div class="muted-box">Nessun dato caricato.</div></div>
-          <p class="micro-note">Bid: vendi · Ask: compri. Valute diverse non sono confrontabili senza un tasso verificato.</p>
-        </section>
-      </div>
-
-      <!-- Analisi -->
-      <div id="analysisView" class="none" data-title="Analisi">
-        <section class="panel">
-          <b>Analisi di mercato</b>
-          <label for="analysisMaterial">Prodotto da analizzare
-            <select id="analysisMaterial"><option value="">Carica i prezzi con Aggiorna</option></select>
-          </label>
-          <div id="analysisMetrics" class="analysis-summary"><div class="muted-box">Carica i dati per vedere gli indicatori.</div></div>
-          <div class="panel">
-            <b>Confronto per materiale</b>
-            <div id="analysisChart" class="scroll"></div>
-          </div>
-          <div class="panel">
-            <b id="historyHeading">Storico del materiale selezionato</b>
-            <p class="micro-note">Volumi reali giornalieri; orari delle singole transazioni non disponibili.</p>
-            <button id="historyLoad" class="secondary" disabled>Ricarica storico CXPC</button>
-            <div id="historyPeriods" class="segment">
-              <button class="secondary" data-days="7">7 giorni</button>
-              <button class="active" data-days="30">30 giorni</button>
-              <button class="secondary" data-days="90">90 giorni</button>
-            </div>
-            <button id="historyCsv" class="secondary" disabled>Esporta CSV storico</button>
-            <div id="historyInfo" class="hint history-info">Premi Aggiorna per caricare prezzi e storico.</div>
-            <div id="historyResults" class="scroll"></div>
-          </div>
-        </section>
-      </div>
-
-      <!-- ADV · Grafici -->
-      <div id="testView" class="none" data-title="ADV · Grafici">
-        <section class="panel">
-          <b>Analisi avanzata</b>
-          <p class="micro-note">Grafici basati sugli scambi registrati da FIO.</p>
-          <label for="advMaterial">Prodotto da analizzare
-            <select id="advMaterial"><option value="">Carica i prezzi con Aggiorna</option></select>
-          </label>
-          <label for="advDays">Periodo di analisi
-            <select id="advDays">
-              <option value="7">Ultimi 7 giorni</option>
-              <option value="15">Ultimi 15 giorni</option>
-              <option value="30">Ultimi 30 giorni</option>
-              <option value="45">Ultimi 45 giorni</option>
-              <option value="60">Ultimi 60 giorni</option>
-              <option value="90">Ultimi 90 giorni</option>
-            </select>
-          </label>
-          <div class="segment">
-            <button data-graph="volume" class="active">Area · Quantità</button>
-            <button data-graph="price" class="secondary">Linea · Prezzo medio</button>
-            <button data-graph="value" class="secondary">Colonne · Valore scambiato</button>
-          </div>
-          <div id="testMeta" class="hint">Premi Aggiorna per caricare prezzi e storico.</div>
-          <div id="testGraph"></div>
-        </section>
-      </div>
-
-      <!-- PROD · Ricette -->
-      <div id="productionView" class="none" data-title="PROD · Ricette">
-        <section class="panel">
-          <b>Ricette e simulatore</b>
-          <p class="micro-note">
-            Ricette FIO per tutti gli edifici. Prezzi locali del mercato selezionato; acquisti valorizzati Ask, vendite
-            Bid. Non comprende salari, consumabili, trasporti e commissioni di vendita.
-          </p>
-          <div class="row">
-            <label>Edificio<select id="prodBuilding"><option value="">Tutti gli edifici</option></select></label>
-            <label>Cerca materiale o ricetta<input id="prodSearch" type="search" placeholder="BEA, RAT, Protein Beans…" /></label>
-          </div>
-          <div class="row">
-            <label>Edifici attivi<input id="prodCount" type="number" min="1" max="500" value="1" /></label>
-            <label>Efficienza produttiva (%)<input id="prodEfficiency" type="number" min="1" max="500" value="100" /></label>
-            <label>Cicli per edificio<input id="prodCycles" type="number" min="1" max="999" value="1" /></label>
-          </div>
-          <div class="row">
-            <label>Commissione produttiva per ciclo (valuta Exchange)<input id="prodFee" type="number" min="0" step="0.01" value="0" /></label>
-            <label>Ordina per
-              <select id="prodSort">
-                <option value="marginHour">Margine/ora (decrescente)</option>
-                <option value="margin">Margine/ciclo</option>
-                <option value="name">Nome prodotto</option>
-              </select>
-            </label>
-          </div>
-          <div id="prodStatus" class="muted-box">Premi Aggiorna per scaricare tutte le ricette FIO.</div>
-          <div id="prodSummary" class="analysis-summary"></div>
-          <div id="prodResults"></div>
-        </section>
-      </div>
-
-      <!-- Planner · Code -->
-      <div id="plannerView" class="none" data-title="Planner · Code">
-        <section class="panel">
-          <b>Production Planner · Code e scorte</b>
-          <p class="micro-note">
-            Simula gli eventi in ordine temporale. Inserisci le scorte disponibili <strong>adesso</strong>; non sottrarre
-            nuovamente gli ingredienti degli ordini già avviati. Un ordine in lavorazione aggiunge soltanto i prodotti
-            alla fine.
-          </p>
-          <div id="fioQueuesPanel" class="panel">
-            <b>Code reali da FIO</b>
-            <div id="fioQueuesMeta" class="hint">Importa l'azienda da FIO in Profili per vedere code e scorte reali.</div>
-            <div id="fioQueues" class="plan-list"></div>
-            <div class="row fio-queue-actions">
-              <label id="fioBasePickLabel" hidden>Base<select id="fioBasePick"></select></label>
-              <button id="fioQueuesToPlanner" class="secondary" type="button" disabled>Usa scorte e code FIO nel Planner</button>
-              <button id="fioQueuesRefresh" class="secondary" type="button">Aggiorna da FIO</button>
-            </div>
-          </div>
-          <label for="planHours">Orizzonte
-            <select id="planHours">
-              <option value="24">24 ore</option>
-              <option value="48">48 ore</option>
-              <option value="72" selected>72 ore</option>
-            </select>
-          </label>
-          <div class="panel">
-            <b>Magazzino iniziale</b>
-            <div class="row">
-              <label>Materiale<input id="planStockTicker" placeholder="H2O" maxlength="16" autocapitalize="characters" /></label>
-              <label>Quantità<input id="planStockQty" type="number" step="any" min="0" value="0" /></label>
-            </div>
-            <button id="planAddStock" type="button">Imposta scorta</button>
-            <div id="plannerCompanyBanner" class="muted-box">Dati locali del profilo attivo.</div>
-            <div id="planStockList" class="plan-list"></div>
-          </div>
-          <div class="panel">
-            <b>Produzioni e code</b>
-            <div class="row">
-              <label>Linea / edificio<input id="planLine" placeholder="RIG 1, FRM 2…" maxlength="40" /></label>
-              <label>Ricerca ricetta / prodotto
-                <input id="planRecipeSearch" type="search" placeholder="Cerca RIG, H2O, BEA…" autocomplete="off" />
-                <select id="planRecipe"><option value="">Carica ricette con Aggiorna</option></select>
-                <small id="planRecipeCount" class="micro-note">Digita per filtrare le ricette.</small>
-              </label>
-            </div>
-            <div class="panel custom-recipe">
-              <label><input type="checkbox" id="planCustom" /> Produzione manuale (se la ricetta non è presente)</label>
-              <div id="planCustomFields" hidden>
-                <div class="row">
-                  <label>Input, es. 6 H2O<input id="planCustomInputs" placeholder="6 H2O, 1 BEA" /></label>
-                  <label>Output, es. 24 H2O<input id="planCustomOutputs" placeholder="24 H2O" /></label>
-                </div>
-                <p class="micro-note">
-                  Quantità per ciclo. Formato: numero + codice materiale, separati da virgola. Per le produzioni già
-                  attive gli input sono stati consumati e non vengono sottratti nuovamente.
-                </p>
-              </div>
-            </div>
-            <div class="row">
-              <label>Stato
-                <select id="planState">
-                  <option value="queued">In coda · materiali necessari all'avvio</option>
-                  <option value="active">Già in lavorazione · ingredienti già consumati</option>
-                </select>
-              </label>
-            </div>
-            <div class="row">
-              <label>Tempo di produzione (ore:minuti)
-                <input id="planDuration" type="text" placeholder="Es. 8:50" autocomplete="off" />
-                <small class="micro-note">Accetta 8:50, 8h 50m oppure ore decimali (8,83).</small>
-              </label>
-              <label>Numero di cicli consecutivi<input id="planRepeat" type="number" min="1" max="30" value="1" /></label>
-            </div>
-            <p class="micro-note">
-              Indica <strong>tempo di produzione</strong> e <strong>numero di cicli complessivi</strong>. Se la produzione
-              è già avviata, il Planner simula <strong>un ciclo completo a partire da ora</strong>. Scrivi i tempi come
-              ore:minuti, senza convertirli in decimali. Gli ordini in coda partono automaticamente dopo quelli
-              precedenti della stessa linea, se i materiali bastano. Ogni linea esegue le proprie produzioni nell’ordine
-              inserito; i cicli consecutivi sono una simulazione della tua pianificazione. Non vengono simulate
-              commissioni e salari.
-            </p>
-            <button id="planAddJob">Aggiungi alla linea</button>
-            <div id="planJobList" class="plan-list"></div>
-          </div>
-          <div class="row">
-            <button id="planRun">Analizza le code</button>
-            <button id="planClear" class="secondary">Azzera pianificazione</button>
-          </div>
-          <div id="planSummary" class="muted-box" role="status">Inserisci le scorte e almeno una produzione, poi avvia l'analisi.</div>
-          <div id="planTimeline" class="plan-list"></div>
-          <p class="micro-note">
-            Simulazione prudenziale: quando eventi diversi dipendono dallo stesso materiale e avvengono nello stesso
-            istante, l’ordine reale di avvio può differire. I blocchi vengono riprovati ai completamenti successivi;
-            l'app non modifica code o magazzini nel gioco.
-          </p>
+            da integrare nel motore avanzato. Cambio tra valute non applicato.</p></details>
         </section>
       </div>
 
       <!-- Profili e preferiti -->
-      <div id="profilesView" class="none" data-title="Profili e preferiti">
+      <div id="profilesView" class="none" data-title="Profili" data-tab="moreView" data-back="moreView">
         <section class="panel">
           <b>Profili aziendali</b>
           <p class="micro-note">
@@ -400,17 +362,15 @@
             <label>Prodotti seguiti (codici separati da virgole)<input id="profileWatch" placeholder="BEA, H2O, DW, RAT" /></label>
           </div>
           <div class="row profile-actions">
-            <button id="profileSave">Salva profilo</button>
+            <button id="profileSave" class="secondary">Salva profilo</button>
             <button id="profileNew" class="secondary" type="button">Nuovo profilo</button>
           </div>
           <div id="profileEditHint" class="hint"></div>
 
           <div class="panel fio-connection">
             <b>Collegamento FIO · sola lettura</b>
-            <p class="micro-note">
-              Verifica l'accesso alle tue informazioni FIO e controlla se sono disponibili dati su basi, magazzini e
-              produzioni. È un primo test: non modifica automaticamente il Planner e non invia ordini al gioco.
-            </p>
+            <details class="info"><summary>ⓘ Dettagli</summary><p>Verifica l'accesso alle tue informazioni FIO e controlla se sono disponibili dati su basi, magazzini e
+              produzioni. È un primo test: non modifica automaticamente il Planner e non invia ordini al gioco.</p></details>
             <label>Username di gioco / FIO
               <input id="profileFioUser" maxlength="80" placeholder="Il tuo username su APEX" autocomplete="off" />
               <small class="micro-note">Non occorre creare prima un profilo aziendale.</small>
@@ -432,12 +392,10 @@
               Non collegato. La chiave non viene salvata sul dispositivo e va reinserita quando riapri l'app.
             </div>
             <div id="fioConnectionResults" class="fio-data-status"></div>
-            <p class="micro-note">
-              La chiave è inviata soltanto a https://rest.fnar.net nell'header Authorization, tramite HTTPS. Non è
+            <details class="info"><summary>ⓘ Dettagli</summary><p>La chiave è inviata soltanto a https://rest.fnar.net nell'header Authorization, tramite HTTPS. Non è
               inserita nell'URL, nei profili o nei backup. Usa questa funzione solo nella tua copia affidabile dell'app.
               Il browser e i dispositivi non sono un archivio di credenziali completamente isolato. In caso di dubbi puoi
-              revocare la chiave dalle impostazioni FIO.
-            </p>
+              revocare la chiave dalle impostazioni FIO.</p></details>
           </div>
 
           <div class="row">
@@ -445,52 +403,41 @@
             <label>Importa backup JSON<input id="profileRestore" type="file" accept=".json,application/json" /></label>
           </div>
           <div id="profileList" class="plan-list"></div>
-          <div class="panel">
-            <b>Watchlist · Quotazioni</b>
-            <div id="watchlist" class="plan-list">Carica i mercati per consultare prezzi Bid e Ask.</div>
-          </div>
-          <p class="micro-note">
-            Dati salvati esclusivamente nel browser di questo dispositivo: cancellando i dati del sito potrebbero andare
-            persi. L’importazione FIO crea il profilo e registra basi ed edifici disponibili. Per ora le scorte e le code
-            non vengono sovrascritte automaticamente.
-          </p>
+          <details class="info"><summary>ⓘ Dettagli</summary><p>Dati salvati esclusivamente nel browser di questo dispositivo: cancellando i dati del sito potrebbero andare
+            persi. L’importazione FIO crea il profilo e registra basi ed edifici disponibili. Le code FIO compaiono in «Code»;
+            il Planner cambia solo quando lo chiedi tu.</p></details>
         </section>
       </div>
 
       <!-- Cambi -->
-      <div id="fxView" class="none" data-title="Cambi">
+      <div id="fxView" class="none" data-title="Cambi" data-tab="moreView" data-back="moreView">
         <section class="panel">
-          <b>Cambi tra valute del gioco</b>
-          <p class="micro-note">
-            Tassi manuali: consulta <strong>FX</strong> o <strong>FXP ICA/AIC</strong> su APEX. Nessun tasso viene
-            aggiornato automaticamente.
-          </p>
-          <div class="row">
-            <label>Valuta di partenza
-              <select id="fxFrom"><option>ICA</option><option>AIC</option><option>CIS</option><option>NCC</option></select>
-            </label>
-            <label>Valuta di arrivo
-              <select id="fxTo"><option>AIC</option><option>ICA</option><option>CIS</option><option>NCC</option></select>
-            </label>
-          </div>
+          <b>Tassi di riferimento</b>
+          <p class="micro-note">Inserisci quanto vale 1 unità di ogni valuta nella tua valuta di riferimento (leggi i tassi in APEX con FX). Servono per ordinare gli Exchange nella scheda dei materiali.</p>
+          <label>Valuta di riferimento
+            <select id="fxBase"><option>ICA</option><option>AIC</option><option>CIS</option><option>NCC</option></select>
+          </label>
+          <div id="fxRates" class="row"></div>
+          <div id="fxRatesInfo" class="hint"></div>
+        </section>
+        <section class="panel">
+          <b>Converti</b>
           <div class="row">
             <label>Importo<input id="fxAmount" type="number" min="0" step="any" value="1000" /></label>
-            <label>Tasso inserito da te (1 unità di partenza = ... di arrivo)<input id="fxRate" type="number" min="0" step="any" placeholder="Leggi il prezzo su APEX FX" /></label>
+            <label>Da<select id="fxFrom"><option>ICA</option><option>AIC</option><option>CIS</option><option>NCC</option></select></label>
+            <label>A<select id="fxTo"><option>AIC</option><option>ICA</option><option>CIS</option><option>NCC</option></select></label>
           </div>
-          <button id="fxCalculate" class="secondary">Calcola</button>
-          <p id="fxResult" class="micro-note">Inserisci un tasso verificato su APEX.</p>
-          <p class="micro-note">Calcolo indicativo: spread e commissioni esclusi.</p>
+          <p id="fxResult" class="micro-note">Imposta i tassi qui sopra.</p>
         </section>
       </div>
-
-      <section class="panel">
-        <b>Informazioni sui dati</b>
-        <p class="micro-note">
-          Fonte: <a href="https://doc.fnar.net/" target="_blank" rel="noopener">FIO</a>. «Scaricato» indica l’ora della
-          richiesta, non l’ultimo aggiornamento del mercato. CSV: tutti i prodotti dell’Exchange selezionato. Nessuna
-          operazione viene eseguita nel gioco.
-        </p>
-      </section>
     </main>
+
+    <nav class="tabbar" aria-label="Sezioni">
+      <button data-nav="dashboardView"><span aria-hidden="true">⌂</span>Home</button>
+      <button data-nav="marketsView"><span aria-hidden="true">▦</span>Mercati</button>
+      <button data-nav="productionView"><span aria-hidden="true">⚙</span>Produzione</button>
+      <button data-nav="plannerView"><span aria-hidden="true">◷</span>Code</button>
+      <button data-nav="moreView"><span aria-hidden="true">⋯</span>Altro</button>
+    </nav>
   </body>
 </html>

@@ -1,9 +1,11 @@
 // Mercati: Exchange selection, price download, cross-Exchange comparison, order books, CSV export.
 import { getArray, getJSON } from "./api.js";
-import { market, emit, CURRENCY } from "./state.js";
-import { KEYS } from "./store.js";
-import { loadRecipes } from "./production.js";
-import { resetHistory, loadHistory, drawAnalysis } from "./history.js";
+import { market, emit, on, CURRENCY } from "./state.js";
+import { KEYS, db, activeProfile, commitProfiles } from "./store.js";
+import { loadRecipes, recipesFor } from "./production.js";
+import { resetHistory, loadHistory } from "./history.js";
+import { toBase, ratesNote } from "./fx.js";
+import { showView, currentView } from "./nav.js";
 import {
   $, code, csvCell, dateValue, escapeHTML, fillSelect, money, readableName, readJSON, saveBlob, tickerOf, validNum, writeJSON,
 } from "./util.js";
@@ -14,6 +16,7 @@ const STALE_AFTER_MS = 60 * 60 * 1000;
 let updating = false;
 let lastError = "";
 const orderCache = new Map();
+const LIST_LIMIT = 80;
 
 function setStatus(text, kind = "") {
   $("status").className = kind;
@@ -64,42 +67,167 @@ function describe() {
       : "Scaricato: —";
     $("export").disabled = false;
     $("historyLoad").disabled = !market.chosenMaterial;
-    renderComparison();
-    drawAnalysis();
+    renderMarketList();
+    if (currentView() === "materialView") renderSheet();
   } finally {
     emit("market");
   }
 }
 
-/** Rebuild the material picker from the search filter; keeps the selection if still listed. */
-function materialList() {
-  const codes = [...new Set(market.all.map(tickerOf).filter(Boolean))].sort();
-  const q = $("filter").value.trim().toLowerCase();
-  const matching = codes.filter((t) => (t + " " + readableName(materialName(t))).toLowerCase().includes(q));
-  const placeholder = market.all.length ? "Seleziona un prodotto" : "Carica i prezzi con Aggiorna";
-  const options = [["", placeholder], ...matching.map((t) => [t, t + " · " + readableName(materialName(t) || "Materiale")])];
-  market.chosenMaterial = matching.includes(market.chosenMaterial) ? market.chosenMaterial : "";
-  fillSelect($("materialPick"), options, market.chosenMaterial);
-  $("materialPick").value = market.chosenMaterial;
-  for (const id of ["analysisMaterial", "advMaterial"]) {
-    fillSelect($(id), options);
-    $(id).value = market.chosenMaterial;
-  }
-  renderComparison();
-  drawAnalysis();
+// ---- Favourites (per profile; without a profile they are kept on the device) ----
+
+function favourites() {
+  const p = activeProfile();
+  return p ? (Array.isArray(p.watch) ? p.watch : []) : readJSON(KEYS.prefs).favourites || [];
 }
 
-function chooseMaterial(ticker, { fromAnalysis = false } = {}) {
-  market.chosenMaterial = ticker;
-  if (fromAnalysis) {
-    $("filter").value = "";
-    materialList();
+function setFavourites(list) {
+  const p = activeProfile();
+  if (p) {
+    p.watch = list;
+    commitProfiles();
   } else {
-    for (const id of ["analysisMaterial", "advMaterial"]) $(id).value = ticker;
-    renderComparison();
-    drawAnalysis();
+    writeJSON(KEYS.prefs, { ...readJSON(KEYS.prefs), favourites: list });
+    renderMarketList();
+    renderHomeWatch();
   }
-  $("historyLoad").disabled = !ticker;
+}
+
+// ---- Price changes since the previous download ----
+
+const prevKey = (ticker, ex) => ticker + "." + ex;
+
+function change(row) {
+  const old = market.previous?.get(prevKey(row.ticker, row.exchange));
+  if (!old || old.bid === null || row.bid === null || old.bid === 0) return "";
+  const pct = ((row.bid - old.bid) / old.bid) * 100;
+  if (Math.abs(pct) < 0.05) return '<i class="chg">=</i>';
+  return `<i class="chg ${pct > 0 ? "up" : "down"}">${pct > 0 ? "▲" : "▼"}${money(Math.abs(pct)).replace(/,00$/, "")}%</i>`;
+}
+
+function rowHTML(row) {
+  return `<button type="button" class="market-row" data-material="${escapeHTML(row.ticker)}"><span class="mr-name"><b>${escapeHTML(row.ticker)}</b><small>${escapeHTML(row.name || "")}</small></span><span class="mr-price"><span>${money(row.bid)} ${change(row)}</span><small>Ask ${money(row.ask)}</small></span></button>`;
+}
+
+/** Mercati: favourites first, then every material matching the search. */
+function renderMarketList() {
+  const target = $("marketList");
+  if (!market.current.length) {
+    target.innerHTML = '<div class="muted-box">' + (market.all.length ? "Nessuna quotazione per questo Exchange." : "Premi «Aggiorna» per scaricare i prezzi.") + "</div>";
+    return;
+  }
+  const q = $("filter").value.trim().toLowerCase();
+  const fav = favourites();
+  const match = (r) => !q || (r.ticker + " " + r.name).toLowerCase().includes(q);
+  const favRows = market.current.filter((r) => fav.includes(r.ticker) && match(r));
+  const rest = market.current.filter((r) => !fav.includes(r.ticker) && match(r));
+  const head = (t) => `<div class="list-head">${t}</div>`;
+  target.innerHTML =
+    (favRows.length ? head("★ Preferiti") + favRows.map(rowHTML).join("") : "") +
+    head(q ? `Risultati (${rest.length})` : `Tutti i materiali · Bid su ${escapeHTML(market.loadedMarket)}`) +
+    (rest.slice(0, LIST_LIMIT).map(rowHTML).join("") || '<div class="hint">Nessun materiale trovato.</div>') +
+    (rest.length > LIST_LIMIT ? `<div class="hint">Altri ${rest.length - LIST_LIMIT}: usa la ricerca.</div>` : "");
+}
+
+/** Home: favourites with their Bid on the selected Exchange. */
+export function renderHomeWatch() {
+  const fav = favourites();
+  const rows = fav.map((t) => market.current.find((r) => r.ticker === t)).filter(Boolean);
+  $("homeWatch").innerHTML = !fav.length
+    ? "Aggiungi materiali ai preferiti con ☆ nella loro scheda."
+    : rows.length
+      ? rows.map(rowHTML).join("")
+      : "Prezzi non disponibili su questo Exchange: premi Aggiorna.";
+}
+
+// ---- Material sheet ----
+
+/** Open the sheet of a material from anywhere (lists, recipes, queues). */
+export function openMaterial(ticker) {
+  if (!ticker) return;
+  const changed = ticker !== market.chosenMaterial;
+  market.chosenMaterial = ticker;
+  showView("materialView");
+  renderSheet();
+  $("historyLoad").disabled = !market.all.length;
+  if (changed || !$("historyResults").childElementCount) {
+    resetHistory(market.all.length ? "Caricamento storico…" : "Premi Aggiorna per scaricare prezzi e storico.");
+    if (market.loadedMarket) loadHistory();
+  }
+}
+
+function renderSheet() {
+  const t = market.chosenMaterial;
+  $("materialTicker").textContent = t || "—";
+  $("materialName").textContent = readableName(materialName(t));
+  const fav = favourites().includes(t);
+  $("materialStar").textContent = fav ? "★ Preferito" : "☆ Preferito";
+  $("materialStar").setAttribute("aria-pressed", String(fav));
+  renderRank();
+  renderComparison();
+  renderSheetRecipes();
+  renderCommands();
+}
+
+/** All Exchanges for the material: where to sell (Bid) and buy (Ask), in one currency when rates are set. */
+function renderRank() {
+  const t = market.chosenMaterial;
+  const rows = market.all
+    .filter((x) => tickerOf(x) === t)
+    .map((x) => {
+      const ex = code(x.ExchangeCode);
+      const cur = CURRENCY[ex] || "";
+      return { ex, cur, bid: validNum(x.Bid), ask: validNum(x.Ask), demand: x.Demand ?? "—", supply: x.Supply ?? "—", bidBase: toBase(validNum(x.Bid), cur), askBase: toBase(validNum(x.Ask), cur) };
+    });
+  if (!rows.length) {
+    $("materialRank").innerHTML = '<div class="muted-box">Nessuna quotazione: premi Aggiorna.</div>';
+    return;
+  }
+  const comparable = rows.every((r) => (r.bid === null || r.bidBase !== null) && (r.ask === null || r.askBase !== null));
+  const best = (key, pickMax) => {
+    const vals = rows.map((r) => r[key]).filter((v) => v !== null);
+    return comparable && vals.length > 1 ? (pickMax ? Math.max(...vals) : Math.min(...vals)) : null;
+  };
+  const bestBid = best("bidBase", true);
+  const bestAsk = best("askBase", false);
+  const sorted = comparable ? [...rows].sort((a, b) => (b.bidBase ?? -Infinity) - (a.bidBase ?? -Infinity)) : rows.sort((a, b) => a.ex.localeCompare(b.ex));
+  const cell = (v, base, isBest, cur) =>
+    `<td class="${isBest ? "best" : ""}">${money(v)} <small>${escapeHTML(cur)}</small>${comparable && base !== null && v !== null ? `<small class="conv">≈ ${money(base)}</small>` : ""}</td>`;
+  const body = sorted
+    .map(
+      (r) =>
+        `<tr${r.ex === market.loadedMarket ? ' class="current"' : ""}><td><b>${escapeHTML(r.ex)}</b></td>${cell(r.bid, r.bidBase, r.bidBase !== null && r.bidBase === bestBid, r.cur)}${cell(r.ask, r.askBase, r.askBase !== null && r.askBase === bestAsk, r.cur)}<td>${escapeHTML(r.supply)} / ${escapeHTML(r.demand)}</td></tr>`,
+    )
+    .join("");
+  $("materialRank").innerHTML =
+    `<div class="rank-table"><table><thead><tr><th>Exchange</th><th>Vendi · Bid</th><th>Compri · Ask</th><th>Off. / Dom.</th></tr></thead><tbody>${body}</tbody></table></div>` +
+    `<p class="micro-note">${comparable ? "Ordinati per Bid convertito: " + escapeHTML(ratesNote()) + ". In evidenza il prezzo migliore." : "Valute diverse: imposta i tassi in Altro › Cambi per sapere dove conviene davvero."}</p>`;
+}
+
+function renderSheetRecipes() {
+  const t = market.chosenMaterial;
+  const { producers, consumers } = recipesFor(t);
+  const fmt = (r) =>
+    `<div class="mini-recipe"><span>${escapeHTML(r.building)} · ${escapeHTML(r.outputs.map((p) => p.amount + " " + p.ticker).join(" + "))} ← ${escapeHTML(r.inputs.map((p) => p.amount + " " + p.ticker).join(" + ") || "—")}</span><b class="${r.perHour === null ? "" : r.perHour >= 0 ? "pos" : "neg"}">${r.perHour === null ? "—" : money(r.perHour) + "/h"}</b></div>`;
+  const part = (title, list) => (list.length ? `<div class="list-head">${title}</div>` + list.slice(0, 3).map(fmt).join("") : "");
+  $("materialRecipes").innerHTML =
+    (part("Lo producono", producers) + part("Lo usano", consumers) || '<div class="hint">Nessuna ricetta caricata per questo materiale.</div>') +
+    (producers.length + consumers.length ? `<button type="button" class="secondary small-button" data-prod-search="${escapeHTML(t)}">Tutte le ricette in Produzione</button>` : "");
+}
+
+function renderCommands() {
+  const t = market.chosenMaterial;
+  const ex = market.loadedMarket || "IC1";
+  const cmds = [
+    [`CXOB ${t}.${ex}`, "ordini aperti"],
+    [`CXPO ${t}.${ex}`, "piazza un ordine"],
+    [`CXPC ${t}.${ex}`, "grafico dei prezzi"],
+    [`CXM ${t}`, "tutti gli Exchange"],
+    [`MAT ${t}`, "scheda del materiale"],
+  ];
+  $("materialCommands").innerHTML = cmds
+    .map(([c, what]) => `<button type="button" class="command" data-copy="${escapeHTML(c)}"><code>${escapeHTML(c)}</code><small>${what} · tocca per copiare</small></button>`)
+    .join("");
 }
 
 // ---- Order book (5 best Bid / Ask) ----
@@ -154,32 +282,16 @@ async function loadBook(ex, ticker, target) {
   }
 }
 
-/** One card per Exchange for the chosen material. */
+/** Order books (5 best Bid / Ask) per Exchange, loaded when opened. */
 function renderComparison() {
   const target = $("comparison");
   const ticker = market.chosenMaterial;
-  if (!ticker) {
-    target.innerHTML = '<div class="muted-box">Seleziona un prodotto da confrontare.</div>';
-    return;
-  }
-  const records = market.all
-    .filter((x) => tickerOf(x) === ticker)
-    .sort((a, b) => code(a.ExchangeCode).localeCompare(code(b.ExchangeCode)));
-  if (!records.length) {
-    target.innerHTML = '<div class="muted-box">Nessuna quotazione per il prodotto.</div>';
-    return;
-  }
-  target.innerHTML = records
-    .map((x) => {
-      const ex = escapeHTML(code(x.ExchangeCode));
-      return `<div class="quote"><strong>${ex}</strong>
-<div class="pair"><span>Bid · vendi</span><b>${money(validNum(x.Bid))}</b></div>
-<div class="pair"><span>Ask · compri</span><b>${money(validNum(x.Ask))}</b></div>
-<div class="pair mini"><span>Domanda aggregata</span><span>${escapeHTML(x.Demand ?? "—")}</span></div>
-<div class="pair mini"><span>Offerta aggregata</span><span>${escapeHTML(x.Supply ?? "—")}</span></div>
-<div class="mini">Prezzi nella valuta locale · ${ex}</div>
-<details class="book" data-ex="${ex}" data-ticker="${escapeHTML(ticker)}"><summary>Migliori ordini (5 + 5)</summary><div class="bookcontent-holder mini">Apri per caricare i prezzi e le quantità dei singoli ordini.</div></details></div>`;
-    })
+  const exchanges = [...new Set(market.all.filter((x) => tickerOf(x) === ticker).map((x) => code(x.ExchangeCode)))].sort();
+  target.innerHTML = exchanges
+    .map(
+      (ex) =>
+        `<details class="book" data-ex="${escapeHTML(ex)}" data-ticker="${escapeHTML(ticker)}"><summary>Ordini su ${escapeHTML(ex)}</summary><div class="bookcontent-holder mini">Caricamento…</div></details>`,
+    )
     .join("");
   for (const d of target.querySelectorAll("details.book"))
     d.addEventListener("toggle", () => {
@@ -244,6 +356,8 @@ function saveCache() {
     exchanges: exchangeOptions(),
     materials: [...market.materials],
     all: market.all.map((x) => Object.fromEntries(keep.filter((k) => x[k] !== undefined).map((k) => [k, x[k]]))),
+    previousAt: market.previousAt || "",
+    previous: market.previous ? [...market.previous].map(([k, v]) => [k, v.bid]) : [],
   });
 }
 
@@ -260,7 +374,10 @@ export function restoreCache() {
   market.materials = new Map((Array.isArray(c.materials) ? c.materials : []).filter((m) => Array.isArray(m) && typeof m[1] === "string"));
   market.availableCodes = new Set(codes);
   market.downloaded = dateValue(c.savedAt);
-  materialList();
+  if (Array.isArray(c.previous) && c.previous.length) {
+    market.previous = new Map(c.previous.filter((e) => Array.isArray(e) && typeof e[0] === "string").map(([k, bid]) => [k, { bid: validNum(bid) }]));
+    market.previousAt = dateValue(c.previousAt);
+  }
   describe();
   setStatus(`Prezzi salvati ${ago(market.downloaded)}: premi Aggiorna per quelli attuali.`);
   renderFreshness();
@@ -307,11 +424,14 @@ async function update() {
     const previous = code(select.value);
     fillSelect(select, codes.map((id) => [id, (names.get(id) || STATION_FALLBACK[id] || "Exchange") + " · " + id]));
     orderCache.clear();
+    if (market.all.length && market.downloaded) {
+      market.previous = new Map(market.all.map((x) => [prevKey(tickerOf(x), code(x.ExchangeCode)), { bid: validNum(x.Bid) }]));
+      market.previousAt = market.downloaded;
+    }
     market.all = incoming;
     market.materials = materials;
     market.availableCodes = new Set(codes);
     market.downloaded = new Date().toISOString();
-    materialList();
     select.value = codes.includes(previous) ? previous : codes.includes("IC1") ? "IC1" : codes[0];
     describe();
     if (!market.loadedMarket) throw Error("impossibile associare le quotazioni al mercato");
@@ -320,8 +440,7 @@ async function update() {
         (materials.size ? "" : " Nomi prodotti non disponibili: usa i codici."),
       "success",
     );
-    if (market.chosenMaterial) loadHistory();
-    else $("historyInfo").textContent = "Seleziona un prodotto per caricare lo storico.";
+    if (market.chosenMaterial && currentView() === "materialView") loadHistory();
     saveCache();
     loadRecipes();
   } catch (e) {
@@ -335,7 +454,7 @@ async function update() {
       $("export").disabled = true;
       $("historyLoad").disabled = true;
       Object.assign(market, { loadedMarket: "", current: [] });
-      materialList();
+      renderMarketList();
       emit("market");
     }
   } finally {
@@ -379,22 +498,38 @@ export function initMarkets() {
     describe();
     renderFreshness();
     if (market.all.length) saveCache();
+    if (currentView() === "materialView" && market.loadedMarket) loadHistory();
     if (market.loadedMarket)
       setStatus(`Mercato ${market.loadedMarket} verificato: ${market.current.length} prodotti.`, "success");
   });
-  $("filter").addEventListener("input", materialList);
-  $("materialPick").addEventListener("change", () => {
-    chooseMaterial($("materialPick").value);
-    resetHistory("Premi Aggiorna per caricare lo storico del nuovo prodotto.");
+  $("filter").addEventListener("input", renderMarketList);
+  $("materialStar").addEventListener("click", () => {
+    const t = market.chosenMaterial;
+    if (!t) return;
+    const fav = favourites();
+    setFavourites(fav.includes(t) ? fav.filter((x) => x !== t) : [...fav, t].slice(0, 60));
+    renderSheet();
   });
-  for (const id of ["analysisMaterial", "advMaterial"])
-    $(id).addEventListener("change", () => {
-      const ticker = $(id).value;
-      if (!ticker || ticker === market.chosenMaterial) return;
-      chooseMaterial(ticker, { fromAnalysis: true });
-      resetHistory("Caricamento storico del nuovo prodotto…");
-      if (market.loadedMarket) loadHistory();
-    });
+  document.addEventListener("click", (e) => {
+    const m = e.target.closest("[data-material]");
+    if (m) return openMaterial(m.dataset.material);
+    const c = e.target.closest("[data-copy]");
+    if (c) {
+      navigator.clipboard?.writeText(c.dataset.copy).then(
+        () => (c.querySelector("small").textContent = "copiato ✓"),
+        () => (c.querySelector("small").textContent = "copia non riuscita: selezionalo a mano"),
+      );
+    }
+  });
+  on("market", renderHomeWatch);
+  on("profiles", () => {
+    renderMarketList();
+    renderHomeWatch();
+    if (currentView() === "materialView") renderSheet();
+  });
+  on("fx", () => {
+    if (currentView() === "materialView") renderRank();
+  });
   renderFreshness();
   setInterval(renderFreshness, 60000);
 }

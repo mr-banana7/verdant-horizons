@@ -3,6 +3,7 @@
 import { getArray } from "./api.js";
 import { market, recipes, price, emit, on } from "./state.js";
 import { KEYS } from "./store.js";
+import { showView } from "./nav.js";
 import { $, code, dateValue, escapeHTML, fillSelect, money, readJSON, validNum, writeJSON } from "./util.js";
 
 const MAX_PER_SECTION = 120;
@@ -119,23 +120,27 @@ function readSettings() {
 const fmt = (x) => (x === null ? "—" : money(x));
 
 function partLine(x) {
-  const name = market.materials.get(x.ticker) || x.ticker;
-  return `<li>${escapeHTML(x.ticker + " · " + name)} × ${escapeHTML(String(x.amount))} <span class="mini">(${fmt(x.price)} /unità)</span></li>`;
+  const name = market.materials.get(x.ticker) || "";
+  return `<li><button type="button" class="tk" data-material="${escapeHTML(x.ticker)}">${escapeHTML(x.ticker)}</button> ${escapeHTML(name)} × ${escapeHTML(String(x.amount))} <span class="mini">(${fmt(x.price)} /unità)</span></li>`;
 }
 
-function card(r, s) {
-  const outputs = r.outputs.map((x) => escapeHTML(x.amount + " " + x.ticker)).join(" + ");
-  return `<article class="recipe-card"><h3>${escapeHTML(r.building)} · ${escapeHTML(r.name)}</h3>
-<div class="muted">${outputs} · Durata base: ${r.hours ? money(r.hours) + " h" : "non disponibile"}</div>
+const list = (parts) => parts.map((p) => p.amount + " " + p.ticker).join(" + ");
+
+function card(r, s, sort) {
+  const value = sort === "margin" ? r.margin : r.perHour;
+  const cls = value === null ? "" : value >= 0 ? "pos" : "neg";
+  const unit = sort === "margin" ? "/ciclo" : "/h";
+  return `<details class="recipe-row"><summary><span class="rr-name"><b>${escapeHTML(r.building)}</b> ${escapeHTML(list(r.outputs) || r.name)} ← ${escapeHTML(list(r.inputs) || "—")}</span><b class="rr-value ${cls}">${value === null ? "—" : money(value) + unit}</b></summary>
+<div class="recipe-card"><div class="muted">${escapeHTML(r.name)} · Durata base: ${r.hours ? money(r.hours) + " h" : "non disponibile"}</div>
 <div class="stats"><span>Margine/ciclo<br><strong>${fmt(r.margin)}</strong></span><span>Margine/ora/edificio<br><strong>${fmt(r.perHour)}</strong></span><span>Costo input/ciclo<br><strong>${fmt(r.cost)}</strong></span><span>Margine simulato<br><strong>${fmt(r.total)}</strong></span></div>
 ${r.complete ? "" : '<div class="incomplete">Prezzi incompleti: margine non calcolabile.</div>'}
-<details><summary>Ingredienti, output e ipotesi</summary><div class="row"><div><b>Input (Ask)</b><ul>${r.costParts.map(partLine).join("") || "<li>Nessuno</li>"}</ul></div><div><b>Output (Bid)</b><ul>${r.revParts.map(partLine).join("")}</ul></div></div>
-<div class="micro-note">${s.count} edifici × ${s.cycles} cicli; efficienza applicata solo alla durata. Commissione manuale: ${fmt(s.fee)} per ciclo. Nessuna conversione valutaria.</div></details></article>`;
+<div class="row"><div><b>Input (Ask)</b><ul>${r.costParts.map(partLine).join("") || "<li>Nessuno</li>"}</ul></div><div><b>Output (Bid)</b><ul>${r.revParts.map(partLine).join("")}</ul></div></div>
+<div class="micro-note">${s.count} edifici × ${s.cycles} cicli; efficienza applicata solo alla durata. Commissione manuale: ${fmt(s.fee)} per ciclo. Nessuna conversione valutaria.</div></div></details>`;
 }
 
-function section(heading, subtitle, rows, s) {
+function section(heading, subtitle, rows, s, sort) {
   const body = rows.length
-    ? rows.slice(0, MAX_PER_SECTION).map((r) => card(r, s)).join("") +
+    ? rows.slice(0, MAX_PER_SECTION).map((r) => card(r, s, sort)).join("") +
       (rows.length > MAX_PER_SECTION ? `<p class="micro-note">Mostrate le prime ${MAX_PER_SECTION} ricette di questa sezione.</p>` : "")
     : '<div class="recipe-empty">Nessuna ricetta trovata.</div>';
   return `<section class="recipe-section"><h3>${heading} (${rows.length})</h3><p class="micro-note">${subtitle}</p>${body}</section>`;
@@ -189,12 +194,29 @@ export function renderProduction() {
     `<div class="quote"><div class="mini">Ricette che consumano</div><strong>${consumers.length}</strong></div>`;
   const what = search ? " " + escapeHTML(search.toUpperCase()) : " materiali";
   target.innerHTML =
-    section("Ricette per produrre" + what, "Il materiale cercato compare tra i prodotti finali.", producers, s) +
-    section("Ricette che utilizzano" + what, "Il materiale cercato compare tra gli ingredienti.", consumers, s) +
-    (other.length ? section("Altre ricette corrispondenti", "Corrispondenze nel nome della ricetta o dell’edificio.", other, s) : "");
+    section("Ricette per produrre" + what, "Il materiale cercato compare tra i prodotti finali.", producers, s, sort) +
+    section("Ricette che utilizzano" + what, "Il materiale cercato compare tra gli ingredienti.", consumers, s, sort) +
+    (other.length ? section("Altre ricette corrispondenti", "Corrispondenze nel nome della ricetta o dell’edificio.", other, s, sort) : "");
+}
+
+/** Recipes that make / use a material, best margin per hour first (for the material sheet). */
+export function recipesFor(ticker) {
+  const s = readSettings();
+  const byHour = (a, b) => (b.perHour ?? -Infinity) - (a.perHour ?? -Infinity);
+  const calc = (filter) => recipes.list.filter((r) => r.valid && filter(r)).map((r) => calcRecipe(r, s)).sort(byHour);
+  return {
+    producers: calc((r) => r.outputs.some((p) => p.ticker === ticker)),
+    consumers: calc((r) => r.inputs.some((p) => p.ticker === ticker)),
+  };
 }
 
 export function initProduction() {
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-prod-search]");
+    if (!b) return;
+    $("prodSearch").value = b.dataset.prodSearch;
+    showView("productionView");
+  });
   for (const id of ["prodBuilding", "prodSearch", "prodCount", "prodEfficiency", "prodCycles", "prodFee", "prodSort"])
     $(id).addEventListener("input", renderProduction);
   on("market", renderProduction);

@@ -241,13 +241,8 @@ function addLine() {
 function renderHome() {
   const p = db.profiles.find((x) => x.name === db.activeProfile);
   $("homeCompany").textContent = db.activeProfile || "Nessuna azienda selezionata";
-  $("homePlanet").textContent = p ? p.planet || "Pianeta non indicato" : "Apri Profili e crea o seleziona un’azienda.";
+  $("homePlanet").textContent = p ? p.planet || "Pianeta non indicato" : "Apri Altro › Profili e importa la tua azienda da FIO.";
   $("homeBuildings").textContent = p?.buildings ? "Edifici: " + p.buildings : "Edifici non configurati";
-  const stocks = Object.entries(db.stocks).filter(([, v]) => Number(v) > 0);
-  $("homeStocks").textContent = stocks.length
-    ? "Scorte salvate: " + stocks.slice(0, 10).map(([k, v]) => k + " " + v).join(" · ") + (stocks.length > 10 ? " · …" : "")
-    : "Nessuna scorta positiva registrata";
-  $("homeJobs").textContent = "Ordini nel Planner: " + db.jobs.length + " · " + db.jobs.slice(0, 3).map((j) => j.line || "Linea").join(", ");
 }
 
 export function initBalance() {
@@ -285,7 +280,7 @@ export function initBalance() {
     save();
     renderBalance();
   });
-  for (const [id, view] of [["homeToPlanner", "plannerView"], ["homeToBalance", "bilancioView"], ["homeToProfiles", "profilesView"], ["companyOpenPlanner", "plannerView"], ["companyOpenProfiles", "profilesView"]])
+  for (const [id, view] of [["companyOpenPlanner", "plannerView"], ["companyOpenProfiles", "profilesView"]])
     $(id).addEventListener("click", () => showView(view));
 
   on("renamed", (oldName, newName) => {

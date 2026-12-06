@@ -146,7 +146,8 @@ function clock(t, now) {
   return d.toLocaleString("it-IT", sameDay ? { hour: "2-digit", minute: "2-digit" } : { weekday: "short", hour: "2-digit", minute: "2-digit" });
 }
 
-const productText = (o) => o.outputs.map((p) => money(p.amount).replace(/,00$/, "") + " " + p.ticker).join(" + ");
+const productText = (o) =>
+  o.outputs.map((p) => `${money(p.amount).replace(/,00$/, "")} <button type="button" class="tk" data-material="${escapeHTML(p.ticker)}">${escapeHTML(p.ticker)}</button>`).join(" + ");
 
 /** Status of a line for colours and sorting. */
 function lineState(s, now) {
@@ -179,7 +180,7 @@ function lineCard({ line, s, state, title }, now) {
       const total = p.end - p.start;
       const pct = total > 0 ? Math.max(0, Math.min(100, ((now - p.start) / total) * 100)) : 0;
       const when = p.end <= now ? "finito alle " + clock(p.end, now) : "fine " + clock(p.end, now) + " (fra " + span(p.end - now) + ")";
-      return `<div class="queue-order">▸ ${escapeHTML(productText(p.order))} · ${when}<div class="queue-bar"><div style="width:${pct.toFixed(1)}%"></div></div></div>`;
+      return `<div class="queue-order">▸ ${productText(p.order)} · ${when}<div class="queue-bar"><div style="width:${pct.toFixed(1)}%"></div></div></div>`;
     })
     .join("");
   const idleSlots = s.slots - s.running;
@@ -198,9 +199,16 @@ function ago(iso, now) {
   return ms < 60000 ? "adesso" : span(ms) + " fa";
 }
 
+let hadSnapshot = null;
+
 export function renderQueues() {
   const now = Date.now();
   const snap = snapshot();
+  // Without FIO data the manual simulation is the useful part: open it; with FIO data fold it away.
+  if (hadSnapshot !== !!snap) {
+    hadSnapshot = !!snap;
+    $("plannerFold").open = !snap;
+  }
   const meta = $("fioQueuesMeta");
   const list = $("fioQueues");
   const toPlanner = $("fioQueuesToPlanner");
@@ -283,6 +291,8 @@ function toPlanner() {
   commitPlanner();
   $("planSummary").textContent = `Planner caricato da FIO: ${jobs.length} ordini${base.stocksKnown ? " e magazzino" : ""} di ${base.planet}. Premi «Analizza le code» per la simulazione.`;
   $("planTimeline").replaceChildren();
+  $("plannerFold").open = true;
+  $("planSummary").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 async function refresh() {
@@ -306,6 +316,7 @@ async function refresh() {
 export function initQueues() {
   $("fioQueuesToPlanner").addEventListener("click", toPlanner);
   $("fioQueuesRefresh").addEventListener("click", refresh);
+  $("homeFioRefresh").addEventListener("click", refresh);
   on("profiles", renderQueues);
   on("view", (name) => {
     if (name === "plannerView" || name === "dashboardView") renderQueues();

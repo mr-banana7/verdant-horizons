@@ -10,6 +10,7 @@ export const KEYS = {
   prefs: "verdant-horizons-pref-v20",
   marketCache: "verdant-horizons-market-cache-v38", // last downloaded prices (public data)
   recipeCache: "verdant-horizons-recipe-cache-v38",
+  fx: "verdant-horizons-fx-v39", // manual exchange rates to a reference currency
 };
 export const NO_PROFILE = "__unassigned";
 
