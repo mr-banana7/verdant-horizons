@@ -2,7 +2,8 @@
 // Never fabricates missing prices or durations: incomplete data shows "—".
 import { getArray } from "./api.js";
 import { market, recipes, price, emit, on } from "./state.js";
-import { $, code, escapeHTML, fillSelect, money, validNum } from "./util.js";
+import { KEYS } from "./store.js";
+import { $, code, dateValue, escapeHTML, fillSelect, money, readJSON, validNum, writeJSON } from "./util.js";
 
 const MAX_PER_SECTION = 120;
 
@@ -45,18 +46,43 @@ export function recipeLabel(r) {
 
 export const findRecipe = (id) => recipes.list.find((r) => String(r.id) === String(id));
 
+function fillBuildings() {
+  const buildings = [...new Set(recipes.list.map((r) => r.building).filter(Boolean))].sort();
+  fillSelect($("prodBuilding"), [["", "Tutti gli edifici"], ...buildings.map((t) => [t, t])]);
+}
+
 export async function loadRecipes() {
   $("prodStatus").textContent = "Caricamento ricette FIO…";
+  const previous = recipes.list;
   try {
-    recipes.list = (await getArray("/recipes/allrecipes")).map(normalizeRecipe).filter(Boolean);
+    const list = (await getArray("/recipes/allrecipes")).map(normalizeRecipe).filter(Boolean);
+    if (!list.length) throw Error("nessuna ricetta restituita");
+    recipes.list = list;
     recipes.error = "";
-    if (!recipes.list.length) throw Error("nessuna ricetta restituita");
-    const buildings = [...new Set(recipes.list.map((r) => r.building).filter(Boolean))].sort();
-    fillSelect($("prodBuilding"), [["", "Tutti gli edifici"], ...buildings.map((t) => [t, t])]);
+    fillBuildings();
+    writeJSON(KEYS.recipeCache, { savedAt: new Date().toISOString(), list });
   } catch (e) {
-    recipes.list = [];
+    // Saved recipes stay usable: recipes change only with game updates.
+    recipes.list = previous;
     recipes.error = e.message;
   }
+  renderProduction();
+  emit("recipes");
+}
+
+const cleanPart = (p) => p && typeof p.ticker === "string" && Number.isFinite(p.amount);
+
+/** Recipes saved by the last successful download. */
+export function restoreRecipes() {
+  const c = readJSON(KEYS.recipeCache, null);
+  if (!c || !Array.isArray(c.list) || !dateValue(c.savedAt)) return;
+  recipes.list = c.list.filter(
+    (r) => r && Number.isInteger(r.id) && typeof r.building === "string" && typeof r.name === "string" &&
+      Array.isArray(r.inputs) && Array.isArray(r.outputs) && r.inputs.every(cleanPart) && r.outputs.every(cleanPart) &&
+      (r.hours === null || Number(r.hours) > 0),
+  );
+  if (!recipes.list.length) return;
+  fillBuildings();
   renderProduction();
   emit("recipes");
 }

@@ -18,7 +18,7 @@
       <button id="menuToggle" class="menu-toggle secondary" aria-label="Apri menu di navigazione" aria-controls="navDrawer" aria-expanded="false">
         <span aria-hidden="true">☰</span><span>Menu</span>
       </button>
-      <div class="app-top-label">VERDANT <em>HORIZONS</em><small>APEX EDITION · v37</small></div>
+      <div class="app-top-label">VERDANT <em>HORIZONS</em><small>APEX EDITION · v38</small></div>
       <span class="app-top-right">FIO · MARKET</span>
     </header>
 
@@ -47,23 +47,24 @@
     </aside>
 
     <main>
+      <!-- Exchange and price freshness: always visible -->
+      <div id="exchangeBar" class="exchange-bar">
+        <select id="exchange" aria-label="Exchange"><option value="">Carica i mercati con Aggiorna</option></select>
+        <button id="update" title="Scarica prezzi e ricette FIO">↻ Aggiorna</button>
+        <div id="freshness" class="freshness" role="status">Prezzi non ancora scaricati.</div>
+      </div>
+
       <h1 id="vhActiveSection" class="vh-section-name" aria-live="polite">Mercati</h1>
 
-      <!-- Exchange toolbar: shown only in sections marked data-toolbar (Mercati) -->
+      <!-- Market details: shown only in sections marked data-toolbar (Mercati) -->
       <section id="vhMarketToolbar" class="panel">
-        <div class="controls">
-          <label for="exchange">Exchange
-            <select id="exchange"><option value="">Carica elenco mercati con Aggiorna</option></select>
-          </label>
-          <button id="update">Aggiorna</button>
-          <button id="export" class="secondary" disabled>Scarica CSV</button>
-        </div>
         <div id="status" role="status">Premi «Aggiorna» per identificare i mercati e caricare le quotazioni pubbliche FIO.</div>
         <div class="kpis">
           <span id="n">Prodotti: —</span>
           <span id="date">Scaricato: —</span>
           <span id="age">Data prezzi FIO: non disponibile</span>
         </div>
+        <button id="export" class="secondary toolbar-export" disabled>Scarica CSV del mercato</button>
       </section>
 
       <!-- Dashboard -->
@@ -80,6 +81,7 @@
           <div class="home-summary-grid">
             <div class="home-summary-tile"><b>Edifici</b><div id="homeBuildings" class="home-detail">Edifici non configurati</div></div>
             <div class="home-summary-tile"><b>Scorte registrate</b><div id="homeStocks" class="home-detail">Nessuna scorta registrata</div></div>
+            <div class="home-summary-tile home-wide"><b>Prossime scadenze FIO</b><div id="homeQueues" class="home-detail">Importa l'azienda da FIO per vedere le code.</div></div>
             <div class="home-summary-tile home-wide"><b>Pianificazione</b><div id="homeJobs" class="home-detail">Nessun ordine configurato</div></div>
           </div>
           <div class="home-actions">
@@ -88,8 +90,8 @@
             <button id="homeToProfiles" type="button" class="secondary">Gestisci profili</button>
           </div>
           <p class="micro-note">
-            Questa è una panoramica dei dati registrati nel profilo locale. Il collegamento FIO si verifica da Profili e
-            preferiti; la sincronizzazione privata non è ancora automatica.
+            Le scadenze arrivano da FIO: per aggiornarle usa «Aggiorna da FIO» nel Planner o l'import in Profili. Scorte e
+            ordini del Planner sono quelli salvati nel profilo locale.
           </p>
         </section>
       </div>
@@ -291,6 +293,16 @@
             nuovamente gli ingredienti degli ordini già avviati. Un ordine in lavorazione aggiunge soltanto i prodotti
             alla fine.
           </p>
+          <div id="fioQueuesPanel" class="panel">
+            <b>Code reali da FIO</b>
+            <div id="fioQueuesMeta" class="hint">Importa l'azienda da FIO in Profili per vedere code e scorte reali.</div>
+            <div id="fioQueues" class="plan-list"></div>
+            <div class="row fio-queue-actions">
+              <label id="fioBasePickLabel" hidden>Base<select id="fioBasePick"></select></label>
+              <button id="fioQueuesToPlanner" class="secondary" type="button" disabled>Usa scorte e code FIO nel Planner</button>
+              <button id="fioQueuesRefresh" class="secondary" type="button">Aggiorna da FIO</button>
+            </div>
+          </div>
           <label for="planHours">Orizzonte
             <select id="planHours">
               <option value="24">24 ore</option>
@@ -387,7 +399,11 @@
             <label>Edifici (testo libero)<input id="profileBuildings" placeholder="FRM ×2, RIG ×2, FP ×1" /></label>
             <label>Prodotti seguiti (codici separati da virgole)<input id="profileWatch" placeholder="BEA, H2O, DW, RAT" /></label>
           </div>
-          <button id="profileSave">Salva profilo</button>
+          <div class="row profile-actions">
+            <button id="profileSave">Salva profilo</button>
+            <button id="profileNew" class="secondary" type="button">Nuovo profilo</button>
+          </div>
+          <div id="profileEditHint" class="hint"></div>
 
           <div class="panel fio-connection">
             <b>Collegamento FIO · sola lettura</b>

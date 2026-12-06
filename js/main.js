@@ -2,14 +2,15 @@
 // the events in state.js and the shared stores, never by wrapping each other's functions.
 import { loadStore } from "./store.js";
 import { initNav, showView } from "./nav.js";
-import { initMarkets } from "./markets.js";
+import { initMarkets, restoreCache, autoUpdate } from "./markets.js";
 import { initHistory } from "./history.js";
-import { initProduction } from "./production.js";
+import { initProduction, restoreRecipes } from "./production.js";
 import { initPlanner } from "./planner.js";
 import { initBalance } from "./balance.js";
 import { initProfiles } from "./profiles.js";
 import { initFio } from "./fio.js";
 import { initFx } from "./fx.js";
+import { initQueues } from "./queues.js";
 
 loadStore();
 initNav(); // restores saved field values before the sections render
@@ -21,7 +22,13 @@ initBalance();
 initProfiles();
 initFio();
 initFx();
+initQueues();
 showView("marketsView");
+
+// Last saved prices and recipes appear immediately; fresh ones are fetched if they are old.
+restoreRecipes();
+restoreCache();
+autoUpdate();
 
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost"))
   navigator.serviceWorker.register("./service-worker.js").catch(() => {});

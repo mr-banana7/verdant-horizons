@@ -3,6 +3,7 @@
 import { getPrivate } from "./api.js";
 import { db, activeProfile, setActiveProfile } from "./store.js";
 import { fillProfileForm } from "./profiles.js";
+import { buildSnapshot } from "./queues.js";
 import { $ } from "./util.js";
 
 const KEY_FORMAT = /^[a-fA-F0-9-]{32,36}$/;
@@ -15,6 +16,8 @@ function say(message, kind) {
   box.classList.toggle("fio-error", kind === "error");
   box.classList.toggle("fio-ok", kind === "ok");
 }
+
+export const hasFioSession = () => !!sessionKey;
 
 export function disconnectFio() {
   sessionKey = "";
@@ -175,8 +178,9 @@ function buildingsText(sites) {
 }
 
 /** "Importa azienda da FIO": create or refresh a local profile from FIO bases. */
-async function importCompany() {
-  if (busy) return;
+export async function importCompany() {
+  if (busy) return false;
+  let done = false;
   const username = String($("profileFioUser").value || activeProfile()?.fioUser || "").trim();
   if (!username || username.length > 80) return say("Inserisci soltanto il tuo username di gioco nel campo Username. Non serve creare un profilo.", "error");
   const key = takeKey("Inserisci la tua chiave API di sola lettura nel campo protetto. Non condividerla in chat.");
@@ -209,7 +213,8 @@ async function importCompany() {
       if (planet && (!p.planet || p.fioSyncedAt)) p.planet = planet;
       if (buildings && (!p.buildings || p.fioSyncedAt)) p.buildings = buildings;
       p.fioSites = sites;
-      p.fioSyncedAt = new Date().toISOString();
+      p.fioSnapshot = buildSnapshot(sites, get("Magazzini"), get("Produzioni e code"));
+      p.fioSyncedAt = p.fioSnapshot.syncedAt;
       if (!Array.isArray(p.watch)) p.watch = [];
       if (!existing) db.profiles.push(p);
       setActiveProfile(p.name);
@@ -218,18 +223,23 @@ async function importCompany() {
       results.forEach((r) => (r.status === 200 ? card(r.label, summary(r.data), shape(r.data), true) : card(r.label, "Non disponibile", "HTTP " + r.status + (r.error ? " · " + r.error : ""), false)));
       card("Profilo creato / aggiornato", p.name + " · " + sites.length + " basi", buildings || "Edifici presenti in FIO ma non ancora identificati per codice", true);
       const prod = get("Produzioni e code");
-      const prodEmpty = prod.status === 200 && Array.isArray(prod.data) && prod.data.length === 0;
+      const prodEmpty = prod.status === 204 || (prod.status === 200 && Array.isArray(prod.data) && prod.data.length === 0);
+      const lineCount = p.fioSnapshot.bases.reduce((n, b) => n + b.lines.length, 0);
       say(
         `Profilo «${p.name}» ${existing ? "aggiornato" : "creato"} automaticamente · ${sites.length} basi importate.` +
           (guessed ? "" : " Nome azienda non disponibile da FIO: usato lo username, modificabile nel profilo.") +
-          (prodEmpty ? " Le code FIO risultano vuote: apri PROD e PRODQ in APEX con FIO Client attivo per alimentare il database." : "") +
-          " Le scorte e le code manuali non sono state sovrascritte.",
+          (prodEmpty
+            ? " Le code FIO risultano vuote: apri PROD e PRODQ in APEX con FIO Client attivo per alimentare il database."
+            : ` ${lineCount} linee di produzione lette: le trovi in Planner · Code.`) +
+          " Il Planner non viene modificato finché non premi «Usa scorte e code FIO nel Planner».",
         "ok",
       );
+      done = true;
     } catch (e) {
       say(`Importazione non riuscita: ${e.name === "AbortError" ? "timeout" : "connessione o dati non validi"}. Nessuna chiave salvata.`, "error");
     }
   });
+  return done;
 }
 
 export function initFio() {

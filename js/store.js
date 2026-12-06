@@ -8,6 +8,8 @@ export const KEYS = {
   companies: "verdant-horizons-company-data-v29", // { profileName | "__unassigned": {stocks, jobs} }
   dashboard: "verdant-horizons-dashboard-v22",
   prefs: "verdant-horizons-pref-v20",
+  marketCache: "verdant-horizons-market-cache-v38", // last downloaded prices (public data)
+  recipeCache: "verdant-horizons-recipe-cache-v38",
 };
 export const NO_PROFILE = "__unassigned";
 
@@ -77,6 +79,24 @@ export function setActiveProfile(name) {
   emit("company", { switched });
 }
 
+/** Rename a profile; its planner data follows it. Returns false if the name is taken. */
+export function renameProfile(oldName, newName) {
+  const p = db.profiles.find((x) => x.name === oldName);
+  if (!p || db.profiles.some((x) => x !== p && x.name.toLowerCase() === newName.toLowerCase())) return false;
+  persist();
+  p.name = newName;
+  if (companies[oldName]) {
+    companies[newName] = companies[oldName];
+    delete companies[oldName];
+  }
+  if (db.activeProfile === oldName) db.activeProfile = newName;
+  if (loadedKey === oldName) loadedKey = newName;
+  persist();
+  emit("renamed", oldName, newName);
+  emit("profiles");
+  return true;
+}
+
 // ---- Backup ----
 
 const cleanStocks = (raw) =>
@@ -118,6 +138,7 @@ function cleanProfile(p) {
     watch: Array.isArray(p.watch) ? p.watch.filter((x) => typeof x === "string" && isTicker(x)).slice(0, 60) : [],
     fioSites: Array.isArray(p.fioSites) ? p.fioSites.slice(0, 30) : [],
     fioSyncedAt: String(p.fioSyncedAt || "").slice(0, 40),
+    // fioSnapshot (queues/stocks) is not restored from files: re-sync from FIO instead.
   };
 }
 

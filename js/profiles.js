@@ -1,39 +1,61 @@
 // Profili e preferiti: local company profiles, watchlist, JSON backup/restore.
 import { market, on } from "./state.js";
-import { db, activeProfile, applyBackup, backupData, commitProfiles, parseBackup, setActiveProfile } from "./store.js";
+import { db, activeProfile, applyBackup, backupData, commitProfiles, parseBackup, renameProfile, setActiveProfile } from "./store.js";
 import { getDashboard, setDashboard } from "./balance.js";
 import { disconnectFio } from "./fio.js";
 import { $, escapeHTML, isTicker, money, saveBlob } from "./util.js";
 
 const MAX_BACKUP_BYTES = 2e6;
 
+// Name of the profile shown in the form ("" = a new profile is being created).
+let editing = "";
+
+function showEditing() {
+  $("profileEditHint").textContent = editing
+    ? `Stai modificando «${editing}». Se cambi il nome, il profilo viene rinominato e scorte, code e scenari lo seguono. Per un'altra azienda usa «Nuovo profilo».`
+    : "Nuovo profilo: compila i campi e premi «Salva profilo».";
+}
+
 /** Show a profile in the edit form. */
 export function fillProfileForm(p) {
+  editing = p.name;
   $("profileName").value = p.name;
   $("profilePlanet").value = p.planet || "";
   $("profileBuildings").value = p.buildings || "";
   $("profileWatch").value = (p.watch || []).join(", ");
   $("profileFioUser").value = p.fioUser || "";
+  showEditing();
+}
+
+function newProfile() {
+  editing = "";
+  for (const id of ["profileName", "profilePlanet", "profileBuildings", "profileWatch", "profileFioUser"]) $(id).value = "";
+  showEditing();
+  $("profileName").focus();
 }
 
 function saveProfile() {
   const name = $("profileName").value.trim();
   if (!name) return alert("Inserisci il nome azienda.");
-  const watch = [...new Set($("profileWatch").value.toUpperCase().split(/[,; ]+/).filter(isTicker))].slice(0, 60);
-  const profile = {
-    name,
+  const fields = {
     planet: $("profilePlanet").value.trim(),
     buildings: $("profileBuildings").value.trim(),
     fioUser: $("profileFioUser").value.trim(),
-    watch,
+    watch: [...new Set($("profileWatch").value.toUpperCase().split(/[,; ]+/).filter(isTicker))].slice(0, 60),
   };
-  const i = db.profiles.findIndex((x) => x.name.toLowerCase() === name.toLowerCase());
-  if (i >= 0) {
-    // FIO-imported data survive manual edits.
-    profile.fioSites = Array.isArray(db.profiles[i].fioSites) ? db.profiles[i].fioSites : [];
-    profile.fioSyncedAt = db.profiles[i].fioSyncedAt || "";
-    db.profiles[i] = profile;
-  } else db.profiles.push(profile);
+  const sameName = db.profiles.find((x) => x.name.toLowerCase() === name.toLowerCase());
+  let profile = db.profiles.find((x) => x.name === editing);
+  if (profile && name !== editing) {
+    if (sameName && sameName !== profile) return alert(`Esiste già un profilo chiamato «${sameName.name}». Scegli un altro nome.`);
+    renameProfile(editing, name);
+  }
+  // Editing an existing profile (or a new one with an existing name) updates it in place,
+  // so FIO-imported data (bases, queues, stocks) survive manual edits.
+  profile ??= sameName;
+  if (profile) Object.assign(profile, fields);
+  else db.profiles.push((profile = { name, ...fields }));
+  editing = profile.name;
+  showEditing();
   setActiveProfile(profile.name);
 }
 
@@ -49,7 +71,8 @@ function onListClick(e) {
     setActiveProfile(p.name);
   } else if (drop) {
     if (!confirm("Eliminare questo profilo locale?")) return;
-    db.profiles.splice(Number(drop.dataset.removeProfile), 1);
+    const [removed] = db.profiles.splice(Number(drop.dataset.removeProfile), 1);
+    if (removed?.name === editing) newProfile();
     if (!db.profiles.some((x) => x.name === db.activeProfile)) setActiveProfile("");
     else commitProfiles();
   }
@@ -109,10 +132,14 @@ async function importBackup(e) {
 
 export function initProfiles() {
   $("profileSave").addEventListener("click", saveProfile);
+  $("profileNew").addEventListener("click", newProfile);
   $("profileList").addEventListener("click", onListClick);
   $("profileBackup").addEventListener("click", exportBackup);
   $("profileRestore").addEventListener("change", importBackup);
   on("profiles", renderProfiles);
   on("market", renderWatchlist);
+  const p = activeProfile();
+  if (p) fillProfileForm(p);
+  else showEditing();
   renderProfiles();
 }

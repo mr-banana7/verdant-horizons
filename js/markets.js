@@ -1,13 +1,18 @@
 // Mercati: Exchange selection, price download, cross-Exchange comparison, order books, CSV export.
 import { getArray, getJSON } from "./api.js";
-import { market, emit } from "./state.js";
+import { market, emit, CURRENCY } from "./state.js";
+import { KEYS } from "./store.js";
 import { loadRecipes } from "./production.js";
 import { resetHistory, loadHistory, drawAnalysis } from "./history.js";
 import {
-  $, code, csvCell, dateValue, escapeHTML, fillSelect, money, readableName, saveBlob, tickerOf, validNum,
+  $, code, csvCell, dateValue, escapeHTML, fillSelect, money, readableName, readJSON, saveBlob, tickerOf, validNum, writeJSON,
 } from "./util.js";
 
 const STATION_FALLBACK = { IC1: "Hortus Station" };
+const AUTO_UPDATE_AFTER_MS = 5 * 60 * 1000;
+const STALE_AFTER_MS = 60 * 60 * 1000;
+let updating = false;
+let lastError = "";
 const orderCache = new Map();
 
 function setStatus(text, kind = "") {
@@ -198,7 +203,80 @@ function stationNames(codes, ...lists) {
   return names;
 }
 
+// ---- Freshness and cache ----
+
+function ago(iso) {
+  const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (min < 1) return "adesso";
+  if (min < 60) return min + " min fa";
+  if (min < 24 * 60) return Math.floor(min / 60) + " h " + (min % 60) + " min fa";
+  return "del " + new Date(iso).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+}
+
+/** One line under the Exchange picker: which market, how old the prices are, errors. */
+export function renderFreshness() {
+  const box = $("freshness");
+  const ex = code($("exchange").value);
+  let text;
+  let kind = "";
+  if (updating) text = "Scarico prezzi e ricette da FIO…";
+  else if (!market.downloaded) text = "Prezzi non ancora scaricati: premi Aggiorna.";
+  else {
+    const old = Date.now() - new Date(market.downloaded).getTime() > STALE_AFTER_MS;
+    text = `${ex} · ${CURRENCY[ex] || "valuta locale"} · prezzi scaricati ${ago(market.downloaded)}`;
+    if (old) kind = "stale";
+  }
+  if (lastError && !updating) {
+    text = "Aggiornamento non riuscito (" + lastError + ")." + (market.downloaded ? " Mostro i prezzi scaricati " + ago(market.downloaded) + "." : "");
+    kind = "error";
+  }
+  box.textContent = text;
+  box.className = "freshness " + kind;
+}
+
+const exchangeOptions = () => [...$("exchange").options].map((o) => [o.value, o.textContent]);
+
+function saveCache() {
+  const keep = ["MaterialTicker", "ExchangeCode", "Bid", "Ask", "Demand", "Supply", "Timestamp"];
+  writeJSON(KEYS.marketCache, {
+    savedAt: market.downloaded,
+    selected: code($("exchange").value),
+    exchanges: exchangeOptions(),
+    materials: [...market.materials],
+    all: market.all.map((x) => Object.fromEntries(keep.filter((k) => x[k] !== undefined).map((k) => [k, x[k]]))),
+  });
+}
+
+/** Show the last downloaded prices right away (clearly dated) instead of an empty app. */
+export function restoreCache() {
+  const c = readJSON(KEYS.marketCache, null);
+  if (!c || !Array.isArray(c.all) || !c.all.length || !Array.isArray(c.exchanges) || !dateValue(c.savedAt)) return;
+  const all = c.all.filter((x) => x && typeof x === "object" && code(x.ExchangeCode) && tickerOf(x));
+  const codes = [...new Set(all.map((x) => code(x.ExchangeCode)))].sort();
+  const labels = new Map(c.exchanges.filter((o) => Array.isArray(o) && codes.includes(o[0])).map((o) => [o[0], String(o[1])]));
+  fillSelect($("exchange"), codes.map((id) => [id, labels.get(id) || id]));
+  $("exchange").value = codes.includes(c.selected) ? c.selected : codes.includes("IC1") ? "IC1" : codes[0];
+  market.all = all;
+  market.materials = new Map((Array.isArray(c.materials) ? c.materials : []).filter((m) => Array.isArray(m) && typeof m[1] === "string"));
+  market.availableCodes = new Set(codes);
+  market.downloaded = dateValue(c.savedAt);
+  materialList();
+  describe();
+  setStatus(`Prezzi salvati ${ago(market.downloaded)}: premi Aggiorna per quelli attuali.`);
+  renderFreshness();
+}
+
+/** Download fresh prices when the saved ones are missing or older than a few minutes. */
+export function autoUpdate() {
+  const age = market.downloaded ? Date.now() - new Date(market.downloaded).getTime() : Infinity;
+  if (age > AUTO_UPDATE_AFTER_MS && navigator.onLine !== false) update();
+}
+
 async function update() {
+  if (updating) return;
+  updating = true;
+  lastError = "";
+  renderFreshness();
   const button = $("update");
   resetHistory("Aggiornamento dello storico in attesa…");
   button.disabled = true;
@@ -244,19 +322,26 @@ async function update() {
     );
     if (market.chosenMaterial) loadHistory();
     else $("historyInfo").textContent = "Seleziona un prodotto per caricare lo storico.";
+    saveCache();
     loadRecipes();
   } catch (e) {
-    setStatus(
-      "Aggiornamento non riuscito: " + e.message + ". Nessuna esportazione consentita finché i dati non vengono verificati.",
-      "error",
-    );
-    $("export").disabled = true;
-    $("historyLoad").disabled = true;
-    Object.assign(market, { loadedMarket: "", current: [], all: [], availableCodes: new Set() });
-    materialList();
-    emit("market");
+    lastError = e.message;
+    if (market.all.length) {
+      // Keep the previous (consistent, dated) prices rather than emptying the app.
+      describe();
+      setStatus("Aggiornamento non riuscito: " + e.message + ". Restano i prezzi scaricati " + ago(market.downloaded) + ".", "error");
+    } else {
+      setStatus("Aggiornamento non riuscito: " + e.message + ". Nessuna esportazione consentita finché i dati non vengono verificati.", "error");
+      $("export").disabled = true;
+      $("historyLoad").disabled = true;
+      Object.assign(market, { loadedMarket: "", current: [] });
+      materialList();
+      emit("market");
+    }
   } finally {
+    updating = false;
     button.disabled = false;
+    renderFreshness();
   }
 }
 
@@ -292,6 +377,8 @@ export function initMarkets() {
   $("exchange").addEventListener("change", () => {
     resetHistory("Carica lo storico per il nuovo Exchange.");
     describe();
+    renderFreshness();
+    if (market.all.length) saveCache();
     if (market.loadedMarket)
       setStatus(`Mercato ${market.loadedMarket} verificato: ${market.current.length} prodotti.`, "success");
   });
@@ -308,4 +395,6 @@ export function initMarkets() {
       resetHistory("Caricamento storico del nuovo prodotto…");
       if (market.loadedMarket) loadHistory();
     });
+  renderFreshness();
+  setInterval(renderFreshness, 60000);
 }

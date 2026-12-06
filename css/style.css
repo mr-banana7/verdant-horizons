@@ -32,6 +32,7 @@ small { display: block; margin-top: 11px; line-height: 1.5; color: var(--muted);
 .error { color: #ffaaa4 !important; }
 .success { color: #aaff72 !important; }
 .none { display: none; }
+[hidden] { display: none !important; }
 
 /* ---- Form controls ---- */
 button, input, select { font: inherit; }
@@ -204,9 +205,16 @@ th { position: sticky; top: 0; z-index: 1; background: #285174; color: #f3faff; 
 }
 #vhMarketToolbar.none { display: none !important; }
 
-/* ---- Mercati toolbar ---- */
-.controls { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: end; }
-.controls button { margin-bottom: 12px; white-space: nowrap; }
+/* ---- Exchange bar (always visible) ---- */
+.exchange-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; margin: 10px 0 2px; }
+.exchange-bar select, .exchange-bar button { min-height: 42px; margin: 0; }
+.exchange-bar button { white-space: nowrap; }
+.freshness { grid-column: 1 / -1; font-size: 0.78rem; color: var(--note); }
+.freshness.stale { color: var(--gold); }
+.freshness.error { color: #ffaaa4; }
+
+/* ---- Mercati details ---- */
+.toolbar-export { margin-top: 12px; }
 #status { font-size: 0.83rem; line-height: 1.5; color: #c2d0dd; }
 .kpis { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .kpis span { padding: 7px 9px; border: 1px solid #385572; border-radius: 3px; background: #2a4763; font-size: 0.75rem; color: #cfdfec; }
@@ -267,6 +275,27 @@ details.book[open] summary { color: var(--gold); }
 .custom-recipe input[type="checkbox"] { width: auto; margin-right: 6px; }
 #planRecipeCount { margin-top: 4px; }
 #planCustomFields[hidden] { display: none; }
+.profile-actions { margin-bottom: 6px; }
+
+/* ---- FIO queues ---- */
+.queue-line { padding: 11px; border: 1px solid #3b5a75; border-radius: 5px; background: #1a3048; font-size: 0.85rem; }
+.queue-line.soon { border-color: #dba032; }
+.queue-line.idle { border-color: #c46a5b; background: #3c2935; }
+.queue-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.queue-head strong { color: #f1c36a; }
+.queue-end { font-weight: 700; white-space: nowrap; }
+.queue-line.soon .queue-end { color: var(--gold); }
+.queue-line.idle .queue-end { color: #ffb7aa; }
+.queue-order { margin-top: 7px; color: #dce9f4; overflow-wrap: anywhere; }
+.queue-bar { height: 6px; margin-top: 4px; overflow: hidden; border-radius: 3px; background: #24364c; }
+.queue-bar > div { height: 100%; background: linear-gradient(90deg, #208cab, #44b8d7); }
+.queue-more { margin-top: 6px; font-size: 0.79rem; color: var(--note); }
+.fio-queue-actions { margin-top: 10px; align-items: end; }
+.home-queue { display: flex; justify-content: space-between; gap: 8px; }
+.home-queue + .home-queue { margin-top: 4px; }
+.home-queue-when { font-weight: 700; white-space: nowrap; }
+.home-queue.soon .home-queue-when { color: var(--gold); }
+.home-queue.idle .home-queue-when { color: #ffb7aa; }
 
 /* ---- Bilancio ---- */
 .dash-kpis { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
@@ -322,9 +351,6 @@ details.book[open] summary { color: var(--gold); }
   #vhMarketToolbar { margin-top: 7px; }
   .panel { padding: 12px; }
   .row > * { min-width: min(100%, 155px); }
-  .controls { grid-template-columns: 1fr 1fr; gap: 7px; }
-  .controls label { grid-column: 1 / -1; }
-  .controls button { margin-bottom: 3px; padding: 10px 6px; font-size: 0.78rem; }
   .scroll { margin-inline: -8px; }
   th, td { padding: 9px 7px; }
   .analysis-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }

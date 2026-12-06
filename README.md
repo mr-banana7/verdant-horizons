@@ -46,6 +46,7 @@ js/api.js             chiamate FIO pubbliche e autenticate
 js/markets.js         Mercati
 js/history.js         Analisi e ADV
 js/production.js      PROD · Ricette
+js/queues.js          code reali da FIO (Planner e Home)
 js/planner.js         Planner
 js/balance.js         Bilancio e Dashboard
 js/profiles.js        Profili, watchlist, backup
@@ -65,6 +66,21 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
   DOM, e viene inviata unicamente a `https://rest.fnar.net` nell'header `Authorization`.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
+
+## Novità della v38
+
+- **Exchange sempre in alto:** scelta del mercato, «Aggiorna» ed età dei prezzi sono visibili in ogni sezione.
+- **Prezzi e ricette ricordati:** all'apertura compaiono subito gli ultimi scaricati, con la loro età; se sono più vecchi di
+  5 minuti l'app li riscarica da sola. Se FIO non risponde restano quelli salvati, segnalati come tali.
+- **Code reali da FIO (Planner · Code e Home):** l'import dell'azienda legge anche code e magazzino. Per ogni linea
+  mostra gli ordini in corso con l'orario di fine reale, la coda e quando un edificio resta senza lavoro; in Home ci sono
+  le prossime scadenze.
+- **«Usa scorte e code FIO nel Planner»:** carica nel Planner il magazzino della base e gli ordini, con il tempo
+  residuo vero di quelli in corso, per simulare blocchi e ritardi.
+- **Profili rinominabili:** cambiando il nome di un profilo aperto, scorte, code e scenari del Bilancio lo seguono.
+  Per un'azienda nuova c'è «Nuovo profilo».
+- Campi FIO usati: `/production/{user}` (`Orders`, `StartedEpochMs`, `CompletionEpochMs`, `DurationMs`, `Recurring`,
+  `IsHalted`) e `/storage/{user}` (`Type` = `STORE`, `StorageItems`).
 
 ## Novità della v37 (pulizia)
 

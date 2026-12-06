@@ -288,6 +288,14 @@ export function initBalance() {
   for (const [id, view] of [["homeToPlanner", "plannerView"], ["homeToBalance", "bilancioView"], ["homeToProfiles", "profilesView"], ["companyOpenPlanner", "plannerView"], ["companyOpenProfiles", "profilesView"]])
     $(id).addEventListener("click", () => showView(view));
 
+  on("renamed", (oldName, newName) => {
+    if (dash.scenarios[oldName]) {
+      dash.scenarios[newName] = dash.scenarios[oldName];
+      delete dash.scenarios[oldName];
+    }
+    if (dash.selected === oldName) dash.selected = newName;
+    save();
+  });
   on("profiles", () => {
     dash.selected = db.activeProfile;
     save();

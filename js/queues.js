@@ -1,0 +1,315 @@
+// Code reali da FIO: production queues and base stocks read from FIO, with real end times.
+// FIO fields (GET /production/{user}, /storage/{user}): lines with Orders[] holding
+// StandardRecipeName, Inputs/Outputs[{MaterialTicker, MaterialAmount}], DurationMs,
+// StartedEpochMs, CompletionEpochMs, Recurring, IsHalted; stores with Type "STORE" and
+// StorageItems[{MaterialTicker, MaterialAmount}].
+import { on } from "./state.js";
+import { db, activeProfile, commitPlanner } from "./store.js";
+import { recipeLabel } from "./production.js";
+import { showView } from "./nav.js";
+import { hasFioSession, importCompany } from "./fio.js";
+import { $, code, escapeHTML, fillSelect, isTicker, money } from "./util.js";
+
+const SOON_MS = 2 * 3600e3; // a line free within 2 h is highlighted
+const OLD_SNAPSHOT_MS = 6 * 3600e3;
+
+// ---- Parsing FIO data into a compact snapshot ----
+
+const num = (v) => (v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v)) ? Number(v) : null);
+
+const parts = (raw) =>
+  (Array.isArray(raw) ? raw : [])
+    .map((x) => ({ ticker: code(x?.MaterialTicker ?? x?.Ticker), amount: num(x?.MaterialAmount ?? x?.Amount) }))
+    .filter((p) => isTicker(p.ticker) && p.amount !== null && p.amount >= 0);
+
+function readOrder(o) {
+  const durationMs = num(o?.DurationMs);
+  const outputs = parts(o?.Outputs);
+  if (!durationMs || durationMs <= 0 || !outputs.length) return null;
+  return {
+    recipe: String(o.StandardRecipeName || "").slice(0, 80),
+    inputs: parts(o.Inputs),
+    outputs,
+    durationMs,
+    started: num(o.StartedEpochMs),
+    completion: num(o.CompletionEpochMs),
+    recurring: !!o.Recurring,
+    halted: !!o.IsHalted,
+  };
+}
+
+/** Building ticker of a line: its Type when it looks like a ticker, else the recipe prefix ("FRM:…"). */
+function buildingOf(line, orders) {
+  const type = code(line?.Type);
+  if (/^[A-Z0-9]{2,4}$/.test(type)) return type;
+  const prefix = orders.map((o) => o.recipe.match(/^([A-Z0-9]{2,4})[:@]/)?.[1]).find(Boolean);
+  return prefix || type.slice(0, 12) || "LINEA";
+}
+
+const sameText = (a, b) => !!a && !!b && String(a).toLowerCase() === String(b).toLowerCase();
+
+/**
+ * Bases with stocks and production lines from the raw FIO responses.
+ * `sites` are the already-parsed /sites entries ({planet, siteId}).
+ */
+export function buildSnapshot(sites, storage, production) {
+  const bases = sites.map((s) => ({ planet: s.planet, siteId: s.siteId, stocks: {}, stocksKnown: false, lines: [] }));
+  const baseFor = (siteId, ...names) => {
+    let b = bases.find((x) => x.siteId && x.siteId === siteId) || bases.find((x) => names.some((n) => sameText(x.planet, n)));
+    if (!b) bases.push((b = { planet: String(names.find(Boolean) || "Base").slice(0, 80), siteId: String(siteId || ""), stocks: {}, stocksKnown: false, lines: [] }));
+    return b;
+  };
+
+  const anyData = storage.status === 200 || production.status === 200;
+  if (production.status === 200 && Array.isArray(production.data))
+    for (const line of production.data.slice(0, 200)) {
+      if (!line || typeof line !== "object") continue;
+      const orders = (Array.isArray(line.Orders) ? line.Orders : []).slice(0, 200).map(readOrder).filter(Boolean);
+      baseFor(line.SiteId, line.PlanetName, line.PlanetNaturalId, line.PlanetIdentifier).lines.push({
+        building: buildingOf(line, orders),
+        capacity: Math.max(1, Math.min(200, Math.floor(num(line.Capacity) || 1))),
+        efficiency: num(line.Efficiency),
+        orders,
+      });
+    }
+
+  if (storage.status === 200 && Array.isArray(storage.data)) {
+    const stores = storage.data.filter((s) => s && typeof s === "object" && String(s.Type || "").toUpperCase() === "STORE");
+    for (const s of stores) {
+      // With a single base and a single base store the match is unambiguous.
+      const only = stores.length === 1 && bases.length === 1 ? bases[0] : null;
+      const b = bases.find((x) => x.siteId && x.siteId === s.AddressableId) || bases.find((x) => sameText(x.planet, s.Name)) || only || baseFor(s.AddressableId, s.Name);
+      b.stocksKnown = true;
+      for (const p of parts(s.StorageItems)) b.stocks[p.ticker] = (b.stocks[p.ticker] || 0) + p.amount;
+    }
+  }
+
+  return {
+    syncedAt: new Date().toISOString(),
+    productionStatus: production.status,
+    storageStatus: storage.status,
+    bases: anyData ? bases.filter((b) => b.lines.length || b.stocksKnown) : [],
+  };
+}
+
+// ---- Scheduling ----
+
+/**
+ * Real timeline of one line: running orders end at CompletionEpochMs; queued orders take the
+ * first building that frees up (as the game does). Inputs are not checked here: that is the
+ * Planner's job.
+ */
+export function scheduleLine(line, now) {
+  const active = line.orders.filter((o) => !o.halted);
+  const running = active.filter((o) => o.started);
+  const queued = active.filter((o) => !o.started);
+  const slots = Math.max(line.capacity, running.length, 1);
+  const ends = [];
+  const plan = [];
+  running.forEach((o, i) => {
+    const end = o.completion ?? o.started + o.durationMs;
+    ends[i] = end;
+    plan.push({ order: o, slot: i, start: o.started, end, running: true });
+  });
+  for (let i = running.length; i < slots; i++) ends[i] = now; // idle buildings
+  for (const o of queued) {
+    const i = ends.indexOf(Math.min(...ends));
+    const start = ends[i];
+    ends[i] = start + o.durationMs;
+    plan.push({ order: o, slot: i, start, end: ends[i], running: false });
+  }
+  return {
+    plan,
+    slots,
+    running: running.length,
+    queued: queued.length,
+    halted: line.orders.length - active.length,
+    recurring: active.some((o) => o.recurring),
+    firstIdle: Math.min(...ends), // a building runs out of work
+    lastEnd: Math.max(...ends),
+  };
+}
+
+// ---- Formatting ----
+
+function span(ms) {
+  const min = Math.max(0, Math.round(ms / 60000));
+  if (min < 60) return min + " min";
+  const h = Math.floor(min / 60);
+  if (h < 48) return h + " h " + String(min % 60).padStart(2, "0") + " min";
+  return Math.floor(h / 24) + " g " + (h % 24) + " h";
+}
+
+function clock(t, now) {
+  const d = new Date(t);
+  const sameDay = new Date(now).toDateString() === d.toDateString();
+  return d.toLocaleString("it-IT", sameDay ? { hour: "2-digit", minute: "2-digit" } : { weekday: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+const productText = (o) => o.outputs.map((p) => money(p.amount).replace(/,00$/, "") + " " + p.ticker).join(" + ");
+
+/** Status of a line for colours and sorting. */
+function lineState(s, now) {
+  if (s.recurring) return { kind: "", label: "↻ ricorrente", sortKey: Infinity };
+  if (s.lastEnd <= now) return { kind: "idle", label: "ferma", sortKey: s.firstIdle };
+  if (s.firstIdle <= now) return { kind: "idle", label: "edificio senza ordini", sortKey: s.firstIdle };
+  const left = s.firstIdle - now;
+  return { kind: left <= SOON_MS ? "soon" : "", label: "libera fra " + span(left), sortKey: s.firstIdle };
+}
+
+// ---- Rendering ----
+
+const snapshot = () => activeProfile()?.fioSnapshot;
+
+function allLines(now) {
+  const snap = snapshot();
+  if (!snap) return [];
+  return snap.bases.flatMap((b) =>
+    b.lines.map((line) => {
+      const s = scheduleLine(line, now);
+      return { base: b, line, s, state: lineState(s, now), title: line.building + (b.planet ? " · " + b.planet : "") };
+    }),
+  );
+}
+
+function lineCard({ line, s, state, title }, now) {
+  const running = s.plan.filter((p) => p.running);
+  const orders = running
+    .map((p) => {
+      const total = p.end - p.start;
+      const pct = total > 0 ? Math.max(0, Math.min(100, ((now - p.start) / total) * 100)) : 0;
+      const when = p.end <= now ? "finito alle " + clock(p.end, now) : "fine " + clock(p.end, now) + " (fra " + span(p.end - now) + ")";
+      return `<div class="queue-order">▸ ${escapeHTML(productText(p.order))} · ${when}<div class="queue-bar"><div style="width:${pct.toFixed(1)}%"></div></div></div>`;
+    })
+    .join("");
+  const idleSlots = s.slots - s.running;
+  const more = [
+    s.queued ? `In coda: ${s.queued === 1 ? "1 ordine, finisce" : s.queued + " ordini, l'ultimo finisce"} ${clock(s.lastEnd, now)}` : "Nessun ordine in coda",
+    idleSlots > 0 && !s.queued ? `${idleSlots} di ${s.slots} edifici senza ordini` : "",
+    s.halted ? `⚠ ${s.halted === 1 ? "1 ordine sospeso" : s.halted + " ordini sospesi"}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return `<div class="queue-line ${state.kind}"><div class="queue-head"><strong>${escapeHTML(title)}</strong><span class="queue-end">${escapeHTML(state.label)}</span></div>${orders}<div class="queue-more">${escapeHTML(more)}</div></div>`;
+}
+
+function ago(iso, now) {
+  const ms = now - new Date(iso).getTime();
+  return ms < 60000 ? "adesso" : span(ms) + " fa";
+}
+
+export function renderQueues() {
+  const now = Date.now();
+  const snap = snapshot();
+  const meta = $("fioQueuesMeta");
+  const list = $("fioQueues");
+  const toPlanner = $("fioQueuesToPlanner");
+  const basePick = $("fioBasePick");
+  toPlanner.disabled = !snap?.bases.length;
+  $("fioBasePickLabel").hidden = !(snap?.bases.length > 1);
+  if (snap?.bases.length) fillSelect(basePick, snap.bases.map((b, i) => [String(i), b.planet || "Base " + (i + 1)]));
+
+  const lines = allLines(now).sort((a, b) => a.state.sortKey - b.state.sortKey);
+  if (!snap) {
+    meta.textContent = "Importa l'azienda da FIO in Profili per vedere code e scorte reali.";
+    list.innerHTML = "";
+  } else {
+    const old = now - new Date(snap.syncedAt).getTime() > OLD_SNAPSHOT_MS;
+    const missing =
+      snap.productionStatus === 204 ? " FIO non ha ancora le tue code: apri PROD in APEX con FIO Client attivo." :
+      snap.productionStatus !== 200 ? " Code non disponibili da FIO (HTTP " + snap.productionStatus + ")." : "";
+    meta.textContent =
+      `Dati FIO aggiornati ${ago(snap.syncedAt, now)}.` +
+      (old ? " Sono vecchi: gli ordini messi in coda dopo non compaiono." : "") +
+      missing +
+      " Gli orari tengono conto della durata reale; i materiali li verifica il Planner.";
+    meta.className = old ? "hint warning" : "hint";
+    list.innerHTML = lines.map((l) => lineCard(l, now)).join("") || (missing ? "" : '<div class="hint">Nessuna linea di produzione in FIO.</div>');
+  }
+
+  // Home: the next lines to run out of work.
+  const home = $("homeQueues");
+  if (!snap) home.textContent = "Importa l'azienda da FIO per vedere le code.";
+  else {
+    const rows = lines.filter((l) => l.state.sortKey !== Infinity).slice(0, 5);
+    home.innerHTML = rows.length
+      ? rows.map((l) => `<div class="home-queue ${l.state.kind}"><span>${escapeHTML(l.title)}</span><span class="home-queue-when">${escapeHTML(l.state.label)}</span></div>`).join("") +
+        `<div class="mini">Dati FIO di ${escapeHTML(ago(snap.syncedAt, now))}.</div>`
+      : lines.length ? "Tutte le linee hanno ordini ricorrenti." : "Nessuna coda in FIO.";
+  }
+}
+
+// ---- FIO -> Planner ----
+
+function toPlanner() {
+  const snap = snapshot();
+  const base = snap?.bases[Number($("fioBasePick").value) || 0];
+  if (!base) return;
+  const now = Date.now();
+  const jobs = [];
+  let skipped = 0;
+  for (const line of base.lines) {
+    const s = scheduleLine(line, now);
+    for (let slot = 0; slot < s.slots; slot++)
+      for (const p of s.plan.filter((x) => x.slot === slot).sort((a, b) => a.start - b.start)) {
+        if (p.running && p.end <= now) {
+          skipped++; // finished after the snapshot: its output is (or will be) in the next sync
+          continue;
+        }
+        const o = p.order;
+        jobs.push({
+          line: `${line.building} ${slot + 1}`,
+          state: p.running ? "active" : "queued",
+          at: p.running ? Math.max(0.01, (p.end - now) / 3600e3) : 0,
+          duration: o.durationMs / 3600e3,
+          repeat: 1,
+          label: recipeLabel({ building: line.building, name: o.recipe, inputs: o.inputs, outputs: o.outputs }) + (o.recurring ? " · ricorrente" : ""),
+          inputs: o.inputs,
+          outputs: o.outputs,
+        });
+      }
+  }
+  const profile = activeProfile();
+  const stocksNote = base.stocksKnown ? `${Object.keys(base.stocks).length} materiali del magazzino` : "nessun dato di magazzino (le scorte attuali restano)";
+  const ok = confirm(
+    `Sostituire scorte e code del Planner di «${profile.name}» con i dati FIO di ${base.planet || "questa base"} (aggiornati ${ago(snap.syncedAt, now)})?\n\n` +
+      `• ${jobs.length} ordini, con l'orario di fine reale per quelli in corso\n• ${stocksNote}\n` +
+      (skipped ? `• ${skipped} ordini già finiti dopo l'ultimo aggiornamento sono esclusi\n` : "") +
+      "• Gli ordini ricorrenti sono inclusi una sola volta.",
+  );
+  if (!ok) return;
+  if (base.stocksKnown) db.stocks = { ...base.stocks };
+  db.jobs = jobs;
+  commitPlanner();
+  $("planSummary").textContent = `Planner caricato da FIO: ${jobs.length} ordini${base.stocksKnown ? " e magazzino" : ""} di ${base.planet}. Premi «Analizza le code» per la simulazione.`;
+  $("planTimeline").replaceChildren();
+}
+
+async function refresh() {
+  if (!activeProfile()?.fioUser) {
+    showView("profilesView");
+    $("profileFioUser").focus();
+    return;
+  }
+  if (!hasFioSession()) {
+    // The key is never stored: ask for it where it is entered.
+    showView("profilesView");
+    $("fioSessionKey").focus();
+    $("fioConnectionStatus").textContent = "Incolla la chiave API e premi «Importa azienda da FIO» per aggiornare code e scorte.";
+    return;
+  }
+  $("fioQueuesMeta").textContent = "Aggiornamento da FIO…";
+  await importCompany();
+  renderQueues();
+}
+
+export function initQueues() {
+  $("fioQueuesToPlanner").addEventListener("click", toPlanner);
+  $("fioQueuesRefresh").addEventListener("click", refresh);
+  on("profiles", renderQueues);
+  on("view", (name) => {
+    if (name === "plannerView" || name === "dashboardView") renderQueues();
+  });
+  setInterval(renderQueues, 60000);
+  renderQueues();
+}
