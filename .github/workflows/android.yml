@@ -1,10 +1,11 @@
-# Builds the Android app (APK) at every push to main, or by hand from the Actions tab.
+# Builds the Android app (APK) at every push to main and in pull requests, or by hand from the Actions tab.
 # Download it from: Actions › "APK Android" › last run › Artifacts › verdant-horizons-apk.
 name: APK Android
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
