@@ -96,6 +96,11 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
 
+## Novità della v44
+
+- **Ordini in coda visibili:** in Code ogni linea elenca anche gli ordini in attesa, uno per riga, con l'orario stimato di
+  partenza e di fine (fino a 8, poi «e altri N»). Prima si vedeva solo quanti erano.
+
 ## Novità della v43
 
 - **Chiave FIO ricordata (solo app):** dopo il primo collegamento non va più incollata; «Aggiorna da FIO» la usa da sola.

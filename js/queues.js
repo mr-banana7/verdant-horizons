@@ -184,6 +184,18 @@ function lineCard({ line, s, state, title }, now) {
       return `<div class="queue-order">▸ ${productText(p.order)} · ${when}<div class="queue-bar"><div style="width:${pct.toFixed(1)}%"></div></div></div>`;
     })
     .join("");
+  // Queued orders one by one, in the order the game will start them (estimated times).
+  const waiting = s.plan.filter((p) => !p.running).sort((a, b) => a.start - b.start);
+  const SHOWN = 8;
+  const queuedHtml = waiting
+    .slice(0, SHOWN)
+    .map(
+      (p) =>
+        `<div class="queue-order queued">⋯ ${productText(p.order)}${p.order.recurring ? " · ↻" : ""} · ` +
+        (p.start <= now ? "parte subito" : "parte " + clock(p.start, now)) +
+        `, fine ${clock(p.end, now)}</div>`,
+    )
+    .join("") + (waiting.length > SHOWN ? `<div class="queue-order queued">… e altri ${waiting.length - SHOWN}</div>` : "");
   const idleSlots = s.slots - s.running;
   const more = [
     s.queued ? `In coda: ${s.queued === 1 ? "1 ordine, finisce" : s.queued + " ordini, l'ultimo finisce"} ${clock(s.lastEnd, now)}` : "Nessun ordine in coda",
@@ -192,7 +204,7 @@ function lineCard({ line, s, state, title }, now) {
   ]
     .filter(Boolean)
     .join(" · ");
-  return `<div class="queue-line ${state.kind}"><div class="queue-head"><strong>${escapeHTML(title)}</strong><span class="queue-end">${escapeHTML(state.label)}</span></div>${orders}<div class="queue-more">${escapeHTML(more)}</div></div>`;
+  return `<div class="queue-line ${state.kind}"><div class="queue-head"><strong>${escapeHTML(title)}</strong><span class="queue-end">${escapeHTML(state.label)}</span></div>${orders}${queuedHtml}<div class="queue-more">${escapeHTML(more)}</div></div>`;
 }
 
 function ago(iso, now) {
