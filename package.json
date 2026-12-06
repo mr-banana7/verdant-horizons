@@ -1,6 +1,6 @@
 {
   "name": "verdant-horizons",
-  "version": "44.0.0",
+  "version": "45.0.0",
   "private": true,
   "description": "Strumento non ufficiale per Prosperous Universe: mercati, code di produzione e notifiche.",
   "scripts": {

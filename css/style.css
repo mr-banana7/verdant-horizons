@@ -181,6 +181,12 @@ details.book[open] summary { color: var(--gold); }
 .queue-bar { height: 6px; margin-top: 4px; overflow: hidden; border-radius: 3px; background: #24364c; }
 .queue-bar > div { height: 100%; background: linear-gradient(90deg, #208cab, #44b8d7); }
 .queue-more { margin-top: 6px; font-size: 0.79rem; color: var(--note); }
+.queue-order.sim { color: #b9d3e6; font-style: italic; }
+.queue-order.done { color: var(--note); font-size: 0.85em; }
+.queue-bar.sim > div { background: repeating-linear-gradient(45deg, #5fa8d3 0 6px, #2f5f80 6px 12px); }
+.queue-legend { margin: 4px 0 8px; font-size: 0.74rem; color: var(--note); }
+.queue-seen { margin-top: 3px; font-size: 0.74rem; color: var(--note); opacity: 0.8; }
+.queue-seen.old { color: #f2b84b; opacity: 1; }
 .fio-queue-actions { margin-top: 10px; align-items: end; }
 .home-queue { display: flex; justify-content: space-between; gap: 8px; }
 .home-queue + .home-queue { margin-top: 4px; }

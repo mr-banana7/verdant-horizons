@@ -96,6 +96,16 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
 
+## Novità della v45
+
+- **Code che vanno avanti da sole (stima):** tra una lettura FIO e l'altra l'app fa proseguire le code: gli ordini
+  finiti vengono dati per terminati, quelli in coda partono a turno, i ricorrenti ricominciano. Quello che arriva da FIO
+  ha la barra piena; la stima è in corsivo con la barra a righe. Ordini aggiunti nel gioco dopo l'ultima lettura FIO
+  restano invisibili finché FIO non li vede.
+- **Quando FIO ha visto ogni edificio e con quanti ordini:** dal campo `Timestamp` di `/production`, arancione oltre 6 h.
+  Se FIO manda ordini che l'app non riesce a leggere, lo dice («⚠ 1 ordine di FIO non leggibile»).
+- Ordini ordinati per fine dentro ogni edificio.
+
 ## Novità della v44
 
 - **Ordini in coda visibili:** in Code ogni linea elenca anche gli ordini in attesa, uno per riga, con l'orario stimato di
