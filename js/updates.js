@@ -6,7 +6,7 @@ import { $, readJSON, writeJSON } from "./util.js";
 
 const REPO = "mr-banana7/verdant-horizons";
 const APK_URL = `https://github.com/${REPO}/releases/latest/download/verdant-horizons.apk`;
-const CHECK_EVERY_MS = 6 * 3600e3;
+const CHECK_EVERY_MS = 3600e3; // automatic check; the button in Altro checks right away
 const native = !!window.Capacitor?.isNativePlatform?.();
 
 let latest = null; // newest version found on GitHub
@@ -36,6 +36,7 @@ function render(message = "") {
   $("updateBanner").hidden = !(native && newer);
   $("updateBannerText").textContent = newer ? `È disponibile la versione ${latest} (hai la ${APP_VERSION}).` : "";
   $("appVersion").textContent = `Verdant Horizons · v${APP_VERSION}`;
+  $("updateTitle").textContent = native ? (newer ? "Scarica l'aggiornamento" : "Controlla aggiornamenti") : "Aggiorna app";
   $("updateStatus").textContent =
     message ||
     (native
@@ -45,6 +46,10 @@ function render(message = "") {
           ? `Hai l'ultima versione (${APP_VERSION}).`
           : `Versione installata: ${APP_VERSION}.`
       : "Ricarica l'ultima versione del sito.");
+}
+
+function checkedRecently() {
+  return Date.now() - new Date(readJSON(KEYS.updates).checkedAt || 0).getTime() < CHECK_EVERY_MS;
 }
 
 async function check({ manual = false } = {}) {
@@ -87,5 +92,10 @@ export function initUpdates() {
     if (latest !== null && latest > APP_VERSION) download();
   });
   render();
-  if (native && !(Date.now() - new Date(saved.checkedAt || 0).getTime() < CHECK_EVERY_MS)) check();
+  if (!native) return;
+  if (!checkedRecently()) check();
+  // Also when coming back to the app after a while.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && !checkedRecently()) check();
+  });
 }
