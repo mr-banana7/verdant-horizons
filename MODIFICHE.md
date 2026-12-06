@@ -1,45 +1,62 @@
 # MODIFICHE: Verdant Horizons
 
-> Elenco di cosa c'è da fare e a che punto è. La chat legge questo file a inizio sessione e lavora solo sulle voci "Accettate".
-> Ogni voce ha un numero fisso (M1, M2...), non si rinumera. Per cambiare stato si sposta la voce nella sezione giusta.
-> Tetto 100 righe: le voci "Fatte" oltre le ultime 10 vanno in `STORIA.md`.
+> Coda di cosa fare, a che punto è, e decisioni con il motivo. Autore: Discussione. Sviluppo lo legge, non lo modifica.
+> Numeri fissi, mai rinumerati. Prefisso libero (M, D...): se il progetto ne usa già uno, tienilo.
+> Tetto: 30.000 caratteri (da tarare), esclusa la sezione "Specifiche in corso", che ha un tetto suo di circa 15.000. Una voce fuori dalle specifiche: al massimo circa 300 caratteri. Il testo lungo (ricerche, fonti, ragionamenti) sta in `STORIA.md` e la voce lo richiama con "dettagli: STORIA.md, [numero]".
+> Note di Sviluppo lette fino a: N0
+> Archivio (`STORIA.md`): radice della repo
 
 ## Regole
-- Le idee nuove (mie o della chat) entrano sempre in "In attesa". Solo io le sposto in "Accettate".
-- La chat lavora solo su "In corso" e "Accettate", partendo dalla priorità più alta (A, poi B, poi C).
-- Una voce è "Fatta" solo quando funziona. La chat la sposta con la data e una riga su cosa è cambiato.
-- Se una voce è troppo grande, la chat propone di spezzarla in voci più piccole prima di iniziare.
-- Le voci "Scartate" restano con il motivo in una riga, così nessuno le ripropone.
-- Raggruppamento in versioni (proposta, da confermare): gruppo 1 = M1-M4 (nessun dato FIO nuovo); gruppo 2 = M5-M6, poi M7
-  (leggono `/workforce` e `/building`, campi da verificare su dati reali). Una versione per gruppo, non una per voce.
+- Le idee nuove (mie, di Discussione o proposte da Sviluppo) entrano in "In attesa". In "Accettate" vanno solo con il mio ok esplicito.
+- "Accettate" = decise, in coda. Non vuol dire "da fare adesso".
+- Sviluppo lavora SOLO su "In corso". Discussione sposta una voce da "Accettate" a "In corso" solo quando le dico di passarla a Sviluppo.
+- Quando Sviluppo consegna una voce (nota "consegnata"), questa resta in "In corso" con la dicitura "consegnata vX, da provare dall'utente". Diventa "Fatta" solo dopo la mia conferma di averla provata. Se segnalo problemi, resta in corso.
+- Voce troppo grande: si propone di spezzarla prima di iniziare.
+- "Scartate" restano con il motivo in una riga, così nessuno le ripropone.
+- "Fatte": qui resta UNA riga per voce (numero, titolo, versione). Il testo completo e il ragionamento vanno in `STORIA.md`. I riferimenti nei documenti restano validi.
+- Quando le righe "Fatte" sono troppe, le più vecchie si accorpano in una riga di intervallo ("D-1…D-40: fatte, vedi STORIA.md").
+- Le specifiche lunghe delle voci "In corso" stanno in fondo, in "Specifiche in corso" (fuori dal conto del tetto principale). Le ricerche e il testo lungo delle voci in qualunque altro stato (Accettate, In pausa, In attesa) stanno in `STORIA.md`: qui resta la riga con il puntatore. Quando una voce passa a "In corso", la parte che serve a Sviluppo si copia nelle specifiche.
+- Ogni aggiunta a una voce già in corso è datata e va in fondo alla specifica ("Aggiunta del [data]: ..."). Va avvisato Sviluppo con una riga nel prompt: senza, può non vederla.
+- A voce fatta la specifica passa in `STORIA.md`.
+- Le righe "PROMEMORIA: ..." di una voce (cose da non dimenticare, per esempio package e chiave di firma) restano nella voce anche quando il resto passa in `STORIA.md`, e non contano nei 300 caratteri. Mai il segreto stesso: solo il promemoria che esiste.
 
-Formato di una voce: `M[n] [priorità A/B/C] Titolo breve. File: [file coinvolto]. Note: [una riga se serve]`
+Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...]. Decisione: [una riga]. Motivo: [una riga]`
 
 ## In corso
 - (vuoto)
 
-## Accettate (pronte da fare)
-- M9 [A] Salvare nella repo i test Playwright e le finte risposte FIO (cartella `tests/`). File: nuova cartella. Note: oggi sono solo nel sandbox di sviluppo e una nuova chat non li ha; senza di loro non c'è regressione automatica.
-- M1 [A] Riepilogo «In coda: N ordini, finisce …» sbagliato. File: `js/queues.js` (`lineCard`). Note: deve usare la fine dell'ultimo ordine in coda, non degli ordini in corso (BMP mostrava lun 23:16 invece di lun 22:33).
-- M2 [B] Mercati: «I miei materiali» al posto della lista completa che si ferma a 80. File: `js/markets.js`, `index.html`. Note: prodotti, consumati e dati ai lavoratori, più i preferiti; il resto con la ricerca. Niente compravendite: solo il comando APEX da copiare.
-- M3 [B] Togliere la simulazione manuale (scorte e code a mano) e avvisare nelle code dei materiali mancanti. File: `js/planner.js`, `js/queues.js`, `js/store.js`, `index.html`. Note: es. «⚠ PG finisce mar 04:35: l'ordine di 10 PSM si ferma»; scorte e ordini vengono da FIO. Controllare che Bilancio non dipenda dal planner.
-- M4 [C] Cambi: mostrare accanto a ogni tasso il comando APEX (`FX` per la matrice, `FXP coppia` per una sola). File: `js/fx.js`, `index.html`. Note: tassi sempre a mano, nessuna stima.
-- M5 [B] Home per base: un blocco per base con code in scadenza e «scorte lavoratori: finiscono fra X giorni». File: `js/queues.js`, `js/fio.js`, `js/balance.js`, `index.html`. Note: usa `/storage` e il nuovo `/workforce`; verificare i campi su una risposta reale (`UnitsPerInterval`, `UnitsPerOneHundred`, `Population`).
-- M6 [B] Produzione: margine lordo e margine netto affiancati nella scheda ricetta. File: `js/production.js`. Note: netto = meno consumo dei lavoratori nel ciclo, con l'efficienza reale da FIO; esclusi carburante e riparazioni, e va scritto.
+## Accettate (decise, in coda)
+- M9 [A] Salvare i test nella repo. File: `tests/` (nuova). Decisione: copiare i test Playwright attuali e le finte risposte FIO, con le istruzioni in PROGETTO.md. Motivo: oggi stanno solo nel sandbox di sviluppo. Dettagli: STORIA.md, M9.
+- M1 [A] Riepilogo coda: «finisce» sull'ultimo ordine in coda. File: `js/queues.js` (`lineCard`). Decisione: calcolarlo solo sugli ordini in coda, non su quelli in corso. Motivo: BMP mostrava lun 23:16 invece di lun 22:33.
+- M2 [B] Mercati: «I miei materiali». File: `js/markets.js`, `index.html`. Decisione: al posto della lista che si ferma a 80, i materiali prodotti, consumati e dati ai lavoratori, più i preferiti; il resto con la ricerca. Motivo: la lista tronca non serve.
+- M3 [B] Togliere la simulazione manuale; avvisi di materiali mancanti nelle code. File: `js/planner.js`, `js/queues.js`, `js/store.js`, `index.html`. Decisione: scorte e ordini da FIO. Motivo: il modulo manuale è superato. Dettagli: STORIA.md, M3.
+- M4 [C] Cambi: comando APEX accanto ai tassi. File: `js/fx.js`, `index.html`. Decisione: mostrare `FX` e `FXP coppia`, tassi sempre a mano. Motivo: FIO non li fornisce e le stime non sono verificabili.
+- M5 [B] Home per base con scorte dei lavoratori. File: `js/queues.js`, `js/fio.js`, `js/balance.js`, `index.html`. Decisione: un blocco per base, con code in scadenza e giorni di scorte (da `/storage` e `/workforce`). Motivo: con più basi la Home mista confonde. Dettagli: STORIA.md, M5.
+- M6 [B] Produzione: margine lordo e netto affiancati. File: `js/production.js`. Decisione: netto = meno consumo dei lavoratori nel ciclo, efficienza reale da FIO; esclusi carburante e riparazioni, scritto. Motivo: il margine attuale è ottimistico. Dettagli: STORIA.md, M6.
+
+## In pausa (con motivo e cosa la sblocca)
+- (vuoto)
 
 ## In attesa (proposte, da approvare)
-- M7 [B] Bilancio automatico da FIO: conto giornaliero per base (ricavi, materiali, lavoratori, netto). File: `js/balance.js`. Note: non ancora approvato in modo esplicito; dipende da M5 e M6; esclusi carburante, viaggi, riparazioni.
-- M8 [A] Verificare con l'utente se la chiave FIO salvata resta dopo aver chiuso del tutto l'app. File: `js/fio.js`. Note: l'utente ha visto la casella «Ricorda la chiave» ma a un certo punto ha dovuto reinserirla; da riprovare prima di toccare codice.
-- M10 [B] Tutorial mobile dei comandi del gioco, dai base agli avanzati (navi, nuova base su un nuovo pianeta). File: nuova vista. Note: comandi da verificare sul manuale APEX; servono le indicazioni dell'utente sull'uso da telefono.
-- M11 [C] Analisi delle sezioni non ancora riviste: Profili e FIO, Notifiche, Home. File: vari. Note: stessa discussione fatta per le altre (a cosa serve, sistemare o togliere).
-- M12 [C] Aggiungere una licenza alla repo (MIT proposta). File: `LICENSE`.
+- M7 [B] Bilancio automatico da FIO. File: `js/balance.js`. Proposta: conto giornaliero per base (ricavi, materiali, lavoratori, netto), esclusi carburante, viaggi, riparazioni. Motivo: oggi è tutto a mano. Dipende da M5 e M6; non ancora approvato.
+- M8 [A] Verificare se la chiave FIO salvata resta dopo aver chiuso l'app. File: `js/fio.js`. Decisione: prima la prova dell'utente, poi eventuale correzione. Motivo: l'ha dovuta reinserire una volta.
+- M10 [B] Tutorial mobile dei comandi del gioco, dai base agli avanzati (navi, nuova base). File: nuova vista. Motivo: richiesta iniziale dell'utente. Servono le sue indicazioni d'uso da telefono; comandi da verificare sul manuale APEX.
+- M11 [C] Analisi delle sezioni non ancora riviste: Profili e FIO, Notifiche, Home. Motivo: stessa discussione fatta per le altre (a cosa serve, sistemare o togliere).
+- M12 [C] Licenza per la repo (MIT proposta). File: `LICENSE`.
+- M22 [B] Raggruppare le voci in 2 versioni: gruppo 1 = M9, M1-M4; gruppo 2 = M5-M6, poi M7. Motivo: meno aggiornamenti; M5-M6 leggono campi FIO non ancora verificati e non devono bloccare il resto.
 
-## Fatte (ultime 10)
-- M13 2026-12-06 v45: code che vanno avanti da sole (stima distinta dai dati FIO), ora e numero di ordini visti da FIO per edificio, ordini ordinati per fine. `js/queues.js`
-- M14 2026-12-06 v44: ordini in coda elencati uno per uno con partenza e fine. `js/queues.js`
-- M15 2026-12-05 v43: chiave FIO nel Keystore, controllo ad app chiusa (WorkManager) con frequenza scelta, anticipi multipli (fino a 2 giorni). Java + `js/notify*.js`
+## Fatte
+- M13 Code che avanzano da sole (stima distinta dai dati FIO) e ordini visti da FIO, per edificio — v45
+- M14 Ordini in coda elencati uno per uno — v44
+- M15 Chiave FIO nel Keystore, controllo ad app chiusa, anticipi multipli — v43
+- M16 Gestionale e non planner (esiste PrUn Planner) — decisione
+- M17 App Android nativa, non solo PWA (notifiche ad app chiusa) — decisione
+- M18 L'aggiornamento FIO resta manuale, base per base: FIO riceve i dati solo quando si apre la scheda nel gioco — decisione
 
 ## Scartate
-- Compravendite eseguite dall'app: FIO è in sola lettura e automatizzare il gioco rischia l'account. Resta il comando APEX da copiare.
-- Stima automatica dei tassi di cambio: dato non verificabile, FIO non lo fornisce.
-- Aggiornamento FIO in automatico: FIO riceve i dati solo quando si apre la scheda nel gioco.
+- M19 Compravendite eseguite dall'app: FIO è in sola lettura e automatizzare il gioco rischia l'account. Resta il comando APEX da copiare.
+- M20 Stima automatica dei cambi: FIO non li fornisce e non sono verificabili.
+- M21 Aggiornamento FIO in automatico: FIO riceve i dati solo quando si apre la scheda nel gioco.
+
+## Specifiche in corso (fuori dal tetto)
+- (vuoto)
