@@ -1,6 +1,9 @@
 // Read-only FIO connection: verify the API key and import company bases/buildings.
-// The key lives only in this module's memory: never in storage, backups, URLs or the DOM.
+// In the browser the key lives only in this module's memory: never in storage, backups, URLs or
+// the DOM. In the Android app it can be remembered in the Android Keystore (VerdantNativePlugin),
+// which the background check also uses.
 import { getPrivate } from "./api.js";
+import { on } from "./state.js";
 import { db, activeProfile, setActiveProfile } from "./store.js";
 import { fillProfileForm } from "./profiles.js";
 import { buildSnapshot } from "./queues.js";
@@ -9,6 +12,36 @@ import { $ } from "./util.js";
 const KEY_FORMAT = /^[a-fA-F0-9-]{32,36}$/;
 let sessionKey = "";
 let busy = false;
+
+const cap = window.Capacitor;
+const keystore = !!(cap?.isNativePlatform?.() && cap.PluginHeaders?.some((h) => h.name === "VerdantNative"));
+const callNative = (method, options = {}) => cap.nativePromise("VerdantNative", method, options);
+let saved = { user: "", key: "" }; // key remembered on this phone
+
+const sameUser = (a, b) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
+
+/** After FIO accepted the key: remember it (or forget it) as chosen in the checkbox. */
+async function rememberKey(user, key) {
+  if (!keystore) return;
+  try {
+    if ($("fioRemember").checked) {
+      await callNative("saveKey", { user, key });
+      saved = { user, key };
+    } else if (sameUser(saved.user, user)) {
+      await callNative("deleteKey");
+      saved = { user: "", key: "" };
+    }
+  } catch (e) {
+    console.warn("Chiave non salvata", e);
+  }
+}
+
+/** Use the remembered key when the active profile is that FIO user. */
+function useSavedKey() {
+  if (!saved.key || !sameUser(activeProfile()?.fioUser, saved.user) || sessionKey) return;
+  sessionKey = saved.key;
+  say(`Chiave FIO salvata su questo telefono (protetta da Android) per ${saved.user}: puoi aggiornare code e scorte senza reinserirla.`, "ok");
+}
 
 function say(message, kind) {
   const box = $("fioConnectionStatus");
@@ -19,11 +52,19 @@ function say(message, kind) {
 
 export const hasFioSession = () => !!sessionKey;
 
-export function disconnectFio() {
+/** Ends the session. With `forget` it also deletes the key saved on the phone. */
+export async function disconnectFio(forget = false) {
   sessionKey = "";
   $("fioSessionKey").value = "";
   $("fioConnectionResults").replaceChildren();
-  say("Scollegato. Nessuna chiave è conservata in questa app.");
+  if (forget && saved.key) {
+    try {
+      await callNative("deleteKey");
+    } catch {}
+    saved = { user: "", key: "" };
+    return say("Scollegato: la chiave salvata su questo telefono è stata cancellata.");
+  }
+  say(saved.key ? "Scollegato da questa sessione." : "Scollegato. Nessuna chiave è conservata in questa app.");
 }
 
 function summary(data) {
@@ -122,6 +163,7 @@ async function testConnection() {
       if (auth.status !== 200)
         return say(`FIO non ha autenticato la chiave (HTTP ${auth.status}). Controlla la chiave nella pagina Settings FIO.`, "error");
       say("Chiave riconosciuta. Leggo soltanto i dati del tuo account FIO…", "ok");
+      await rememberKey(user, key);
       const results = await readAll(user, key, false);
       results.forEach(resultCard);
       const ready = results.filter((r) => r.status === 200).length;
@@ -190,6 +232,7 @@ export async function importCompany() {
     try {
       const auth = await getPrivate("/auth", key);
       if (auth.status !== 200) return say(`Chiave FIO non riconosciuta (HTTP ${auth.status}). Non è stato salvato nulla.`, "error");
+      await rememberKey(username, key);
       const results = await readAll(username, key, true);
       const get = (label) => results.find((x) => x.label === label);
       const sitesResult = get("Basi ed edifici");
@@ -242,8 +285,18 @@ export async function importCompany() {
   return done;
 }
 
-export function initFio() {
+export async function initFio() {
   $("fioImportCompany").addEventListener("click", importCompany);
   $("fioTestConnection").addEventListener("click", testConnection);
-  $("fioDisconnect").addEventListener("click", disconnectFio);
+  $("fioDisconnect").addEventListener("click", () => disconnectFio(true));
+  $("fioRememberRow").hidden = !keystore;
+  if (!keystore) return;
+  try {
+    const r = await callNative("loadKey");
+    if (r.key && KEY_FORMAT.test(r.key)) saved = { user: String(r.user || ""), key: r.key };
+  } catch (e) {
+    console.warn("Chiave salvata non letta", e);
+  }
+  on("profiles", useSavedKey);
+  useSavedKey();
 }

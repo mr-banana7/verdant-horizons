@@ -14,6 +14,7 @@ import { initQueues } from "./queues.js";
 import { initAlerts } from "./alerts.js";
 import { initNotifySettings } from "./notifyView.js";
 import { initUpdates } from "./updates.js";
+import { initBackground } from "./background.js";
 
 loadStore();
 initNav(); // restores saved field values before the sections render
@@ -35,6 +36,7 @@ showView("dashboardView");
 restoreRecipes();
 restoreCache();
 autoUpdate();
+initBackground();
 
 // Inside the Android app files are already local: no service worker needed.
 const inApp = window.Capacitor?.isNativePlatform?.();

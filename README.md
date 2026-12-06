@@ -88,10 +88,23 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 
 ## Privacy e chiave FIO
 
-- La chiave API FIO resta solo in memoria per la sessione: non finisce in `localStorage`, nei backup, negli URL o nel
-  DOM, e viene inviata unicamente a `https://rest.fnar.net` nell'header `Authorization`.
+- Nel browser la chiave API FIO resta solo in memoria per la sessione: non finisce in `localStorage`, nei backup, negli
+  URL o nel DOM, e viene inviata unicamente a `https://rest.fnar.net` nell'header `Authorization`.
+- Nell'app Android, con «Ricorda la chiave su questo telefono», la chiave è cifrata con AES-256-GCM tramite
+  l'Android Keystore (`SecureKeyStore.java`): la chiave di cifratura non esce dal telefono e il dato cifrato è escluso dal
+  backup. «Scollega» la cancella. Serve al controllo in background delle code.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
+
+## Novità della v43
+
+- **Chiave FIO ricordata (solo app):** dopo il primo collegamento non va più incollata; «Aggiorna da FIO» la usa da sola.
+- **Controllo ad app chiusa (solo app):** in Altro › Notifiche scegli ogni quanto controllare (15 min, 30 min, 1 h, 2 h,
+  6 h o mai). Un lavoro di WorkManager (`BackgroundCheckWorker.java`) scarica le code da FIO e i prezzi degli alert e
+  manda la notifica anche se non apri l'app. Android non garantisce l'orario esatto: col risparmio energetico il
+  controllo può slittare, per questo le notifiche delle code restano anche programmate in anticipo.
+- **Più anticipi per le code:** 2 giorni, 1 giorno, 2 h, 1 h, 30 min, 15 min o allo scadere, anche insieme.
+- La logica del worker (code e prezzi) ha test JUnit eseguiti dalla build (`testDebugUnitTest`), sugli stessi casi dei test JS.
 
 ## Novità della v42
 

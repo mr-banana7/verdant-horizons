@@ -1,6 +1,6 @@
 // Price alerts: "tell me when BEA Bid on CI1 reaches 100". Checked at every fresh download of
 // prices (the app refreshes them every few minutes while it is open).
-import { market, on } from "./state.js";
+import { market, on, emit } from "./state.js";
 import { KEYS } from "./store.js";
 import { GROUP, settings, showNow } from "./notify.js";
 import { $, code, escapeHTML, isTicker, money, readJSON, tickerOf, validNum, writeJSON } from "./util.js";
@@ -15,6 +15,25 @@ const SIDES = {
 
 function save() {
   writeJSON(KEYS.alerts, { list: alerts });
+  emit("alerts");
+}
+
+/** Alerts still waiting to fire (sent to the background check). */
+export const armedAlerts = () => alerts.filter((a) => !a.triggeredAt).map(({ id, ticker, ex, side, price }) => ({ id, ticker, ex, side, price }));
+
+/** Alerts fired by the background check while the app was closed: [{id, value, at}]. */
+export function markTriggered(list) {
+  let changed = false;
+  for (const t of list) {
+    const a = alerts.find((x) => x.id === Number(t.id));
+    if (!a || a.triggeredAt) continue;
+    a.triggeredAt = new Date(Number(t.at) || Date.now()).toISOString();
+    a.value = validNum(t.value);
+    changed = true;
+  }
+  if (!changed) return;
+  save();
+  render();
 }
 
 function load() {
