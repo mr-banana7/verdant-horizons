@@ -19,6 +19,7 @@ Formato di una voce: `M[n] [priorità A/B/C] Titolo breve. File: [file coinvolto
 - (vuoto)
 
 ## Accettate (pronte da fare)
+- M9 [A] Salvare nella repo i test Playwright e le finte risposte FIO (cartella `tests/`). File: nuova cartella. Note: oggi sono solo nel sandbox di sviluppo e una nuova chat non li ha; senza di loro non c'è regressione automatica.
 - M1 [A] Riepilogo «In coda: N ordini, finisce …» sbagliato. File: `js/queues.js` (`lineCard`). Note: deve usare la fine dell'ultimo ordine in coda, non degli ordini in corso (BMP mostrava lun 23:16 invece di lun 22:33).
 - M2 [B] Mercati: «I miei materiali» al posto della lista completa che si ferma a 80. File: `js/markets.js`, `index.html`. Note: prodotti, consumati e dati ai lavoratori, più i preferiti; il resto con la ricerca. Niente compravendite: solo il comando APEX da copiare.
 - M3 [B] Togliere la simulazione manuale (scorte e code a mano) e avvisare nelle code dei materiali mancanti. File: `js/planner.js`, `js/queues.js`, `js/store.js`, `index.html`. Note: es. «⚠ PG finisce mar 04:35: l'ordine di 10 PSM si ferma»; scorte e ordini vengono da FIO. Controllare che Bilancio non dipenda dal planner.
@@ -29,7 +30,6 @@ Formato di una voce: `M[n] [priorità A/B/C] Titolo breve. File: [file coinvolto
 ## In attesa (proposte, da approvare)
 - M7 [B] Bilancio automatico da FIO: conto giornaliero per base (ricavi, materiali, lavoratori, netto). File: `js/balance.js`. Note: non ancora approvato in modo esplicito; dipende da M5 e M6; esclusi carburante, viaggi, riparazioni.
 - M8 [A] Verificare con l'utente se la chiave FIO salvata resta dopo aver chiuso del tutto l'app. File: `js/fio.js`. Note: l'utente ha visto la casella «Ricorda la chiave» ma a un certo punto ha dovuto reinserirla; da riprovare prima di toccare codice.
-- M9 [A] Salvare nella repo i test Playwright e le finte risposte FIO (cartella `tests/`). File: nuova cartella. Note: oggi sono solo nel sandbox di sviluppo e una nuova chat non li ha; senza di loro non c'è regressione automatica.
 - M10 [B] Tutorial mobile dei comandi del gioco, dai base agli avanzati (navi, nuova base su un nuovo pianeta). File: nuova vista. Note: comandi da verificare sul manuale APEX; servono le indicazioni dell'utente sull'uso da telefono.
 - M11 [C] Analisi delle sezioni non ancora riviste: Profili e FIO, Notifiche, Home. File: vari. Note: stessa discussione fatta per le altre (a cosa serve, sistemare o togliere).
 - M12 [C] Aggiungere una licenza alla repo (MIT proposta). File: `LICENSE`.
