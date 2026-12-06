@@ -56,7 +56,7 @@ export async function loadRecipes() {
   $("prodStatus").textContent = "Caricamento ricette FIO…";
   const previous = recipes.list;
   try {
-    const list = (await getArray("/recipes/allrecipes")).map(normalizeRecipe).filter(Boolean);
+    const list = (await getArray("/recipes/allrecipes", { timeout: 45000 })).map(normalizeRecipe).filter(Boolean);
     if (!list.length) throw Error("nessuna ricetta restituita");
     recipes.list = list;
     recipes.error = "";

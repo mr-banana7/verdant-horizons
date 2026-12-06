@@ -93,6 +93,12 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
 
+## Novità della v41
+
+- **Corretto:** il pulsante «Aggiorna» poteva restare bloccato per sempre se una richiesta a FIO non rispondeva (rete
+  debole, FIO lento), anche solo quella secondaria dei nomi delle stazioni. Ora ogni richiesta ha un tempo massimo
+  (30 s i prezzi, 10 s gli elenchi dei nomi, 45 s le ricette) e durante il download il pulsante diventa «✕ Annulla».
+
 ## Novità della v40
 
 - **Notifiche delle code:** avviso quando una linea sta per restare senza lavoro, con anticipo regolabile (Altro ›

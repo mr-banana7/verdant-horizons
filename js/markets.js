@@ -14,6 +14,7 @@ const STATION_FALLBACK = { IC1: "Hortus Station" };
 const AUTO_UPDATE_AFTER_MS = 5 * 60 * 1000;
 const STALE_AFTER_MS = 60 * 60 * 1000;
 let updating = false;
+let controller = null; // cancels the running download
 let lastError = "";
 const orderCache = new Map();
 const LIST_LIMIT = 80;
@@ -331,7 +332,7 @@ export function renderFreshness() {
   const ex = code($("exchange").value);
   let text;
   let kind = "";
-  if (updating) text = "Scarico prezzi e ricette da FIO…";
+  if (updating) text = "Scarico i prezzi da FIO… (tocca Annulla per interrompere)";
   else if (!market.downloaded) text = "Prezzi non ancora scaricati: premi Aggiorna.";
   else {
     const old = Date.now() - new Date(market.downloaded).getTime() > STALE_AFTER_MS;
@@ -339,8 +340,12 @@ export function renderFreshness() {
     if (old) kind = "stale";
   }
   if (lastError && !updating) {
-    text = "Aggiornamento non riuscito (" + lastError + ")." + (market.downloaded ? " Mostro i prezzi scaricati " + ago(market.downloaded) + "." : "");
-    kind = "error";
+    const kept = market.downloaded ? " Mostro i prezzi scaricati " + ago(market.downloaded) + "." : "";
+    if (lastError === "annullato") text = "Aggiornamento annullato." + kept;
+    else {
+      text = "Aggiornamento non riuscito (" + lastError + ")." + kept;
+      kind = "error";
+    }
   }
   box.textContent = text;
   box.className = "freshness " + kind;
@@ -385,26 +390,35 @@ export function restoreCache() {
 
 /** Download fresh prices when the saved ones are missing or older than a few minutes. */
 export function autoUpdate() {
+  if (updating) return;
   const age = market.downloaded ? Date.now() - new Date(market.downloaded).getTime() : Infinity;
   if (age > AUTO_UPDATE_AFTER_MS && navigator.onLine !== false) update();
 }
 
 async function update() {
-  if (updating) return;
+  const button = $("update");
+  // While downloading the button stays usable: it cancels, so it can never get stuck.
+  if (updating) {
+    controller?.abort();
+    return;
+  }
   updating = true;
+  controller = new AbortController();
+  const { signal } = controller;
   lastError = "";
   renderFreshness();
-  const button = $("update");
+  button.textContent = "✕ Annulla";
+  button.classList.add("secondary");
   resetHistory("Aggiornamento dello storico in attesa…");
-  button.disabled = true;
   $("export").disabled = true;
   setStatus("Verifica elenco mercati e prezzi FIO…");
   try {
     const [prices, mats, stations, registered] = await Promise.allSettled([
-      getArray("/exchange/all"),
-      getArray("/material/allmaterials"),
-      getArray("/exchange/station"),
-      getArray("/global/comexexchanges"),
+      getArray("/exchange/all", { signal, timeout: 30000 }),
+      // Names only: they must not hold up the prices.
+      getArray("/material/allmaterials", { signal, timeout: 10000 }),
+      getArray("/exchange/station", { signal, timeout: 10000 }),
+      getArray("/global/comexexchanges", { signal, timeout: 10000 }),
     ]);
     if (prices.status !== "fulfilled") throw prices.reason;
     const incoming = prices.value;
@@ -460,7 +474,9 @@ async function update() {
     }
   } finally {
     updating = false;
-    button.disabled = false;
+    controller = null;
+    button.textContent = "↻ Aggiorna";
+    button.classList.remove("secondary");
     renderFreshness();
   }
 }
