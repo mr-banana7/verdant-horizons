@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 e precedenti: la chiave FIO cifrata non va nei backup (la chiave del Keystore non viene copiata). -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="verdant_secure.xml" />
+</full-backup-content>

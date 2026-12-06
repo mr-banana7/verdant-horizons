@@ -3,8 +3,8 @@
 // StandardRecipeName, Inputs/Outputs[{MaterialTicker, MaterialAmount}], DurationMs,
 // StartedEpochMs, CompletionEpochMs, Recurring, IsHalted; stores with Type "STORE" and
 // StorageItems[{MaterialTicker, MaterialAmount}].
-import { on } from "./state.js";
-import { db, activeProfile, commitPlanner } from "./store.js";
+import { emit, on } from "./state.js";
+import { db, activeProfile, commitPlanner, commitProfiles } from "./store.js";
 import { recipeLabel } from "./production.js";
 import { showView } from "./nav.js";
 import { hasFioSession, importCompany } from "./fio.js";
@@ -42,7 +42,7 @@ function readOrder(o) {
 /** Building ticker of a line: its Type when it looks like a ticker, else the recipe prefix ("FRM:…"). */
 function buildingOf(line, orders) {
   const type = code(line?.Type);
-  if (/^[A-Z0-9]{2,4}$/.test(type)) return type;
+  if (/^[A-Z0-9]{2,3}$/.test(type)) return type; // building tickers: FRM, RIG, FP, PP1…
   const prefix = orders.map((o) => o.recipe.match(/^([A-Z0-9]{2,4})[:@]/)?.[1]).find(Boolean);
   return prefix || type.slice(0, 12) || "LINEA";
 }
@@ -202,23 +202,54 @@ function ago(iso, now) {
 
 let hadSnapshot = null;
 let notifiedFor = "";
+let scheduledKeys = [];
 
 /** Schedule "a line is about to run out of work" notifications from the FIO snapshot. */
 function syncNotifications(force = false) {
   const snap = snapshot();
   const prefs = settings();
-  const signature = [activeProfile()?.name, snap?.syncedAt, prefs.queues, prefs.lead].join("|");
+  const signature = [activeProfile()?.name, snap?.syncedAt, prefs.queues, prefs.leads.join(",")].join("|");
   if (!force && signature === notifiedFor) return;
   notifiedFor = signature;
   const now = Date.now();
   const events = !snap || !prefs.queues ? [] : allLines(now)
     .filter((l) => l.state.sortKey !== Infinity && l.s.firstIdle > now)
-    .map((l) => ({
-      at: l.s.firstIdle - prefs.lead * 60000,
-      title: `Coda in scadenza: ${l.title}`,
-      body: `${l.s.lastEnd > l.s.firstIdle ? "Un edificio resta" : "La linea resta"} senza lavoro alle ${clock(l.s.firstIdle, now)}.`,
-    }));
+    .flatMap((l) =>
+      prefs.leads.map((lead) => ({
+        // Same key as QueueLogic.java: the background check skips what is scheduled here.
+        key: `${l.line.building}|${lead}|${Math.floor(l.s.firstIdle / 60000)}`,
+        at: l.s.firstIdle - lead * 60000,
+        title: `Coda in scadenza: ${l.title}`,
+        body: `${l.s.lastEnd > l.s.firstIdle ? "Un edificio resta" : "La linea resta"} senza lavoro ${leadText(lead)}alle ${clock(l.s.firstIdle, l.s.firstIdle - lead * 60000)}.`,
+      })),
+    );
+  scheduledKeys = events.filter((e) => e.at > now + 5000).map((e) => e.key);
   scheduleGroup(GROUP.queues, events);
+  emit("queue-notifications");
+}
+
+const leadText = (lead) => (lead >= 1440 ? `fra ${lead / 1440 === 1 ? "1 giorno" : lead / 1440 + " giorni"}, ` : lead >= 60 ? `fra ${lead / 60} h, ` : lead > 0 ? `fra ${lead} min, ` : "");
+
+/** Keys of the queue warnings scheduled by the open app (for the background check). */
+export const queueNotificationKeys = () => scheduledKeys;
+
+/**
+ * Production read by the background check while the app was closed: rebuild the snapshot with it,
+ * keeping bases and stocks from the last import.
+ */
+export function applyBackgroundProduction(raw, at) {
+  const p = activeProfile();
+  const snap = p?.fioSnapshot;
+  if (!snap || !Array.isArray(raw) || !(at > new Date(snap.syncedAt).getTime())) return false;
+  const next = buildSnapshot(p.fioSites || [], { status: 0 }, { status: 200, data: raw });
+  for (const b of next.bases) {
+    const old = snap.bases.find((x) => (x.siteId && x.siteId === b.siteId) || x.planet === b.planet);
+    if (old) Object.assign(b, { stocks: old.stocks, stocksKnown: old.stocksKnown });
+  }
+  next.bases.push(...snap.bases.filter((o) => o.stocksKnown && !next.bases.some((b) => b.planet === o.planet)));
+  p.fioSnapshot = { ...next, syncedAt: new Date(at).toISOString(), storageStatus: snap.storageStatus };
+  commitProfiles();
+  return true;
 }
 
 export function renderQueues() {

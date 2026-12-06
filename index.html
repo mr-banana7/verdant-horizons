@@ -396,6 +396,7 @@
             <label>Chiave API FIO · solo lettura · soltanto per questa sessione
               <input id="fioSessionKey" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Incolla qui la chiave privata, mai in chat" />
             </label>
+            <label id="fioRememberRow" class="check-row" hidden><input id="fioRemember" type="checkbox" checked /> Ricorda la chiave su questo telefono (protetta da Android, serve anche ai controlli in background)</label>
             <div class="row fio-buttons">
               <button id="fioImportCompany" type="button">Importa azienda da FIO</button>
               <button id="fioTestConnection" class="secondary" type="button">Solo verifica FIO</button>
@@ -438,15 +439,16 @@
         <section class="panel">
           <b>Code di produzione</b>
           <label class="check-row"><input id="notifyQueues" type="checkbox" /> Avvisami quando una linea sta per restare senza lavoro</label>
-          <label>Con quanto anticipo
-            <select id="notifyLead">
-              <option value="0">Al momento</option>
-              <option value="15">15 minuti prima</option>
-              <option value="30">30 minuti prima</option>
-              <option value="60">1 ora prima</option>
-              <option value="120">2 ore prima</option>
-            </select>
-          </label>
+          <div class="field-label">Avvisami (puoi sceglierne più di uno)</div>
+          <div id="notifyLeads" class="lead-grid">
+            <label><input type="checkbox" value="2880" /> 2 giorni prima</label>
+            <label><input type="checkbox" value="1440" /> 1 giorno prima</label>
+            <label><input type="checkbox" value="120" /> 2 ore prima</label>
+            <label><input type="checkbox" value="60" /> 1 ora prima</label>
+            <label><input type="checkbox" value="30" /> 30 minuti prima</label>
+            <label><input type="checkbox" value="15" /> 15 minuti prima</label>
+            <label><input type="checkbox" value="0" /> Al momento</label>
+          </div>
           <div id="notifyExactRow" class="exact-row" hidden>
             <span id="notifyExactText" class="hint"></span>
             <button id="notifyExactAsk" type="button" class="secondary small-button">Consenti orari precisi</button>
@@ -457,6 +459,28 @@
           <b>Prezzi</b>
           <label class="check-row"><input id="notifyPrices" type="checkbox" /> Notificami quando scatta un alert di prezzo</label>
           <p class="micro-note">Gli alert si impostano dalla scheda di un materiale e vengono controllati a ogni download dei prezzi: ogni 5 minuti circa, mentre l'app è aperta.</p>
+        </section>
+        <section id="bgSection" class="panel" hidden>
+          <b>Controllo ad app chiusa</b>
+          <p class="micro-note">Android ricontrolla da solo le code su FIO (rilevando anche gli ordini cambiati in gioco) e gli alert di prezzo, poi ti avvisa.</p>
+          <label>Ogni quanto
+            <select id="bgInterval">
+              <option value="0">Mai (solo ad app aperta)</option>
+              <option value="15">Ogni 15 minuti</option>
+              <option value="30">Ogni 30 minuti</option>
+              <option value="60">Ogni ora</option>
+              <option value="120">Ogni 2 ore</option>
+              <option value="360">Ogni 6 ore</option>
+            </select>
+          </label>
+          <div id="bgKeyWarning" class="muted-box fio-error" hidden>Per controllare le code serve la chiave FIO salvata: importa l'azienda in Altro › Profili lasciando attivo «Ricorda la chiave».</div>
+          <div class="exact-row">
+            <span id="bgStatus" class="hint"></span>
+            <button id="bgRunNow" type="button" class="secondary small-button">Controlla ora</button>
+          </div>
+          <details class="info"><summary>ⓘ Come funziona</summary>
+            <p>Più spesso controlla, prima arrivano gli avvisi, ma consuma un po' più batteria e dati. Android può ritardare i controlli quando il telefono è inattivo o in risparmio energetico. Gli avvisi già programmati ad app aperta arrivano comunque all'orario esatto.</p>
+          </details>
         </section>
       </div>
 

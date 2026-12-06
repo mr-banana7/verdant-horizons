@@ -13,8 +13,17 @@ const timers = new Map(); // browser: group -> timeout ids
 export const GROUP = { queues: 1000, prices: 3000 };
 export const isNative = () => native;
 
-const defaults = { queues: true, lead: 15, prices: true };
-export const settings = () => ({ ...defaults, ...readJSON(KEYS.notify) });
+export const LEADS = [0, 15, 30, 60, 120, 1440, 2880]; // minutes before a queue runs out (2880 = 2 days)
+const defaults = { queues: true, leads: [15], prices: true, background: 60 };
+
+export function settings() {
+  const s = { ...defaults, ...readJSON(KEYS.notify) };
+  // v40–v42 stored a single "lead".
+  if (!Array.isArray(s.leads)) s.leads = Number.isFinite(s.lead) ? [s.lead] : defaults.leads;
+  s.leads = [...new Set(s.leads.map(Number).filter((m) => LEADS.includes(m)))].sort((a, b) => b - a);
+  if (![0, 15, 30, 60, 120, 360].includes(Number(s.background))) s.background = defaults.background;
+  return s;
+}
 
 export function saveSettings(next) {
   writeJSON(KEYS.notify, { ...settings(), ...next });
