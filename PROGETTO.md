@@ -62,6 +62,22 @@ Repo: `mr-banana7/verdant-horizons` (pubblica, GitHub Pages attivo).
 - Il modello leggero con impegno basso va bene per quasi tutto. Il modello più potente con impegno alto serve solo per: architettura iniziale, bug che resistono, refactoring su molti file. Prima di un compito, dimmi in una riga se conviene cambiare e aspetta che lo faccia io: tu non puoi cambiarlo da sola.
 - Se la chat supera circa 25 messaggi, avvisami e proponi di chiuderla con "Addios".
 
+## 5b. Ruoli delle chat
+Uso due tipi di chat. All'inizio ti dico quale sei ("discussione" o "sviluppo"). Se non lo dico, chiedimelo.
+
+**Discussione** (design, idee, scelte di fondo):
+- Non leggere il codice: ti bastano questo file e `MODIFICHE.md`.
+- Scrivi solo in "In attesa" di `MODIFICHE.md` e nella sezione 7 (Decisioni, con il motivo). Non toccare il codice.
+- Aiutami ad arrivare a decisioni chiare. Se giriamo in tondo, dillo e proponi di scrivere le voci e chiudere.
+- Qui ha senso il modello più potente, ma solo con un obiettivo preciso. Per chiacchiere leggere basta quello leggero.
+
+**Sviluppo** (codice):
+- Lavora sulle voci "In corso" e "Accettate" di `MODIFICHE.md`, in ordine di priorità.
+- Scrivi il codice e sposta di stato le voci. Non aggiungere decisioni di design nuove: se serve una scelta di fondo, mettila in "In attesa" e avvisami.
+- Modello leggero come default. Il più potente solo per bug che resistono o refactoring grossi.
+
+**Per entrambe:** non lavorare in parallelo sugli stessi punti del file. Ognuna chiude con "Addios".
+
 ## 6. Sessioni, git e chiusura
 **Avvio.** Ti dico progetto e obiettivo in una riga (meglio se con il nome del file coinvolto).
 - Se hai accesso a git: collega la repo, leggi questo file e poi `MODIFICHE.md` per sapere cosa c'è da fare. Non servono allegati.
