@@ -1,0 +1,10 @@
+{
+  "appId": "io.github.mrbanana7.verdanthorizons",
+  "appName": "Verdant Horizons",
+  "webDir": "www",
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#F5A900"
+    }
+  }
+}

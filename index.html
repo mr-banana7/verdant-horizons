@@ -1,827 +1,495 @@
-<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#203451"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon-192.png"><title>Verdant Horizons · Mercati</title><style>
-:root{color-scheme:dark;font-family:system-ui,-apple-system,Roboto,sans-serif}*{box-sizing:border-box}body{background:#101923;color:#eef3f7;margin:0;padding:18px;max-width:1050px;margin-inline:auto}h1{font-size:1.5rem;margin:8px 0}.sub,.muted,small{color:#a7b8c8} .sub{margin:0 0 18px}.panel{background:#1a2b3b;border:1px solid #34485a;border-radius:14px;padding:15px;margin:14px 0}button,input,select{font:inherit;border-radius:10px;padding:11px}button{background:#3ca9c9;color:#061923;border:0;font-weight:700;cursor:pointer}button.secondary{background:#273b4b;color:#e8f4fa}button:disabled{opacity:.45}input,select{background:#192a38;border:1px solid #40556b;color:#fff;width:100%;margin:6px 0 12px}label{font-size:.92rem;font-weight:600;display:block} .controls{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:end}.controls button{margin-bottom:12px;white-space:nowrap}.scroll{overflow:auto;max-height:65vh}.muted-box{padding:12px;border-radius:10px;background:#263b4c;color:#b8cbd8}.price-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:12px}.quote{border:1px solid #395267;border-radius:11px;padding:12px;background:#203546}.quote strong{display:block;margin-bottom:8px}.mini{font-size:.82rem;color:#bacbd7}details.book{margin-top:10px;border-top:1px solid #395267;padding-top:10px}details.book summary{cursor:pointer;color:#8ed9ef;font-weight:650;padding:7px 0} .bookcontent{overflow-x:auto;margin-top:9px}.bookcontent table{font-size:.8rem}.bookcontent th,.bookcontent td{padding:6px 7px} .quote .pair{display:flex;justify-content:space-between;margin:6px 0}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:160px}.notes{line-height:1.55}.none{display:none}.tabs{display:flex;gap:9px;margin:12px 0}.tabs button{flex:1}.tabs button[aria-selected="false"]{background:#273b4b;color:#eef3f7}.tickbox{display:flex;align-items:center;gap:9px;font-size:.95rem;font-weight:500}.tickbox input{width:19px;height:19px;margin:0;accent-color:#3ca9c9}.export-opts{display:flex;gap:20px;flex-wrap:wrap;margin:8px 0 12px}.warning{color:#f1d18e}.analysis-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.analysis-summary .quote{min-height:88px}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{border-bottom:1px solid #344b5c;text-align:left;padding:10px 8px;white-space:nowrap}th{position:sticky;top:0;background:#1e3445;z-index:1}td.num{text-align:right;font-variant-numeric:tabular-nums}.tag{background:#344658;padding:4px 7px;border-radius:6px;font-weight:650}small{line-height:1.5;display:block;margin-top:11px}a{color:#72d7f3}.kpis{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.kpis span{background:#273e4c;border-radius:8px;padding:8px 12px;font-size:.85rem}#status{line-height:1.5;color:#c2d0dd}.error{color:#ffaaa4!important}.success{color:#8ce7c5!important}.hint{font-size:.83rem;color:#a7b8c8}@media(max-width:620px){.controls{grid-template-columns:1fr 1fr}.controls label{grid-column:1/-1}.controls button{margin-bottom:3px}.scroll{margin-inline:-8px}th,td{padding:9px 7px}}
-.chartbar{height:13px;background:#273d4e;border-radius:4px;overflow:hidden}.chartbar>div{height:100%;background:#3ca9c9}.graphrow{display:grid;grid-template-columns:82px 1fr 85px;gap:7px;align-items:center;margin:6px 0;font-size:.8rem}.segment{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.segment button.active{background:#3ca9c9;color:#061923}.chart-note{font-size:.83rem;color:#bacbd7;margin:9px 0}.micro-note{font-size:.75rem;line-height:1.45;color:#a7bbc9;margin:8px 0 12px}#advDays{margin-top:6px;margin-bottom:14px}
-/* APEX-inspired visual theme, v15 functionality unchanged */
-:root{--apex-navy:#1e304c;--apex-deep:#111e30;--apex-panel:#1b2b43;--apex-blue:#3b9dc9;--apex-cyan:#42b7d5;--apex-orange:#f5a900;--apex-border:#38516d;--apex-text:#e9f1f8;--apex-muted:#9eb4c7}
-body{background:linear-gradient(180deg,#213553 0,#121f32 235px,#101b2c 100%);color:var(--apex-text);max-width:1100px;padding:16px}
-h1{font-size:1.62rem;letter-spacing:.055em;text-transform:uppercase;margin:12px 0 6px;border-left:5px solid #a7fc65;padding:5px 0 5px 12px;text-shadow:0 1px 2px #071323}
-h1 span{letter-spacing:0;text-transform:none}.sub{color:#bacadd;font-size:.87rem;letter-spacing:.025em}
-.panel{background:linear-gradient(160deg,#203451 0%,#18283e 100%);border:1px solid #354e68;border-radius:5px;padding:16px;margin:14px 0;box-shadow:0 6px 15px #09152435}
-.panel>.panel{background:#17273e;border-color:#324c66;box-shadow:none}
-button{background:var(--apex-orange);color:#152237;border:1px solid #e5a02b;border-radius:4px;text-transform:uppercase;letter-spacing:.035em;font-weight:800;box-shadow:0 2px 0 #69480638}
-button.secondary{background:#294866;color:#e0f0f8;border-color:#426786}
-.tabs{gap:7px}.tabs button{background:#243e5f;color:#dce9f3;border:1px solid #395876;border-radius:4px;font-size:.88rem;min-width:0;padding:12px 5px}
-.tabs button[aria-selected="true"]{background:var(--apex-orange);color:#152237;border-color:#e5a02b;box-shadow:inset 0 -3px #c78500}
-.tabs button[aria-selected="false"]{background:#243e5f;color:#d8e7f1}
-.segment button.active{background:var(--apex-orange);color:#1e2731}
-input,select{background:#17283e;color:#f4f9ff;border:1px solid #47637d;border-radius:4px}
-input:focus,select:focus,button:focus-visible{outline:2px solid #8bd8f2;outline-offset:2px}
-label{color:#e5f3ff}.muted,.sub,small{color:#a9c0d1}
-.quote,.muted-box{border-radius:5px;background:#203954;border:1px solid #385471}
-.quote strong{color:#ecf7ff;font-size:1.05rem}.mini,.hint,.micro-note{color:#adc4d5}
-.quote .pair strong,td.num{font-variant-numeric:tabular-nums}
-.chartbar{background:#24364c}.chartbar>div{background:linear-gradient(90deg,#208cab,#44b8d7)}
-.kpis span,.tag{background:#2a4763;border:1px solid #385572;border-radius:3px}
-.kpis span{color:#cfdfec}th{background:#285174;color:#f3faff}td,th{border-bottom-color:#35536b}
-details.book summary{color:var(--apex-orange)} details.book[open] summary{color:#ffd37a}a{color:#69d2f3}.warning{color:#ffd37a}.success{color:#aaff72!important}
-.chart-note{color:#b4c8d9}
-@media(max-width:620px){body{padding:12px}.panel{padding:13px}.tabs button{font-size:.81rem;padding:10px 3px}h1{font-size:1.45rem}}
-#productionView .recipe-card{background:#203954;border:1px solid #3c5871;border-radius:6px;padding:12px;margin:10px 0}#productionView .recipe-card h3{font-size:1rem;margin:0 0 8px;color:#ffd37a}#productionView .recipe-card .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}#productionView .recipe-card .stats span{font-size:.84rem;background:#172b42;padding:8px;border-radius:4px}#productionView .recipe-card details{margin-top:8px}#productionView .recipe-card summary{color:#ffbd4c;cursor:pointer}#productionView .recipe-card .muted{font-size:.84rem}#productionView .recipe-card .incomplete{color:#ffd37a}#productionView .recipe-card ul{padding-left:20px}#productionView .recipe-card li{margin:5px 0}.tabs{overflow-x:auto}.tabs button{min-width:66px;white-space:nowrap;font-size:.75rem}#productionView input,#productionView select{max-width:100%}#prodResults{max-height:none}
-#productionView .recipe-section{margin:16px 0 24px}#productionView .recipe-section>h3{font-size:1.08rem;color:#ffd37a;margin:0 0 4px}#productionView .recipe-section>p{margin:0 0 10px}#productionView .recipe-section .recipe-card{margin:10px 0}#productionView .recipe-empty{padding:12px;border:1px solid #3c5871;border-radius:6px;color:#a7b8c8}
-/* APEX Edition v20: mobile-first layout and navigation */
-:root{font-size:15px;font-family:Inter,Roboto,"Segoe UI",system-ui,-apple-system,sans-serif;font-synthesis:none}
-body{max-width:1180px;padding:14px 18px 36px;line-height:1.45}
-body>h1{font-size:clamp(1.18rem,3.5vw,1.48rem);letter-spacing:.026em;margin:13px 0 4px;font-weight:800}
-body>h1 span{font-size:.69rem!important;white-space:nowrap}
-.sub{font-size:.79rem;margin-bottom:12px;letter-spacing:0}
-.panel{padding:15px;margin:12px 0;box-shadow:0 3px 12px #08132428}
-.panel>b{display:block;font-size:1rem;line-height:1.35;margin-bottom:10px;color:#f0f6fc}
-.panel .panel>b{font-size:.94rem}
-.quote strong{font-size:.99rem;overflow-wrap:anywhere}
-.analysis-summary .quote strong{font-size:1.13rem}
-label{font-size:.85rem;line-height:1.4}
-button{font-size:.85rem;padding:10px 12px;font-weight:720;letter-spacing:.015em}
-input,select{font-size: .93rem;min-height:43px;padding:9px 10px}
-.kpis span{font-size:.75rem;padding:7px 9px}
-.mini,.hint,.micro-note{font-size:.79rem}
-#productionView .recipe-card h3{font-size:.94rem;line-height:1.4}
-#productionView .recipe-card .stats span{font-size:.79rem;padding:9px;overflow-wrap:anywhere}
-#productionView .recipe-section>h3{font-size:.99rem}
-.graphrow{font-size:.75rem}
-.tabs{display:none!important}
-.app-topbar{display:flex;align-items:center;gap:12px;min-height:49px;margin:-5px 0 10px;padding:6px 0 10px;border-bottom:1px solid #405b74}
-.menu-toggle{display:flex;align-items:center;justify-content:center;gap:8px;min-width:92px;min-height:40px;white-space:nowrap;border-color:#536f87;box-shadow:none}
-.menu-toggle span:first-child{font-size:1.12rem;line-height:1}
-.app-top-label{font-size:.86rem;font-weight:850;letter-spacing:.07em;line-height:1.15;white-space:nowrap}
-.app-top-label em{font-style:normal;color:#f5a900}
-.app-top-label small{font-size:.62rem;letter-spacing:.12em;margin:3px 0 0;color:#94b4ca}
-.app-top-right{margin-left:auto;font-size:.68rem;font-weight:650;color:#9dbacc;white-space:nowrap}
-.nav-shade{position:fixed;inset:0;background:#040a12a8;z-index:199}
-.nav-drawer{position:fixed;top:0;bottom:0;left:0;width:min(310px,86vw);background:#152740;border-right:1px solid #425e7a;z-index:200;transform:translateX(-102%);visibility:hidden;transition:transform .18s ease,visibility .18s ease;padding:18px 14px;box-shadow:12px 0 32px #02081566;display:flex;flex-direction:column}
-.nav-drawer.open{transform:translateX(0);visibility:visible}
-.nav-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#eaf4fb;font-size:.98rem;letter-spacing:.025em;padding-bottom:18px;border-bottom:1px solid #35526d}
-.nav-close{font-size:1rem;min-width:40px;min-height:40px}
-.nav-caption{margin:19px 7px 11px;color:#91b1c6;font-size:.68rem;font-weight:800;letter-spacing:.13em}
-.nav-list{display:grid;gap:7px}.nav-list button{display:flex;text-align:left;align-items:center;gap:14px;background:#203854;color:#ecf5fc;border:1px solid #385471;box-shadow:none;min-height:51px;font-size:1rem;text-transform:none;padding:11px 15px}
-.nav-list button span{font-weight:670}.nav-list button[aria-current="page"]{background:#eaa300;color:#152237;border-color:#f7b31a}
-.nav-foot{margin-top:auto;border-top:1px solid #36516c;padding-top:16px;font-size:.75rem;color:#9db6c8}
-#status{font-size:.83rem}#prodStatus{font-size:.83rem}
-@media(max-width:620px){body{padding:9px 10px 26px}.app-topbar{gap:9px}.app-top-label{font-size:.75rem;letter-spacing:.03em}.app-top-right{display:none}.menu-toggle{min-width:82px;padding:8px}.panel{padding:12px}.row>*{min-width:min(100%,155px)}.controls{gap:7px}.controls button{font-size:.78rem;padding:10px 6px}.analysis-summary{grid-template-columns:repeat(2,minmax(0,1fr))}#productionView .recipe-card .stats{gap:6px}}
-@media(prefers-reduced-motion:reduce){.nav-drawer{transition:none}}
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#203451" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>Verdant Horizons · Mercati</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="stylesheet" href="./css/style.css" />
+    <script type="module" src="./js/main.js"></script>
+  </head>
+  <body>
+    <header class="app-topbar">
+      <div class="app-top-label">VERDANT <em>HORIZONS</em><small>APEX EDITION · v41</small></div>
+      <span class="app-top-right">FIO · MARKET</span>
+    </header>
 
-/* v21 planner and profiles */
-.plan-list{margin-top:12px;display:grid;gap:8px}.plan-entry{padding:11px;border:1px solid #3b5a75;background:#1a3048;border-radius:5px;font-size:.85rem;overflow-wrap:anywhere}.plan-entry .row{align-items:center}.plan-entry button{font-size:.74rem;padding:7px 9px;flex:0;min-width:unset}.plan-entry .row>span{flex:1;min-width:0}.plan-entry strong{color:#f1c36a}.plan-alert{border-color:#c46a5b;background:#3c2935}.plan-good{border-color:#497c65}#plannerView .panel>.panel,#profilesView .panel>.panel{padding:12px;margin:12px 0}#plannerView input:not([type="checkbox"]),#profilesView input{margin-bottom:9px}#plannerView input[type="checkbox"]{width:auto}#planRecipeCount{display:block;margin-top:4px}#planCustomFields[hidden]{display:none}.plan-entry small{margin:3px 0 0}#navDrawer{overflow-y:auto}
-#dashboardView .dash-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}#dashboardView .dash-kpi{background:#162a40;padding:12px;border:1px solid #385772;border-radius:6px}#dashboardView .dash-kpi small{display:block;color:#a9c2d3;font-size:.75rem}#dashboardView .dash-kpi strong{display:block;font-size:1.12rem;margin-top:6px;overflow-wrap:anywhere}#dashboardView .dash-total{border-color:#dba032}#dashboardView .dash-loss{border-color:#cf7b6e}#dashboardView .dash-unknown{color:#f4ba71}#dashboardView .dash-lines-row{display:flex;align-items:center;gap:10px;justify-content:space-between}#dashboardView .dash-lines-row button{min-width:unset;flex:0}#dashboardView .dash-table{overflow-x:auto}#dashboardView .dash-table table{width:100%;min-width:480px;font-size:.81rem}#dashboardView .dash-table th,#dashboardView .dash-table td{padding:8px;text-align:right}#dashboardView .dash-table th:first-child,#dashboardView .dash-table td:first-child{text-align:left}@media(max-width:480px){#dashboardView .dash-kpi strong{font-size:1rem}#dashboardView .panel>.panel{padding:11px}}
-.plan-entry .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.plan-entry .row>button{flex:0 0 auto!important;width:auto!important;min-width:92px!important;white-space:nowrap!important;overflow-wrap:normal!important;word-break:keep-all!important}.plan-entry .row>span{min-width:160px;flex:1 1 220px}
+    <main>
+      <!-- Exchange and price freshness: always visible -->
+      <div id="exchangeBar" class="exchange-bar">
+        <select id="exchange" aria-label="Exchange"><option value="">Carica i mercati con Aggiorna</option></select>
+        <button id="update" title="Scarica prezzi e ricette FIO">↻ Aggiorna</button>
+        <div id="freshness" class="freshness" role="status">Prezzi non ancora scaricati.</div>
+      </div>
 
-/* v33: preliminary FIO read-only connection (session-memory secret only) */
-.fio-connection{border-color:#44617c!important}
-.fio-connection input[type=password]{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.05em;font-size:1rem;min-width:0}
-.fio-buttons{display:flex;gap:9px;flex-wrap:wrap;align-items:stretch}
-.fio-buttons button{flex:1 1 200px;min-width:0;overflow-wrap:anywhere;white-space:normal}
-.fio-live-status{line-height:1.55;margin-top:10px}
-.fio-data-status{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px;margin:12px 0}
-.fio-result{padding:12px;background:#192d44;border:1px solid #37536e;border-radius:9px;min-width:0;overflow-wrap:anywhere}
-.fio-result strong{display:block;color:#f2ad35;margin-bottom:5px}
-.fio-result small{margin:5px 0 0;font-size:.75rem;color:#adc5d8}
+      <div class="section-head">
+        <button id="viewBack" class="secondary back-button" type="button" hidden aria-label="Indietro">‹</button>
+        <h1 id="vhActiveSection" class="vh-section-name" aria-live="polite">Home</h1>
+      </div>
 
-/* v34 - fixed Dashboard/Bilancio structural regression and mobile home summary */
-.home-overview h2{font-size:1.3rem;line-height:1.25;margin:4px 0 6px;font-weight:750}
-.home-topline{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.home-topline .micro-note{margin:4px 0 14px}
-.home-eyebrow{font-size:.69rem;letter-spacing:.1em;font-weight:800;color:#f1b54c}
-.home-symbol{color:#f1b54c;font-size:1.6rem}
-.home-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:13px 0}
-.home-summary-tile{border:1px solid #3b5670;background:#1c334b;border-radius:7px;padding:12px;min-width:0}
-.home-summary-tile b{display:block;font-size:.78rem;color:#e5a83e;margin-bottom:7px}
-.home-summary-tile .home-detail{font-size:.85rem;color:#ebf2fa;line-height:1.45;overflow-wrap:anywhere}
-.home-summary-tile.home-wide{grid-column:1/-1}
-.home-actions{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}
-.home-actions button{flex:1 1 135px;min-width:0;font-size:.86rem;white-space:normal}
-@media(max-width:380px){.home-summary-grid{grid-template-columns:1fr}.home-summary-tile.home-wide{grid-column:auto}}
-.nav-shade[hidden]{display:none!important}
+      <!-- Home -->
+      <div id="dashboardView" data-title="Home" data-tab="dashboardView">
+        <section class="panel home-overview">
+          <div class="home-topline">
+            <div>
+              <div class="home-eyebrow">LA TUA AZIENDA</div>
+              <h2 id="homeCompany">Nessuna azienda selezionata</h2>
+              <p id="homePlanet" class="micro-note">Apri Altro › Profili e importa la tua azienda da FIO.</p>
+            </div>
+            <span class="home-symbol" aria-hidden="true">▣</span>
+          </div>
+          <div id="homeBuildings" class="hint">Edifici non configurati</div>
+        </section>
+        <section class="panel">
+          <div class="panel-title"><b>Prossime scadenze</b><button id="homeFioRefresh" type="button" class="small-button">Aggiorna da FIO</button></div>
+          <div id="homeQueues" class="home-detail">Importa l'azienda da FIO per vedere le code.</div>
+        </section>
+        <section class="panel">
+          <div class="panel-title"><b>Alert di prezzo</b></div>
+          <div id="homeAlerts" class="watch-list"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-title"><b>Preferiti</b><button type="button" class="small-button secondary" data-nav="marketsView">Mercati</button></div>
+          <div id="homeWatch" class="watch-list">Aggiungi materiali ai preferiti con ☆ nella loro scheda.</div>
+        </section>
+      </div>
 
-/* v35: section-first navigation with isolated tap handlers */
-body>h1,body>p.sub{display:none}
-.vh-section-name{margin:12px 0 9px;padding:5px 0 7px 11px;border-left:4px solid #f5a900;font-size:1.17rem;font-weight:800;color:#eef5fc;letter-spacing:.015em}
-.nav-drawer{overflow:hidden}.nav-list{min-height:0;overflow-y:auto;overscroll-behavior:contain;flex:1 1 auto;padding:1px 2px 12px}
-.nav-foot{display:flex;flex-direction:column;gap:9px;margin-top:auto;flex-shrink:0}
-.nav-foot .vh-refresh{font-size:.75rem;padding:9px;margin:0;text-align:center}
-#vhMarketToolbar.none{display:none!important}
-@media(max-width:620px){.app-topbar{margin-bottom:3px}.vh-section-name{font-size:1.11rem;margin-top:8px}#vhMarketToolbar{margin-top:7px}}
-</style></head><body><div class="app-topbar"><button id="menuToggle" class="menu-toggle secondary" aria-label="Apri menu di navigazione" aria-controls="navDrawer" aria-expanded="false"><span aria-hidden="true">☰</span><span>Menu</span></button><div class="app-top-label">VERDANT <em>HORIZONS</em><small>APEX EDITION · v36</small></div><span class="app-top-right">FIO · MARKET</span></div>
-<div id="navShade" class="nav-shade" hidden></div><aside id="navDrawer" class="nav-drawer" aria-label="Navigazione principale" aria-hidden="true"><div class="nav-head"><strong>VERDANT HORIZONS</strong><button id="menuClose" class="secondary nav-close" aria-label="Chiudi menu">✕</button></div><div class="nav-caption">STRUMENTI</div><nav class="nav-list"><button data-nav="tabDashboard">▣ <span>Dashboard</span></button><button data-nav="tabBilancio">▤ <span>Bilancio</span></button><button data-nav="tabMarkets" aria-current="page">▦ <span>Mercati</span></button><button data-nav="tabAnalysis">▥ <span>Analisi</span></button><button data-nav="tabTest">▤ <span>ADV · Grafici</span></button><button data-nav="tabProduction">⚙ <span>PROD · Ricette</span></button><button data-nav="tabPlanner">◷ <span>Planner · Code</span></button><button data-nav="tabProfiles">▣ <span>Profili e preferiti</span></button><button data-nav="tabFx">⇄ <span>Cambi</span></button></nav><div class="nav-foot"><span>Dati pubblici FIO · Strumento non ufficiale</span><button type="button" id="vhRefreshApp" class="secondary vh-refresh">Aggiorna app</button></div></aside><h1>Verdant Horizons <span style="font-size:.8rem;color:#a7b8c8;font-weight:400">v36 · APEX Edition</span></h1><p class="sub">Mercati e produzione · Prosperous Universe · FIO</p><div id="vhActiveSection" class="vh-section-name" role="heading" aria-level="2" aria-live="polite">Mercati</div><section id="vhMarketToolbar" class="panel"><div class="controls"><label for="exchange">Exchange<select id="exchange"><option value="">Carica elenco mercati con Aggiorna</option></select></label><button id="update">Aggiorna</button><button id="export" class="secondary" disabled>Scarica CSV</button></div><div id="status" role="status">Premi «Aggiorna» per identificare i mercati e caricare le quotazioni pubbliche FIO.</div><div class="kpis"><span id="n">Prodotti: —</span><span id="date">Scaricato: —</span><span id="age">Data prezzi FIO: non disponibile</span></div></section><div class="tabs" role="tablist" aria-label="Schermate"><button id="tabDashboard" role="tab" aria-selected="false">Dashboard</button><button id="tabBilancio" role="tab" aria-selected="false">Bilancio</button><button id="tabMarkets" role="tab" aria-selected="true">Mercati</button><button id="tabAnalysis" role="tab" aria-selected="false">Analisi</button><button id="tabTest" role="tab" aria-selected="false">ADV</button><button id="tabProduction" role="tab" aria-selected="false">PROD</button><button id="tabPlanner" role="tab" aria-selected="false">Planner</button><button id="tabProfiles" role="tab" aria-selected="false">Profili</button><button id="tabFx" role="tab" aria-selected="false">Cambi</button></div><div id="dashboardView" class="none"><section class="panel home-overview">
-  <div class="home-topline"><div><div class="home-eyebrow">PANORAMICA AZIENDA</div><h2 id="homeCompany">Nessuna azienda selezionata</h2><p id="homePlanet" class="micro-note">Apri Profili e seleziona un'azienda.</p></div><span class="home-symbol" aria-hidden="true">▣</span></div>
-  <div class="home-summary-grid">
-    <div class="home-summary-tile"><b>Edifici</b><div id="homeBuildings" class="home-detail">Edifici non configurati</div></div>
-    <div class="home-summary-tile"><b>Scorte registrate</b><div id="homeStocks" class="home-detail">Nessuna scorta registrata</div></div>
-    <div class="home-summary-tile home-wide"><b>Pianificazione</b><div id="homeJobs" class="home-detail">Nessun ordine configurato</div></div>
-  </div>
-  <div class="home-actions"><button id="homeToPlanner" type="button">Apri Planner</button><button id="homeToBalance" type="button" class="secondary">Apri Bilancio</button><button id="homeToProfiles" type="button" class="secondary">Gestisci profili</button></div>
-  <p class="micro-note">Questa è una panoramica dei dati registrati nel profilo locale. Il collegamento FIO si verifica da Profili e preferiti; la sincronizzazione privata non è ancora automatica.</p>
-</section></div><div id="bilancioView" class="none"><section class="panel"><b>Bilancio · Analisi economica</b><p class="micro-note">Bilancio di scenario. Carica le ricette e le quotazioni FIO, seleziona un profilo aziendale e aggiungi le produzioni da simulare. Le spese sono stime inserite da te: nessun valore è spacciato per un costo aziendale reale.</p><div class="row"><label>Profilo aziendale<select id="dashProfile"><option value="">Scenario senza profilo</option></select></label><label>Periodo<select id="dashPeriod"><option value="hour">Ora</option><option value="day" selected>Giorno</option><option value="week">7 giorni</option><option value="month">30 giorni</option><option value="minute">Minuto</option></select></label></div><div id="companyContext" class="panel"><b>Profilo operativo</b><div id="companyContextInfo" class="micro-note">Seleziona un profilo per mostrare scorte, code e edifici.</div><div class="row"><button id="companyOpenPlanner" class="secondary">Apri Planner</button><button id="companyOpenProfiles" class="secondary">Gestisci profili</button></div></div><div id="dashDataStatus" class="muted-box">Premi Aggiorna per caricare prezzi e ricette.</div><div class="panel" id="dashCompanySync"><b>Collega il profilo aziendale</b><p class="micro-note">Edifici dal profilo e produzioni del Planner sono due fonti distinte. Puoi importare una copia delle ricette FIO e delle produzioni manuali del Planner nello scenario economico, senza modificare le code reali. Verifica sempre durata ed efficienza: questa analisi è teorica.</p><div id="dashCompanyFacilities" class="muted-box">Seleziona un profilo con edifici registrati.</div><div id="dashPlannerReview" class="micro-note"></div><div class="row"><button id="dashImportPlanner" class="secondary">Copia ricette dal Planner</button><button id="dashClearScenario" class="secondary">Svuota scenario</button></div></div><div class="panel"><b>Produzioni nello scenario</b><p class="micro-note">Ogni riga rappresenta una linea o un gruppo di edifici identici. I cicli al giorno sono una stima teorica dalle ore della ricetta e dall’efficienza: non simulano blocchi o scorte. Non contare due volte materie prime prodotte internamente come se fossero acquistate e vendute.</p><div class="row"><label>Ricetta<select id="dashRecipe"><option value="">Carica ricette FIO</option></select></label><label>Numero edifici<input id="dashCount" type="number" min="1" max="1000" value="1"></label><label>Efficienza (%)<input id="dashEfficiency" type="number" min="1" max="500" value="100"></label></div><button id="dashAdd">Aggiungi produzione</button><div id="dashLines" class="plan-list"></div></div><div class="panel"><b>Spese aggiuntive giornaliere</b><p class="micro-note">Compila solo costi NON già inclusi nei prezzi delle materie prime. I valori vengono salvati per lo scenario aziendale.</p><div class="row"><label>Salari e consumabili<input id="dashWages" type="number" min="0" step="0.01" value="0"></label><label>Carburante e trasporto<input id="dashTransport" type="number" min="0" step="0.01" value="0"></label><label>Commissioni produttive e commerciali<input id="dashFees" type="number" min="0" step="0.01" value="0"></label><label>Altre spese<input id="dashOther" type="number" min="0" step="0.01" value="0"></label></div></div><div id="dashSummary" class="analysis-summary"></div><div id="dashBreakdown" class="panel"></div><p class="micro-note">Modello a prezzi di mercato: input agli Ask e output ai Bid dell’Exchange selezionato. È un margine potenziale, non il flusso di cassa. I prodotti intermedi condivisi richiedono una contabilizzazione distinta, da integrare nel motore avanzato. Cambio tra valute non applicato.</p></section></div><div id="marketsView"><section class="panel"><b>Confronto fra Exchange</b><p class="muted">Scegli un materiale per visualizzare Bid, Ask e quantità aggregate in tutti i mercati FIO. Prezzi espressi nella <strong>valuta propria di ciascun Exchange</strong>.</p><label for="filter">Cerca materiale (nome inglese o codice)</label><input id="filter" type="search" placeholder="Protein Beans, Basic Rations, BEA, H2O…"><label for="materialPick">Materiale da confrontare</label><select id="materialPick"><option value="">Carica i prezzi con Aggiorna</option></select><div id="comparison" class="price-grid"><div class="muted-box">Nessun dato caricato.</div></div><p class="micro-note">Bid: vendi · Ask: compri. Valute diverse non sono confrontabili senza un tasso verificato.</p></section></div><div id="analysisView" class="none"><section class="panel"><b>Analisi di mercato</b><label for="analysisMaterial">Prodotto da analizzare<select id="analysisMaterial"><option value="">Carica i prezzi con Aggiorna</option></select></label><div class="analysis-summary" id="analysisMetrics"><div class="muted-box">Carica i dati per vedere gli indicatori.</div></div><div class="panel"><b>Confronto per materiale</b><div id="analysisChart" class="scroll"></div></div><div class="panel"><b id="historyHeading">Storico del materiale selezionato</b><p class="micro-note">Volumi reali giornalieri; orari delle singole transazioni non disponibili.</p><button id="historyLoad" class="secondary" disabled>Ricarica storico CXPC</button><div class="segment" id="historyPeriods"><button class="secondary active" data-days="7">7 giorni</button><button class="secondary" data-days="30">30 giorni</button><button class="secondary" data-days="90">90 giorni</button></div><button id="historyCsv" class="secondary" disabled>Esporta CSV storico</button><div id="historyInfo" class="hint" style="margin-top:10px">Premi Aggiorna per caricare prezzi e storico.</div><div id="historyResults" class="scroll"></div></div></section></div><div id="testView" class="none"><section class="panel"><b>Analisi avanzata</b><p class="micro-note">Grafici basati sugli scambi registrati da FIO.</p><label for="advMaterial">Prodotto da analizzare<select id="advMaterial"><option value="">Carica i prezzi con Aggiorna</option></select></label><label for="advDays">Periodo di analisi<select id="advDays"><option value="7">Ultimi 7 giorni</option><option value="15">Ultimi 15 giorni</option><option value="30">Ultimi 30 giorni</option><option value="45">Ultimi 45 giorni</option><option value="60">Ultimi 60 giorni</option><option value="90">Ultimi 90 giorni</option></select></label><div class="segment"><button data-graph="volume" class="active">Area · Quantità</button><button data-graph="price" class="secondary">Linea · Prezzo medio</button><button data-graph="value" class="secondary">Colonne · Valore scambiato</button></div><div id="testMeta" class="hint">Premi Aggiorna per caricare prezzi e storico.</div><div id="testGraph"></div></section></div><div id="productionView" class="none"><section class="panel"><b>Ricette e simulatore</b><p class="micro-note">Ricette FIO per tutti gli edifici. Prezzi locali del mercato selezionato; acquisti valorizzati Ask, vendite Bid. Non comprende salari, consumabili, trasporti e commissioni di vendita.</p><div class="row"><label>Edificio<select id="prodBuilding"><option value="">Tutti gli edifici</option></select></label><label>Cerca materiale o ricetta<input id="prodSearch" type="search" placeholder="BEA, RAT, Protein Beans…"></label></div><div class="row"><label>Edifici attivi<input id="prodCount" type="number" min="1" max="500" value="1"></label><label>Efficienza produttiva (%)<input id="prodEfficiency" type="number" min="1" max="500" value="100"></label><label>Cicli per edificio<input id="prodCycles" type="number" min="1" max="999" value="1"></label></div><div class="row"><label>Commissione produttiva per ciclo (valuta Exchange)<input id="prodFee" type="number" min="0" step="0.01" value="0"></label><label>Ordina per<select id="prodSort"><option value="marginHour">Margine/ora (decrescente)</option><option value="margin">Margine/ciclo</option><option value="name">Nome prodotto</option></select></label></div><div id="prodStatus" class="muted-box">Premi Aggiorna per scaricare tutte le ricette FIO.</div><div id="prodSummary" class="analysis-summary"></div><div id="prodResults"></div></section></div><div id="plannerView" class="none"><section class="panel"><b>Production Planner · Code e scorte</b><p class="micro-note">Simula gli eventi in ordine temporale. Inserisci le scorte disponibili <strong>adesso</strong>; non sottrarre nuovamente gli ingredienti degli ordini già avviati. Un ordine in lavorazione aggiunge soltanto i prodotti alla fine.</p><label for="planHours">Orizzonte<select id="planHours"><option value="24">24 ore</option><option value="48">48 ore</option><option value="72" selected>72 ore</option></select></label><div class="panel"><b>Magazzino iniziale</b><div class="row"><label>Materiale<input id="planStockTicker" placeholder="H2O" maxlength="16" autocapitalize="characters"></label><label>Quantità<input id="planStockQty" type="number" step="any" min="0" value="0"></label></div><button id="planAddStock" type="button">Imposta scorta</button><div id="plannerCompanyBanner" class="muted-box">Dati locali del profilo attivo.</div><div id="planStockList" class="plan-list"></div></div><div class="panel"><b>Produzioni e code</b><div class="row"><label>Linea / edificio<input id="planLine" placeholder="RIG 1, FRM 2…" maxlength="40"></label><label>Ricerca ricetta / prodotto<input id="planRecipeSearch" type="search" placeholder="Cerca RIG, H2O, BEA…" autocomplete="off"><select id="planRecipe"><option value="">Carica ricette con Aggiorna</option></select><small id="planRecipeCount" class="micro-note">Digita per filtrare le ricette.</small></label></div><div class="panel" style="margin:8px 0 14px"><label><input type="checkbox" id="planCustom" style="width:auto;margin-right:6px"> Produzione manuale (se la ricetta non è presente)</label><div id="planCustomFields" hidden><div class="row"><label>Input, es. 6 H2O<input id="planCustomInputs" placeholder="6 H2O, 1 BEA"></label><label>Output, es. 24 H2O<input id="planCustomOutputs" placeholder="24 H2O"></label></div><p class="micro-note">Quantità per ciclo. Formato: numero + codice materiale, separati da virgola. Per le produzioni già attive gli input sono stati consumati e non vengono sottratti nuovamente.</p></div></div><div class="row"><label>Stato<select id="planState"><option value="queued">In coda · materiali necessari all'avvio</option><option value="active">Già in lavorazione · ingredienti già consumati</option></select></label></div><div class="row"><label id="planDurationLabel">Tempo di produzione (ore:minuti)<input id="planDuration" type="text" inputmode="text" placeholder="Es. 8:50" autocomplete="off"><small class="micro-note">Accetta 8:50, 8h 50m oppure ore decimali (8,83).</small></label><label id="planRepeatLabel">Numero di cicli consecutivi<input id="planRepeat" type="number" min="1" max="30" value="1"></label></div><p class="micro-note">Indica <strong>tempo di produzione</strong> e <strong>numero di cicli complessivi</strong>. Se la produzione è già avviata, il Planner simula <strong>un ciclo completo a partire da ora</strong>. Scrivi i tempi come ore:minuti, senza convertirli in decimali. Gli ordini in coda partono automaticamente dopo quelli precedenti della stessa linea, se i materiali bastano. Ogni linea esegue le proprie produzioni nell’ordine inserito; i cicli consecutivi sono una simulazione della tua pianificazione. Non vengono simulate commissioni e salari.</p><button id="planAddJob">Aggiungi alla linea</button><div id="planJobList" class="plan-list"></div></div><div class="row"><button id="planRun">Analizza le code</button><button id="planClear" class="secondary">Azzera pianificazione</button></div><div id="planSummary" class="muted-box" role="status">Inserisci le scorte e almeno una produzione, poi avvia l'analisi.</div><div id="planTimeline" class="plan-list"></div><p class="micro-note">Simulazione prudenziale: quando eventi diversi dipendono dallo stesso materiale e avvengono nello stesso istante, l’ordine reale di avvio può differire. I blocchi vengono riprovati ai completamenti successivi; l'app non modifica code o magazzini nel gioco.</p></section></div><div id="profilesView" class="none"><section class="panel"><b>Profili aziendali</b><p class="micro-note">Puoi importare automaticamente la tua azienda da FIO oppure creare un profilo locale. Le informazioni mancanti restano modificabili.</p><div class="row"><label>Nome azienda<input id="profileName" placeholder="Nova Corp" maxlength="60"></label><label>Pianeta / base<input id="profilePlanet" placeholder="Promitor" maxlength="60"></label></div><div class="row"><label>Edifici (testo libero)<input id="profileBuildings" placeholder="FRM ×2, RIG ×2, FP ×1"></label><label>Prodotti seguiti (codici separati da virgole)<input id="profileWatch" placeholder="BEA, H2O, DW, RAT"></label></div><button id="profileSave">Salva profilo</button><div class="panel fio-connection" style="margin:12px 0">
-<b>Collegamento FIO · sola lettura</b>
-<p class="micro-note">Verifica l'accesso alle tue informazioni FIO e controlla se sono disponibili dati su basi, magazzini e produzioni. È un primo test: non modifica automaticamente il Planner e non invia ordini al gioco.</p>
-<label>Username di gioco / FIO<input id="profileFioUser" maxlength="80" placeholder="Il tuo username su APEX" autocomplete="off"><small class="micro-note">Non occorre creare prima un profilo aziendale.</small></label>
-<div class="hint" id="fioProfileStatus">Seleziona un profilo aziendale.</div>
-<label>Chiave API FIO · solo lettura · soltanto per questa sessione<input id="fioSessionKey" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Incolla qui la chiave privata, mai in chat"></label>
-<div class="row fio-buttons"><button id="fioImportCompany" type="button">Importa azienda da FIO</button><button id="fioTestConnection" class="secondary" type="button">Solo verifica FIO</button><button id="fioDisconnect" class="secondary" type="button">Scollega</button></div><div class="micro-note" id="fioImportHelp">Importa o aggiorna nome (se disponibile), pianeti ed edifici, senza cancellare scorte e code già salvate. La chiave rimane soltanto in memoria.</div>
-<div class="muted-box fio-live-status" id="fioConnectionStatus" role="status" aria-live="polite">Non collegato. La chiave non viene salvata sul dispositivo e va reinserita quando riapri l'app.</div>
-<div class="fio-data-status" id="fioConnectionResults"></div>
-<p class="micro-note">La chiave è inviata soltanto a https://rest.fnar.net nell'header Authorization, tramite HTTPS. Non è inserita nell'URL, nei profili o nei backup. Usa questa funzione solo nella tua copia affidabile dell'app. Il browser e i dispositivi non sono un archivio di credenziali completamente isolato. In caso di dubbi puoi revocare la chiave dalle impostazioni FIO.</p>
-</div><div class="row"><button id="profileBackup" class="secondary" type="button">Esporta profili e pianificazioni JSON</button><label style="max-width:100%">Importa backup JSON<input id="profileRestore" type="file" accept=".json,application/json"></label></div><div id="profileList" class="plan-list"></div><div class="panel"><b>Watchlist · Quotazioni</b><div id="watchlist" class="plan-list">Carica i mercati per consultare prezzi Bid e Ask.</div></div><p class="micro-note">Dati salvati esclusivamente nel browser di questo dispositivo: cancellando i dati del sito potrebbero andare persi. L’importazione FIO crea il profilo e registra basi ed edifici disponibili. Per ora le scorte e le code non vengono sovrascritte automaticamente.</p></section></div><div id="fxView" class="none"><section class="panel"><b>Cambi tra valute del gioco</b><p class="micro-note">Tassi manuali: consulta <strong>FX</strong> o <strong>FXP ICA/AIC</strong> su APEX. Nessun tasso viene aggiornato automaticamente.</p><div class="row"><label>Valuta di partenza<select id="fxFrom"><option>ICA</option><option>AIC</option><option>CIS</option><option>NCC</option></select></label><label>Valuta di arrivo<select id="fxTo"><option>AIC</option><option>ICA</option><option>CIS</option><option>NCC</option></select></label></div><div class="row"><label>Importo<input id="fxAmount" type="number" min="0" step="any" value="1000"></label><label>Tasso inserito da te (1 unità di partenza = ... di arrivo)<input id="fxRate" type="number" min="0" step="any" placeholder="Leggi il prezzo su APEX FX"></label></div><button id="fxCalculate" class="secondary">Calcola</button><p id="fxResult" class="micro-note">Inserisci un tasso verificato su APEX.</p><p class="micro-note">Calcolo indicativo: spread e commissioni esclusi.</p></section></div><section class="panel"><b>Informazioni sui dati</b><p class="micro-note">Fonte: <a href="https://doc.fnar.net/" target="_blank" rel="noopener">FIO</a>. «Scaricato» indica l’ora della richiesta, non l’ultimo aggiornamento del mercato. CSV: tutti i prodotti dell’Exchange selezionato. Nessuna operazione viene eseguita nel gioco.</p></section>
-<script>
-'use strict';const $=id=>document.getElementById(id);const ROOT='https://rest.fnar.net';let historyRows=[],historyKey='',historyDays=30,testMode='volume',historyRequestId=0;let all=[],materials=new Map(),chosenMaterial="",current=[],downloaded='',fioReported='',namesOk=false,loadedMarket='',availableCodes=new Set(),invalidRows=0;
-const money=v=>v===null||v===undefined||v===''?'—':Number(v).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});
-const escapeHTML=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const code=x=>String(x??'').trim().toUpperCase();const readableName=x=>String(x??'').replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/([A-Z])([A-Z][a-z])/g,'$1 $2').replace(/[_-]+/g,' ').replace(/\s+/g,' ').trim().replace(/^./,c=>c.toUpperCase());const validNum=x=>x!==null&&x!==undefined&&x!==''&&Number.isFinite(Number(x))?Number(x):null;
-const dateValue=v=>{if(v===null||v===undefined||v==='')return '';let d=typeof v==='number'?new Date(v<100000000000?v*1000:v):new Date(v);return Number.isNaN(d.getTime())?'':d.toISOString()};
-function describe(){
- const ex=code($('exchange').value);
- current=[];loadedMarket='';
- if(!ex||!availableCodes.has(ex)){ $('n').textContent='Prodotti: —';$('export').disabled=true;return; }
- const selected=all.filter(x=>code(x.ExchangeCode)===ex);
- if(!selected.length || selected.some(x=>code(x.ExchangeCode)!==ex)){ $('status').textContent='Errore: mercato non coerente.';$('status').className='error';$('export').disabled=true;return; }
- current=selected.map(x=>{const ticker=code(x.MaterialTicker??String(x.FullTicker??'').split('.')[0]);const reported=dateValue(x.Timestamp??x.Time??x.UpdatedAt??x.LastUpdated??x.LastUpdate??'');return {ticker,name:readableName(materials.get(ticker)||x.MaterialName||x.Name||''),bid:validNum(x.Bid),ask:validNum(x.Ask),demand:x.Demand??'',supply:x.Supply??'',exchange:code(x.ExchangeCode),reported};}).filter(x=>x.ticker).sort((a,b)=>a.ticker.localeCompare(b.ticker));
- const unique=new Set(current.map(x=>x.ticker));
- if(!current.length||unique.size!==current.length||current.some(x=>x.exchange!==ex)) {current=[];$('export').disabled=true;$('status').className='error';$('status').textContent='Dati incoerenti o duplicati: esportazione bloccata.';return;}
- loadedMarket=ex;
- $('n').textContent='Prodotti: '+current.length;
- const dates=current.map(x=>x.reported).filter(Boolean).sort();fioReported=dates.length?dates[dates.length-1]:'';
- $('age').textContent=fioReported?'Ultimo aggiornamento FIO dichiarato: '+new Date(fioReported).toLocaleString('it-IT'):'Data prezzi FIO: non comunicata';
- $('date').textContent=downloaded?'Scaricato: '+new Date(downloaded).toLocaleString('it-IT'):'Scaricato: —';
- $('export').disabled=false;$('historyLoad').disabled=!chosenMaterial;render();drawAnalysis();
-}
-function materialList(){const codes=[...new Set(all.map(x=>code(x.MaterialTicker??String(x.FullTicker??'').split('.')[0])).filter(Boolean))].sort();const q=$('filter').value.trim().toLowerCase();const selected=$('materialPick');const was=chosenMaterial;const matching=codes.filter(t=>(t+' '+readableName(materials.get(t)||'')).toLowerCase().includes(q));selected.replaceChildren();const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent=all.length?'Seleziona un prodotto':'Carica i prezzi con Aggiorna';selected.append(placeholder);for(const t of matching){let o=document.createElement('option');o.value=t;o.textContent=t+' · '+readableName(materials.get(t)||'Materiale');selected.append(o)}chosenMaterial=matching.includes(was)?was:'';selected.value=chosenMaterial;syncAnalysisPicks();render();drawAnalysis()}
-function syncAnalysisPicks(){for(const id of ['analysisMaterial','advMaterial']){const s=$(id);s.replaceChildren();for(const opt of $('materialPick').options)s.append(opt.cloneNode(true));s.value=chosenMaterial;}}
-let orderCache=new Map();let bookRequest=0;
-function takeOrders(book,key,side){let keys=side==='buy'?['BuyingOrders','BuyOrders','Bids','buyingOrders','buyOrders','bids']:['SellingOrders','SellOrders','Asks','sellingOrders','sellOrders','asks'];let v=keys.map(k=>book?.[k]).find(Array.isArray);if(!v && Array.isArray(book?.Orders))v=book.Orders.filter(o=>String(o.Type??o.Side??'').toLowerCase().includes(side==='buy'?'buy':'sell'));return (v||[]).map(o=>({price:validNum(o.ItemCost??o.Price??o.price??o.UnitPrice),quantity:validNum(o.ItemCount??o.Amount??o.Quantity??o.Count??o.amount??o.quantity??o.count)})).filter(o=>o.price!==null&&o.quantity!==null&&o.quantity>0).sort((a,b)=>side==='buy'?b.price-a.price:a.price-b.price).slice(0,5)}
-function orderTable(items){if(!items.length)return '<div class="mini">Nessuna offerta verificabile disponibile.</div>';return '<div class="bookcontent"><table><thead><tr><th>Prezzo</th><th>Quantità</th><th>Totale</th></tr></thead><tbody>'+items.map(o=>`<tr><td>${money(o.price)}</td><td>${money(o.quantity)}</td><td>${money(o.price*o.quantity)}</td></tr>`).join('')+'</tbody></table></div>'}
-async function loadBook(ex,ticker,target){const key=ticker+'.'+ex;target.textContent='Caricamento ordini FIO…';try{let book=orderCache.get(key);if(!book){const r=await fetch(ROOT+'/exchange/'+encodeURIComponent(key),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);book=await r.json();if(!book||typeof book!=='object'||Array.isArray(book))throw Error('formato non riconosciuto');orderCache.set(key,book)}const buy=takeOrders(book,key,'buy'),sell=takeOrders(book,key,'sell');if(!buy.length&&!sell.length)throw Error('Nessuna lista di ordini leggibile: non mostro quantità presunte');target.innerHTML='<div class="mini"><strong>5 migliori Bid (acquirenti)</strong></div>'+orderTable(buy)+'<div class="mini" style="margin-top:13px"><strong>5 migliori Ask (venditori)</strong></div>'+orderTable(sell)+'<small>Snapshot FIO richiesto alle '+new Date().toLocaleTimeString('it-IT')+'. Quantità per singola offerta, non volumi già scambiati.</small>'}catch(e){target.textContent='Ordini non disponibili: '+e.message}}
-function render(){const target=$('comparison'),ticker=chosenMaterial;if(!ticker){target.innerHTML='<div class="muted-box">Seleziona un prodotto da confrontare.</div>';return;}const records=all.filter(x=>code(x.MaterialTicker??String(x.FullTicker??'').split('.')[0])===ticker);if(!records.length){target.innerHTML='<div class="muted-box">Nessuna quotazione per il prodotto.</div>';return;}records.sort((a,b)=>code(a.ExchangeCode).localeCompare(code(b.ExchangeCode)));target.innerHTML=records.map(x=>{const ex=code(x.ExchangeCode),bid=validNum(x.Bid),ask=validNum(x.Ask);return `<div class="quote"><strong>${escapeHTML(ex)}</strong><div class="pair"><span>Bid · vendi</span><b>${money(bid)}</b></div><div class="pair"><span>Ask · compri</span><b>${money(ask)}</b></div><div class="pair mini"><span>Domanda aggregata</span><span>${escapeHTML(x.Demand??'—')}</span></div><div class="pair mini"><span>Offerta aggregata</span><span>${escapeHTML(x.Supply??'—')}</span></div><div class="mini">Prezzi nella valuta locale · ${escapeHTML(ex)}</div><details class="book" data-ex="${escapeHTML(ex)}" data-ticker="${escapeHTML(ticker)}"><summary>Migliori ordini (5 + 5)</summary><div class="bookcontent-holder mini">Apri per caricare i prezzi e le quantità dei singoli ordini.</div></details></div>`}).join('');target.querySelectorAll('details.book').forEach(d=>d.addEventListener('toggle',()=>{if(d.open){loadBook(d.dataset.ex,d.dataset.ticker,d.querySelector('.bookcontent-holder'))}}))}
-async function json(endpoint){const r=await fetch(ROOT+endpoint,{cache:'no-store'});if(!r.ok)throw Error(endpoint+': HTTP '+r.status);const v=await r.json();if(!Array.isArray(v))throw Error(endpoint+': formato inaspettato');return v}
-async function setup(){
- const b=$('update');historyRequestId++;historyRows=[];historyKey='';$('historyCsv').disabled=true;$('historyResults').replaceChildren();$('historyInfo').textContent='Aggiornamento dello storico in attesa…';drawTest();b.disabled=true;$('export').disabled=true;$('status').className='';$('status').textContent='Verifica elenco mercati e prezzi FIO…';
- try{
-  const [prices,mat,stations,registered]=await Promise.allSettled([json('/exchange/all'),json('/material/allmaterials'),json('/exchange/station'),json('/global/comexexchanges')]);
-  if(prices.status!=='fulfilled')throw prices.reason;
-  const incoming=prices.value;
-  if(!incoming.length)throw Error('FIO non ha restituito quotazioni');
-  if(incoming.some(x=>!x||typeof x!=='object'||!code(x.ExchangeCode)))throw Error('quotazioni senza codice Exchange: dati rifiutati');
-  // Discover only codes carried in priced records: station registry is descriptive only.
-  const codes=[...new Set(incoming.map(x=>code(x.ExchangeCode)))].sort();
-  if(!codes.length)throw Error('nessun Exchange nei prezzi');
-  const names=new Map();
-  function addNames(items){if(!Array.isArray(items))return;for(const s of items){const id=code(s.ComexCode??s.ExchangeCode??s.Code??s.Ticker);const name=s.Name??s.StationName??s.Station??'';if(codes.includes(id)&&name)names.set(id,String(name));}}
-  if(stations.status==='fulfilled')addNames(stations.value);
-  if(registered.status==='fulfilled')addNames(registered.value);
-  const newMaterials=new Map();
-  if(mat.status==='fulfilled'){for(const x of mat.value){const t=code(x.Ticker??x.MaterialTicker);if(t&&x.Name)newMaterials.set(t,String(x.Name));}}
-  const prev=code($('exchange').value);
-  const select=$('exchange');select.replaceChildren();
-  for(const id of codes){let o=document.createElement('option');o.value=id;o.textContent=(names.get(id)||({'IC1':'Hortus Station'}[id])||'Exchange')+' · '+id;select.append(o);}
-  orderCache.clear();all=incoming;materials=newMaterials;namesOk=materials.size>0;availableCodes=new Set(codes);downloaded=new Date().toISOString();materialList();
-  select.value=availableCodes.has(prev)?prev:(availableCodes.has('IC1')?'IC1':codes[0]);
-  describe();
-  if(!loadedMarket)throw Error('impossibile associare le quotazioni al mercato');
-  $('status').className='success';$('status').textContent=`Mercato ${loadedMarket} verificato: ${current.length} prodotti. ${codes.length} Exchange trovati nei prezzi FIO. Caricamento CXPC avviato.`+(namesOk?'':' Nomi prodotti non disponibili: usa i codici.');if(chosenMaterial)$('historyLoad').click();else $('historyInfo').textContent='Seleziona un prodotto per caricare lo storico.';loadRecipes();
- }catch(e){$('status').className='error';$('status').textContent='Aggiornamento non riuscito: '+e.message+'. Nessuna esportazione consentita finché i dati non vengono verificati.';$('export').disabled=true;$('historyLoad').disabled=true;loadedMarket='';current=[];all=[];availableCodes=new Set();materialList();}finally{b.disabled=false;}
-}
-$('update').addEventListener('click',setup);$('exchange').addEventListener('change',()=>{historyRequestId++;historyRows=[];historyKey='';$('historyCsv').disabled=true;$('historyResults').replaceChildren();$('historyInfo').textContent='Carica lo storico per il nuovo Exchange.';drawTest();describe();renderProduction();if(loadedMarket){$('status').className='success';$('status').textContent='Mercato '+loadedMarket+' verificato: '+current.length+' prodotti.';}});$('filter').addEventListener('input',materialList);$('materialPick').addEventListener('change',()=>{chosenMaterial=$('materialPick').value;syncAnalysisPicks();$('historyLoad').disabled=!chosenMaterial;historyRequestId++;historyRows=[];$('historyCsv').disabled=true;render();drawAnalysis();$('historyResults').replaceChildren();$('historyInfo').textContent='Premi Aggiorna per caricare lo storico del nuovo prodotto.';drawTest();});
-for(const id of ['analysisMaterial','advMaterial'])$(id).addEventListener('change',()=>{const ticker=$(id).value;if(!ticker||ticker===chosenMaterial)return;$('filter').value='';$('materialPick').value=ticker;chosenMaterial=ticker;materialList();$('historyLoad').disabled=!chosenMaterial;historyRequestId++;historyRows=[];historyKey='';$('historyCsv').disabled=true;$('historyResults').replaceChildren();$('historyInfo').textContent='Caricamento storico del nuovo prodotto…';drawTest();if(loadedMarket)$('historyLoad').click();});
-function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"'}
-function getCsv(){const cols=['MaterialTicker','MaterialName','ExchangeCode','Bid','Ask','Demand','Supply','DownloadedAt'];let rows=[cols.join(',')];for(const r of current){rows.push([r.ticker,r.name,r.exchange,r.bid??'',r.ask??'',r.demand,r.supply,downloaded].map(csvCell).join(','))}return '﻿'+rows.join('\r\n')}
-function saveBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
-function validateExport(){const chosen=code($('exchange').value);if(!loadedMarket||chosen!==loadedMarket||!current.length||current.some(r=>r.exchange!==chosen)||new Set(current.map(r=>r.ticker)).size!==current.length)throw Error('Exchange o prodotti incoerenti: aggiornare le quotazioni');return chosen}
-function selectedRecords(){return all.filter(x=>code(x.MaterialTicker??String(x.FullTicker??'').split('.')[0])===chosenMaterial&&availableCodes.has(code(x.ExchangeCode))).sort((a,b)=>code(a.ExchangeCode).localeCompare(code(b.ExchangeCode)))}
-function drawAnalysis(){const dest=$('analysisMetrics'),chart=$('analysisChart');if(!all.length){dest.innerHTML='<div class="muted-box">Nessun dato caricato.</div>';chart.innerHTML='';return}const rec=selectedRecords();const count=new Set(all.map(x=>code(x.ExchangeCode))).size;dest.innerHTML=`<div class="quote"><div class="mini">Exchange rilevati</div><strong>${count}</strong></div><div class="quote"><div class="mini">Prodotti nel mercato scelto</div><strong>${current.length}</strong></div><div class="quote"><div class="mini">Quotazioni del materiale scelto</div><strong>${rec.length}</strong></div>`;if(!rec.length){chart.innerHTML='<div class="muted-box">Seleziona un materiale.</div>';return}chart.innerHTML='<table><thead><tr><th>Exchange</th><th>Bid</th><th>Ask</th><th>Domanda</th><th>Offerta</th></tr></thead><tbody>'+rec.map(r=>`<tr><td>${escapeHTML(code(r.ExchangeCode))}</td><td>${money(validNum(r.Bid))}</td><td>${money(validNum(r.Ask))}</td><td>${escapeHTML(r.Demand??'—')}</td><td>${escapeHTML(r.Supply??'—')}</td></tr>`).join('')+'</tbody></table><small class="warning">Valute locali diverse: i numeri non rappresentano profitti tra mercati.</small>'}
-$('tabMarkets').onclick=()=>{ $('marketsView').classList.remove('none');$('analysisView').classList.add('none');$('tabMarkets').setAttribute('aria-selected','true');$('tabAnalysis').setAttribute('aria-selected','false')};$('tabAnalysis').onclick=()=>{$('analysisView').classList.remove('none');$('marketsView').classList.add('none');$('tabAnalysis').setAttribute('aria-selected','true');$('tabMarkets').setAttribute('aria-selected','false');drawAnalysis()};
+      <!-- Mercati -->
+      <div id="marketsView" class="none" data-title="Mercati" data-tab="marketsView" data-toolbar>
+        <section class="panel">
+          <input id="filter" type="search" placeholder="Cerca materiale: BEA, Water, Rations…" aria-label="Cerca materiale" />
+          <div id="marketList" class="market-list"><div class="muted-box">Nessun dato caricato.</div></div>
+        </section>
+        <!-- Market details -->
+        <details id="vhMarketToolbar" class="panel fold">
+          <summary>Dettagli del download e CSV</summary>
+          <div id="status" role="status">Premi «Aggiorna» per identificare i mercati e caricare le quotazioni pubbliche FIO.</div>
+          <div class="kpis">
+            <span id="n">Prodotti: —</span>
+            <span id="date">Scaricato: —</span>
+            <span id="age">Data prezzi FIO: non disponibile</span>
+          </div>
+          <button id="export" class="secondary toolbar-export" disabled>Scarica CSV del mercato</button>
+        </details>
+      </div>
 
-function showTab(name){for(const [id,view] of [['tabDashboard','dashboardView'],['tabBilancio','bilancioView'],['tabMarkets','marketsView'],['tabAnalysis','analysisView'],['tabTest','testView'],['tabProduction','productionView'],['tabPlanner','plannerView'],['tabProfiles','profilesView'],['tabFx','fxView']]){const enabled=id===name;$(view).classList.toggle('none',!enabled);$(id).setAttribute('aria-selected',String(enabled));}if(name==='tabBilancio'&&typeof renderDashboard==='function')renderDashboard();if(name==='tabDashboard'&&typeof renderHomeSummary==='function')renderHomeSummary();if(name==='tabTest')drawTest();if(name==='tabProduction')renderProduction();}
-for(const id of ['tabBilancio','tabMarkets','tabAnalysis','tabTest','tabProduction','tabPlanner','tabProfiles','tabFx'])$(id).onclick=()=>showTab(id);
-function formatInt(x){return Number(x).toLocaleString('it-IT',{maximumFractionDigits:0});}
-function subset(){return historyRows.slice(-historyDays);}
-function graphSvg(rows,key,kind){
- const points=rows.map((r,i)=>({i,v:r[key],date:r.date})).filter(p=>Number.isFinite(p.v));
- if(points.length<2)return '<p class="muted">Non ci sono abbastanza dati verificabili per il grafico.</p>';
- const W=700,H=300,L=63,R=20,T=22,B=48;
- const vs=points.map(p=>p.v),min=Math.min(...vs),max=Math.max(...vs),lo=kind==='columns'?0:Math.max(0,min-(max-min)*0.15),hi=max+(max-min||1)*0.15;
- const x=i=>L+(W-L-R)*i/Math.max(1,rows.length-1),y=v=>T+(H-T-B)*(hi-v)/(hi-lo);
- const coords=points.map(p=>[x(p.i),y(p.v)]),path=coords.map((p,i)=>(i?'L':'M')+p[0].toFixed(2)+' '+p[1].toFixed(2)).join(' ');
- const grid=[0,.25,.5,.75,1].map(t=>{let v=lo+(hi-lo)*(1-t),yy=T+(H-T-B)*t;return `<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="#365265"/><text x="${L-8}" y="${yy+4}" fill="#bad0df" font-size="12" text-anchor="end">${escapeHTML(formatInt(v))}</text>`}).join('');
- const labels=[0,Math.floor((rows.length-1)/2),rows.length-1].map(i=>`<text x="${x(i)}" y="${H-15}" text-anchor="middle" font-size="13" fill="#bad0df">${escapeHTML(rows[i].date.slice(5,10))}</text>`).join('');
- const area=`${path} L${coords[coords.length-1][0]} ${H-B} L${coords[0][0]} ${H-B} Z`;
- const bars=kind==='columns'?coords.map((p,i)=>{const slot=(W-L-R)/Math.max(1,rows.length),bw=Math.max(1,Math.min(34,slot*.75)),base=y(0),height=Math.max(0,base-p[1]);return `<rect x="${(p[0]-bw/2).toFixed(2)}" y="${p[1].toFixed(2)}" width="${bw.toFixed(2)}" height="${height.toFixed(2)}" rx="2" fill="#3ca9c9"><title>${escapeHTML(points[i].date.slice(0,10))}: ${escapeHTML(formatInt(points[i].v))}</title></rect>`}).join(''):'';const marks=kind==='columns'?'':coords.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${kind==='dots'?5:3}" fill="#79d5ee"><title>${escapeHTML(points[i].date.slice(0,10))}: ${escapeHTML(String(points[i].v))}</title></circle>`).join('');
- return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafico ${escapeHTML(kind)} di ${escapeHTML(key)}" style="width:100%;max-width:800px;height:auto;display:block;margin-top:15px">${grid}${labels}${bars}${kind==='area'?`<path d="${area}" fill="#3ca9c9" fill-opacity=".22"/>`:''}${kind!=='dots'&&kind!=='columns'?`<path d="${path}" fill="none" stroke="#3ca9c9" stroke-width="3"/>`:''}${marks}</svg>`;
-}
-function drawTest(){const dest=$('testGraph'),meta=$('testMeta');if(!historyRows.length){dest.innerHTML='<p class="muted">Nessuno storico ancora caricato.</p>';return;}const days=Number($('advDays').value)||7;const rows=historyRows.slice(-days),key=({volume:'traded',price:'vwap',value:'volume'})[testMode],kind=({volume:'area',price:'line',value:'columns'})[testMode]; const selected=rows.filter(r=>Number.isFinite(r[key]));meta.textContent=historyKey+' · '+selected.length+' periodi giornalieri · '+({volume:'area delle unità scambiate',price:'linea del prezzo medio ponderato',value:'colonne verticali del valore degli scambi'})[testMode]+' · dal più vecchio al più recente sull’asse orizzontale';dest.innerHTML=graphSvg(rows,key,kind);}
-function redrawHistory(){if(!historyRows.length)return;$('historyHeading').textContent='Storico · '+historyKey+' · '+($('materialPick').selectedOptions[0]?.textContent||historyKey.split('.')[0]);const shown=subset(),descending=[...shown].reverse(),max=Math.max(1,...shown.map(x=>x.traded)),count=shown.reduce((a,x)=>a+x.traded,0);$('historyInfo').textContent=shown.length+' periodi giornalieri visualizzati, '+formatInt(count)+' unità realmente scambiate. In alto trovi il giorno più recente disponibile (non necessariamente oggi).'; $('historyResults').innerHTML='<div class="mini" style="margin:12px 0"><strong>Unità scambiate · '+escapeHTML(historyKey)+' · dal più recente</strong></div>'+descending.map(x=>'<div class="graphrow"><span>'+escapeHTML(x.date.slice(5,10))+'</span><div class="chartbar"><div style="width:'+Math.min(100,100*x.traded/max)+'%"></div></div><span style="text-align:right">'+formatInt(x.traded)+'</span></div>').join('')+'<div class="scroll"><table><thead><tr><th>Giorno UTC</th><th>Unità</th><th>Valore scambi</th><th>Prezzo medio ponderato</th></tr></thead><tbody>'+descending.map(x=>'<tr><td>'+escapeHTML(x.date.slice(0,10))+'</td><td>'+formatInt(x.traded)+'</td><td>'+money(x.volume)+'</td><td>'+money(x.vwap)+'</td></tr>').join('')+'</tbody></table></div>';drawTest();}
-document.querySelectorAll('#historyPeriods button').forEach(b=>b.onclick=()=>{historyDays=Number(b.dataset.days);document.querySelectorAll('#historyPeriods button').forEach(x=>{x.classList.toggle('active',x===b);x.classList.toggle('secondary',x!==b)});redrawHistory()});
-$('advDays').addEventListener('change',drawTest);document.querySelectorAll('[data-graph]').forEach(b=>b.onclick=()=>{testMode=b.dataset.graph;document.querySelectorAll('[data-graph]').forEach(x=>{x.classList.toggle('active',x===b);x.classList.toggle('secondary',x!==b)});drawTest()});
-$('historyCsv').onclick=()=>{if(!historyRows.length)return;const out=['DateUTC,MaterialTicker,ExchangeCode,TradedUnits,TradeValue,VWAP',...[...subset()].reverse().map(r=>[r.date.slice(0,10),historyKey.split('.')[0],historyKey.split('.')[1],r.traded,r.volume??'',r.vwap??''].map(csvCell).join(','))].join('\r\n');saveBlob(new Blob(['\ufeff'+out],{type:'text/csv;charset=utf-8'}),'Storico_'+historyKey.replace('.','_')+'.csv')};
-$('fxCalculate').onclick=()=>{const a=Number($('fxAmount').value),r=Number($('fxRate').value),f=$('fxFrom').value,t=$('fxTo').value;if(!$('fxRate').value||!Number.isFinite(r)||r<=0||!Number.isFinite(a)||a<0||f===t){$('fxResult').textContent='Inserisci due valute diverse e un tasso positivo verificato.';return;}$('fxResult').textContent=money(a)+' '+f+' × '+r+' = '+money(a*r)+' '+t+' (stima, senza costi).'};
-$('historyLoad').addEventListener('click',async()=>{
- const requestId=++historyRequestId;const ex=code($('exchange').value),ticker=chosenMaterial,btn=$('historyLoad'),info=$('historyInfo'),output=$('historyResults');
- if(!ex||!ticker||!all.length)return;
- btn.disabled=true;output.replaceChildren();info.textContent='Caricamento storico '+ticker+'.'+ex+'…';
- try{
-  const r=await fetch(ROOT+'/exchange/cxpc/'+encodeURIComponent(ticker+'.'+ex),{cache:'no-store'});
-  if(!r.ok)throw Error('HTTP '+r.status);
-  const raw=await r.json();
-  if(requestId!==historyRequestId)return;
-  const periods=Array.isArray(raw)?raw:(Array.isArray(raw?.Entries)?raw.Entries:Array.isArray(raw?.Data)?raw.Data:null);
-  if(!periods||!periods.length)throw Error('nessun periodo storico restituito');
-  // FIO CXPC daily: DateEpochMs UTC, Traded = units exchanged, Volume = monetary turnover.
-  const rows=periods.filter(x=>x&&x.Interval==='DAY_ONE').map(x=>{
-   const stamp=Number(x.DateEpochMs), traded=validNum(x.Traded), volume=validNum(x.Volume);
-   const date=Number.isFinite(stamp)&&stamp>0?dateValue(stamp):'';
-   const vwap=traded!==null&&traded>0&&volume!==null?volume/traded:null;
-   return {date,traded,volume,vwap};
-  }).filter(x=>x.date&&x.traded!==null&&x.traded>=0);
-  if(!rows.length)throw Error('nessun dato giornaliero DAY_ONE con Traded e DateEpochMs');
-  rows.sort((a,b)=>a.date.localeCompare(b.date));
-  historyRows=rows;historyKey=ticker+'.'+ex;$('historyCsv').disabled=false;redrawHistory();
+      <!-- Scheda materiale -->
+      <div id="materialView" class="none" data-title="Materiale" data-tab="marketsView" data-back="marketsView">
+        <section class="panel material-head">
+          <div>
+            <div id="materialTicker" class="material-ticker">—</div>
+            <div id="materialName" class="hint"></div>
+          </div>
+          <button id="materialStar" type="button" class="secondary star-button" aria-pressed="false">☆ Preferito</button>
+        </section>
+        <section class="panel">
+          <b>Dove vendere e comprare</b>
+          <div id="materialRank"></div>
+          <div id="comparison" class="price-grid"></div>
+        </section>
+        <section class="panel">
+          <b id="historyHeading">Storico scambi</b>
+          <div class="segment">
+            <button data-graph="volume" class="active">Quantità</button>
+            <button data-graph="price" class="secondary">Prezzo medio</button>
+            <button data-graph="value" class="secondary">Valore</button>
+          </div>
+          <label for="advDays">Periodo
+            <select id="advDays">
+              <option value="7">Ultimi 7 giorni</option>
+              <option value="15">Ultimi 15 giorni</option>
+              <option value="30" selected>Ultimi 30 giorni</option>
+              <option value="60">Ultimi 60 giorni</option>
+              <option value="90">Ultimi 90 giorni</option>
+            </select>
+          </label>
+          <div id="testMeta" class="hint"></div>
+          <div id="testGraph"></div>
+          <details class="info">
+            <summary>Tabella giorno per giorno</summary>
+            <div id="historyPeriods" class="segment">
+              <button class="secondary" data-days="7">7 giorni</button>
+              <button class="active" data-days="30">30 giorni</button>
+              <button class="secondary" data-days="90">90 giorni</button>
+            </div>
+            <div class="row">
+              <button id="historyLoad" class="secondary" disabled>Ricarica storico</button>
+              <button id="historyCsv" class="secondary" disabled>Esporta CSV</button>
+            </div>
+            <div id="historyResults" class="scroll"></div>
+          </details>
+          <div id="historyInfo" class="hint history-info">Lo storico si carica aprendo la scheda.</div>
+        </section>
+        <section class="panel">
+          <b>Alert di prezzo</b>
+          <div class="alert-form">
+            <select id="alertSide" aria-label="Condizione">
+              <option value="bid">Avvisami se il Bid sale a ≥</option>
+              <option value="ask">Avvisami se l'Ask scende a ≤</option>
+            </select>
+            <input id="alertPrice" type="number" min="0" step="any" inputmode="decimal" aria-label="Prezzo" />
+            <button id="alertAdd" type="button" class="secondary">Aggiungi</button>
+            <span id="alertExchange" class="hint"></span>
+          </div>
+          <div id="alertList" class="alert-list"></div>
+        </section>
+        <section class="panel">
+          <b>Ricette</b>
+          <div id="materialRecipes"></div>
+        </section>
+        <section class="panel">
+          <b>In APEX</b>
+          <div id="materialCommands" class="command-list"></div>
+        </section>
+      </div>
 
- }catch(e){if(requestId===historyRequestId)info.textContent='Storico non disponibile: '+e.message+'. Nessun dato stimato viene mostrato.'}
- finally{if(requestId===historyRequestId)btn.disabled=false}
-});
+      <!-- Produzione -->
+      <div id="productionView" class="none" data-title="Produzione" data-tab="productionView">
+        <section class="panel">
+          <div class="row">
+            <label>Cerca materiale o ricetta<input id="prodSearch" type="search" placeholder="BEA, RAT, Protein Beans…" /></label>
+            <label>Edificio<select id="prodBuilding"><option value="">Tutti gli edifici</option></select></label>
+          </div>
+          <label>Ordina per
+            <select id="prodSort">
+              <option value="marginHour">Margine all'ora</option>
+              <option value="margin">Margine per ciclo</option>
+              <option value="name">Nome</option>
+            </select>
+          </label>
+          <details class="info">
+            <summary>Parametri del calcolo</summary>
+            <div class="row">
+              <label>Edifici attivi<input id="prodCount" type="number" min="1" max="500" value="1" /></label>
+              <label>Efficienza (%)<input id="prodEfficiency" type="number" min="1" max="500" value="100" /></label>
+              <label>Cicli per edificio<input id="prodCycles" type="number" min="1" max="999" value="1" /></label>
+              <label>Commissione per ciclo<input id="prodFee" type="number" min="0" step="0.01" value="0" /></label>
+            </div>
+            <p class="micro-note">Prezzi dell'Exchange selezionato: input all'Ask, output al Bid. Esclusi salari, consumabili, trasporti e commissioni di vendita.</p>
+          </details>
+          <div id="prodStatus" class="hint">Premi Aggiorna per scaricare tutte le ricette FIO.</div>
+          <div id="prodSummary" class="analysis-summary"></div>
+          <div id="prodResults"></div>
+        </section>
+      </div>
 
-$('export').addEventListener('click',()=>{try{const ex=validateExport();saveBlob(new Blob([getCsv()],{type:'text/csv;charset=utf-8'}),'Mercato_'+ex+'_'+new Date().toISOString().slice(0,10)+'.csv');$('status').className='success';$('status').textContent='CSV esportato per '+ex+'.';}catch(e){$('status').className='error';$('status').textContent='Esportazione non riuscita: '+e.message;}});
+      <div id="plannerView" class="none" data-title="Code" data-tab="plannerView">
+          <section id="fioQueuesPanel" class="panel">
+            <b>Code reali da FIO</b>
+            <div id="fioQueuesMeta" class="hint">Importa l'azienda da FIO in Profili per vedere code e scorte reali.</div>
+            <div id="fioQueues" class="plan-list"></div>
+            <div class="row fio-queue-actions">
+              <label id="fioBasePickLabel" hidden>Base<select id="fioBasePick"></select></label>
+              <button id="fioQueuesToPlanner" class="secondary" type="button" disabled>Usa scorte e code FIO nel Planner</button>
+              <button id="fioQueuesRefresh" type="button">Aggiorna da FIO</button>
+            </div>
+          </section>
+        <details id="plannerFold" class="panel fold">
+          <summary>Simulazione: scorte e code manuali</summary>
+          <details class="info"><summary>ⓘ Come funziona la simulazione</summary>
+            <p>Simula gli eventi in ordine temporale. Inserisci le scorte disponibili <strong>adesso</strong>; non sottrarre
+            nuovamente gli ingredienti degli ordini già avviati. Un ordine in lavorazione aggiunge soltanto i prodotti alla
+            fine. Con «Usa scorte e code FIO nel Planner» tutto questo viene compilato dai dati reali.</p>
+          </details>
+          <label for="planHours">Orizzonte
+            <select id="planHours">
+              <option value="24">24 ore</option>
+              <option value="48">48 ore</option>
+              <option value="72" selected>72 ore</option>
+            </select>
+          </label>
+          <div class="panel">
+            <b>Magazzino iniziale</b>
+            <div class="row">
+              <label>Materiale<input id="planStockTicker" placeholder="H2O" maxlength="16" autocapitalize="characters" /></label>
+              <label>Quantità<input id="planStockQty" type="number" step="any" min="0" value="0" /></label>
+            </div>
+            <button id="planAddStock" class="secondary" type="button">Imposta scorta</button>
+            <div id="plannerCompanyBanner" class="muted-box">Dati locali del profilo attivo.</div>
+            <div id="planStockList" class="plan-list"></div>
+          </div>
+          <div class="panel">
+            <b>Produzioni e code</b>
+            <div class="row">
+              <label>Linea / edificio<input id="planLine" placeholder="RIG 1, FRM 2…" maxlength="40" /></label>
+              <label>Ricerca ricetta / prodotto
+                <input id="planRecipeSearch" type="search" placeholder="Cerca RIG, H2O, BEA…" autocomplete="off" />
+                <select id="planRecipe"><option value="">Carica ricette con Aggiorna</option></select>
+                <small id="planRecipeCount" class="micro-note">Digita per filtrare le ricette.</small>
+              </label>
+            </div>
+            <div class="panel custom-recipe">
+              <label><input type="checkbox" id="planCustom" /> Produzione manuale (se la ricetta non è presente)</label>
+              <div id="planCustomFields" hidden>
+                <div class="row">
+                  <label>Input, es. 6 H2O<input id="planCustomInputs" placeholder="6 H2O, 1 BEA" /></label>
+                  <label>Output, es. 24 H2O<input id="planCustomOutputs" placeholder="24 H2O" /></label>
+                </div>
+                <details class="info"><summary>ⓘ Dettagli</summary><p>Quantità per ciclo. Formato: numero + codice materiale, separati da virgola. Per le produzioni già
+                  attive gli input sono stati consumati e non vengono sottratti nuovamente.</p></details>
+              </div>
+            </div>
+            <div class="row">
+              <label>Stato
+                <select id="planState">
+                  <option value="queued">In coda · materiali necessari all'avvio</option>
+                  <option value="active">Già in lavorazione · ingredienti già consumati</option>
+                </select>
+              </label>
+            </div>
+            <div class="row">
+              <label>Tempo di produzione (ore:minuti)
+                <input id="planDuration" type="text" placeholder="Es. 8:50" autocomplete="off" />
+                <small class="micro-note">Accetta 8:50, 8h 50m oppure ore decimali (8,83).</small>
+              </label>
+              <label>Numero di cicli consecutivi<input id="planRepeat" type="number" min="1" max="30" value="1" /></label>
+            </div>
+            <details class="info"><summary>ⓘ Dettagli</summary><p>Indica <strong>tempo di produzione</strong> e <strong>numero di cicli complessivi</strong>. Se la produzione
+              è già avviata, il Planner simula <strong>un ciclo completo a partire da ora</strong>. Scrivi i tempi come
+              ore:minuti, senza convertirli in decimali. Gli ordini in coda partono automaticamente dopo quelli
+              precedenti della stessa linea, se i materiali bastano. Ogni linea esegue le proprie produzioni nell’ordine
+              inserito; i cicli consecutivi sono una simulazione della tua pianificazione. Non vengono simulate
+              commissioni e salari.</p></details>
+            <button id="planAddJob" class="secondary">Aggiungi alla linea</button>
+            <div id="planJobList" class="plan-list"></div>
+          </div>
+          <div class="row">
+            <button id="planRun">Analizza le code</button>
+            <button id="planClear" class="secondary">Azzera pianificazione</button>
+          </div>
+          <div id="planSummary" class="muted-box" role="status">Inserisci le scorte e almeno una produzione, poi avvia l'analisi.</div>
+          <div id="planTimeline" class="plan-list"></div>
+          <details class="info"><summary>ⓘ Dettagli</summary><p>Simulazione prudenziale: quando eventi diversi dipendono dallo stesso materiale e avvengono nello stesso
+            istante, l’ordine reale di avvio può differire. I blocchi vengono riprovati ai completamenti successivi;
+            l'app non modifica code o magazzini nel gioco.</p></details>
+        </details>
+      </div>
 
-// Production recipes: independent best-effort public dataset, never fabricate missing prices or recipe durations.
-let fioRecipes=[],recipeError='';
-function firstValue(o,keys){for(const k of keys){if(o&&o[k]!==undefined&&o[k]!==null)return o[k];}return null;}
-function recipeParts(raw){if(!Array.isArray(raw))return [];return raw.map(x=>{if(!x||typeof x!=='object')return null;const t=code(firstValue(x,['Ticker','MaterialTicker','Material','CommodityTicker','ItemTicker','MaterialCode']));const n=validNum(firstValue(x,['Amount','Quantity','Count','Units','InputAmount','OutputAmount']));return t&&n!==null&&n>=0?{ticker:t,amount:n}:null}).filter(Boolean);}
-function normalizeRecipe(x,index){
- if(!x||typeof x!=='object')return null;
- const building=code(firstValue(x,['BuildingTicker','Building','BuildingCode','Ticker']));
- let inputs=recipeParts(firstValue(x,['Inputs','Input','MaterialsIn','InputMaterials']));
- let outputs=recipeParts(firstValue(x,['Outputs','Output','MaterialsOut','OutputMaterials']));
- const rawTime=firstValue(x,['TimeMs','DurationMs','DurationMilliseconds','RecipeDurationMs']);
- const seconds=validNum(firstValue(x,['TimeSeconds','DurationSeconds','Duration','Time']));
- let hours=rawTime!==null?Number(rawTime)/3600000:seconds!==null?seconds/3600:null;
- if(!Number.isFinite(hours)||hours<=0)hours=null;
- return {id:index,building,name:String(firstValue(x,['RecipeName','Name','RecipeId','RecipeTicker'])||outputs.map(p=>p.ticker).join('+')||('Ricetta '+(index+1))),inputs,outputs,hours,valid:!!building&&outputs.length>0};
-}
-async function loadRecipes(){
- $('prodStatus').textContent='Caricamento ricette FIO…';
- try{const rows=await json('/recipes/allrecipes');fioRecipes=rows.map(normalizeRecipe).filter(Boolean);recipeError='';if(!fioRecipes.length)throw Error('nessuna ricetta restituita');
- const select=$('prodBuilding'),old=select.value;select.replaceChildren();const base=document.createElement('option');base.value='';base.textContent='Tutti gli edifici';select.append(base);
- for(const t of [...new Set(fioRecipes.map(r=>r.building).filter(Boolean))].sort()){const o=document.createElement('option');o.value=t;o.textContent=t;select.append(o);}select.value=[...select.options].some(o=>o.value===old)?old:'';renderProduction();
- }catch(e){fioRecipes=[];recipeError=e.message;renderProduction();}
-}
-function prodPrice(t,kind){const r=current.find(p=>p.ticker===t);return r?validNum(r[kind]):null;}
-function calcRecipe(r){const costParts=r.inputs.map(x=>({...x,price:prodPrice(x.ticker,'ask')}));const revParts=r.outputs.map(x=>({...x,price:prodPrice(x.ticker,'bid')}));const complete=costParts.every(x=>x.price!==null)&&revParts.length>0&&revParts.every(x=>x.price!==null);const cost=costParts.reduce((s,x)=>s+(x.price??0)*x.amount,0);const revenue=revParts.reduce((s,x)=>s+(x.price??0)*x.amount,0);const fee=Math.max(0,Number($('prodFee').value)||0),count=Math.max(1,Math.floor(Number($('prodCount').value)||1)),cycles=Math.max(1,Math.floor(Number($('prodCycles').value)||1)),efficiency=Math.max(1,Number($('prodEfficiency').value)||100)/100;
- const margin=complete?revenue-cost-fee:null;const hours=r.hours?r.hours/efficiency:null;return {...r,costParts,revParts,cost:complete?cost:null,revenue:complete?revenue:null,margin,hours,perHour:margin!==null&&hours?margin/hours:null,total:margin!==null?margin*count*cycles:null,count,cycles,complete};}
-function fmtProd(x){return x===null?'—':money(x);}
-function renderProduction(){
- const summary=$('prodSummary'),target=$('prodResults'),status=$('prodStatus');
- if(!fioRecipes.length){status.textContent=recipeError?'Ricette FIO non disponibili: '+recipeError:'Premi Aggiorna per caricare le ricette.';target.innerHTML='';summary.innerHTML='';return;}
- const search=$('prodSearch').value.toLowerCase().trim(),b=$('prodBuilding').value,sort=$('prodSort').value;
- const base=fioRecipes.filter(r=>!b||r.building===b);
- // Material search takes precedence: a recipe may appear in BOTH groups if it produces and consumes the material.
- const codes=[...new Set([...materials.keys(),...fioRecipes.flatMap(r=>[...r.inputs,...r.outputs].map(p=>p.ticker))])];
- const exact=codes.find(t=>t.toLowerCase()===search);
- const candidates=exact?[exact]:search?codes.filter(t=>(t+' '+String(materials.get(t)||'')).toLowerCase()===search):[];
- const selectedTickers=candidates.length?candidates:[];
- const makes=r=>r.outputs.some(p=>selectedTickers.includes(p.ticker));
- const uses=r=>r.inputs.some(p=>selectedTickers.includes(p.ticker));
- const fuzzy=r=>(r.building+' '+r.name+' '+r.inputs.map(x=>x.ticker+' '+(materials.get(x.ticker)||'')).join(' ')+' '+r.outputs.map(x=>x.ticker+' '+(materials.get(x.ticker)||'')).join(' ')).toLowerCase().includes(search);
- // With a partial term, use matches of output and input materials, falling back to the old recipe-name matching.
- const partialCodes=!selectedTickers.length&&search?codes.filter(t=>(t+' '+String(materials.get(t)||'')).toLowerCase().includes(search)):[];
- const matchesOut=r=>r.outputs.some(p=>(selectedTickers.length?selectedTickers:partialCodes).includes(p.ticker));
- const matchesIn=r=>r.inputs.some(p=>(selectedTickers.length?selectedTickers:partialCodes).includes(p.ticker));
- let producers=base.filter(r=>!search||matchesOut(r)).map(calcRecipe);
- let consumers=base.filter(r=>!search||matchesIn(r)).map(calcRecipe);
- let other=search?base.filter(r=>fuzzy(r)&&!matchesOut(r)&&!matchesIn(r)).map(calcRecipe):[];
- const sorter=(a,b)=>sort==='name'?a.name.localeCompare(b.name):((sort==='margin'?b.margin:b.perHour)??-Infinity)-((sort==='margin'?a.margin:a.perHour)??-Infinity);
- producers.sort(sorter);consumers.sort(sorter);other.sort(sorter);
- const allRows=[...producers,...consumers,...other],unique=new Map(allRows.map(x=>[x.id,x]));
- const complete=[...unique.values()].filter(x=>x.complete).length;
- status.textContent=fioRecipes.length+' ricette FIO caricate · '+unique.size+' corrispondenti · '+complete+' con prezzi completi su '+(loadedMarket||'Exchange non caricato')+'.';
- summary.innerHTML='<div class="quote"><div class="mini">Ricette che producono</div><strong>'+producers.length+'</strong></div><div class="quote"><div class="mini">Ricette che consumano</div><strong>'+consumers.length+'</strong></div>';
- function partLine(x){const name=materials.get(x.ticker)||x.ticker;return '<li>'+escapeHTML(x.ticker+' · '+name)+' × '+escapeHTML(String(x.amount))+' <span class="mini">('+fmtProd(x.price)+' /unità)</span></li>';}
- function card(r){return `<article class="recipe-card"><h3>${escapeHTML(r.building)} · ${escapeHTML(r.name)}</h3><div class="muted">${r.outputs.map(x=>escapeHTML(x.amount+' '+x.ticker)).join(' + ')} · Durata base: ${r.hours?money(r.hours)+' h':'non disponibile'}</div><div class="stats"><span>Margine/ciclo<br><strong>${fmtProd(r.margin)}</strong></span><span>Margine/ora/edificio<br><strong>${fmtProd(r.perHour)}</strong></span><span>Costo input/ciclo<br><strong>${fmtProd(r.cost)}</strong></span><span>Margine simulato<br><strong>${fmtProd(r.total)}</strong></span></div>${!r.complete?'<div class="incomplete">Prezzi incompleti: margine non calcolabile.</div>':''}<details><summary>Ingredienti, output e ipotesi</summary><div class="row"><div><b>Input (Ask)</b><ul>${r.costParts.map(partLine).join('')||'<li>Nessuno</li>'}</ul></div><div><b>Output (Bid)</b><ul>${r.revParts.map(partLine).join('')}</ul></div></div><div class="micro-note">${r.count} edifici × ${r.cycles} cicli; efficienza applicata solo alla durata. Commissione manuale: ${fmtProd(Math.max(0,Number($('prodFee').value)||0))} per ciclo. Nessuna conversione valutaria.</div></details></article>`;}
- function section(heading,subtitle,rows){return `<section class="recipe-section"><h3>${heading} (${rows.length})</h3><p class="micro-note">${subtitle}</p>${rows.length?rows.slice(0,120).map(card).join('')+(rows.length>120?'<p class="micro-note">Mostrate le prime 120 ricette di questa sezione.</p>':''):'<div class="recipe-empty">Nessuna ricetta trovata.</div>'}</section>`;}
- target.innerHTML=section('Ricette per produrre'+(search?' '+escapeHTML(search.toUpperCase()):' materiali'),'Il materiale cercato compare tra i prodotti finali.',producers)+section('Ricette che utilizzano'+(search?' '+escapeHTML(search.toUpperCase()):' materiali'),'Il materiale cercato compare tra gli ingredienti.',consumers)+(other.length?section('Altre ricette corrispondenti','Corrispondenze nel nome della ricetta o dell’edificio.',other):'');
-}
-for(const id of ['prodBuilding','prodSearch','prodCount','prodEfficiency','prodCycles','prodFee','prodSort'])$(id).addEventListener('input',renderProduction);
+      <!-- Altro -->
+      <div id="moreView" class="none" data-title="Altro" data-tab="moreView">
+        <section class="panel more-list">
+          <button type="button" class="secondary more-item" data-nav="bilancioView">▤ <span>Bilancio<small>Margine teorico dell'azienda</small></span></button>
+          <button type="button" class="secondary more-item" data-nav="profilesView">▣ <span>Profili e FIO<small>Azienda, collegamento FIO, backup</small></span></button>
+          <button type="button" class="secondary more-item" data-nav="notifyView">🔔 <span>Notifiche<small>Code in scadenza e alert di prezzo</small></span></button>
+          <button type="button" class="secondary more-item" data-nav="fxView">⇄ <span>Cambi<small>Tassi tra valute per confrontare gli Exchange</small></span></button>
+          <button type="button" id="vhRefreshApp" class="secondary more-item">↻ <span>Aggiorna app<small>Scarica l'ultima versione</small></span></button>
+        </section>
+        <section class="panel">
+          <b>Informazioni sui dati</b>
+          <p class="micro-note">
+            Fonte: <a href="https://doc.fnar.net/" target="_blank" rel="noopener">FIO</a>. «Scaricato» indica l’ora della
+            richiesta, non l’ultimo aggiornamento del mercato. Nessuna operazione viene eseguita nel gioco. Strumento non
+            ufficiale.
+          </p>
+        </section>
+      </div>
 
+      <!-- Bilancio -->
+      <div id="bilancioView" class="none" data-title="Bilancio" data-tab="moreView" data-back="moreView">
+        <section class="panel">
+          <b>Bilancio · Analisi economica</b>
+          <details class="info"><summary>ⓘ Dettagli</summary><p>Bilancio di scenario. Carica le ricette e le quotazioni FIO, seleziona un profilo aziendale e aggiungi le
+            produzioni da simulare. Le spese sono stime inserite da te: nessun valore è spacciato per un costo aziendale
+            reale.</p></details>
+          <div class="row">
+            <label>Profilo aziendale<select id="dashProfile"><option value="">Scenario senza profilo</option></select></label>
+            <label>Periodo
+              <select id="dashPeriod">
+                <option value="hour">Ora</option>
+                <option value="day" selected>Giorno</option>
+                <option value="week">7 giorni</option>
+                <option value="month">30 giorni</option>
+                <option value="minute">Minuto</option>
+              </select>
+            </label>
+          </div>
+          <div id="companyContext" class="panel">
+            <b>Profilo operativo</b>
+            <div id="companyContextInfo" class="micro-note">Seleziona un profilo per mostrare scorte, code e edifici.</div>
+            <div class="row">
+              <button id="companyOpenPlanner" class="secondary">Apri Planner</button>
+              <button id="companyOpenProfiles" class="secondary">Gestisci profili</button>
+            </div>
+          </div>
+          <div id="dashDataStatus" class="muted-box">Premi Aggiorna per caricare prezzi e ricette.</div>
+          <div id="dashCompanySync" class="panel">
+            <b>Collega il profilo aziendale</b>
+            <details class="info"><summary>ⓘ Dettagli</summary><p>Edifici dal profilo e produzioni del Planner sono due fonti distinte. Puoi importare una copia delle ricette
+              FIO e delle produzioni manuali del Planner nello scenario economico, senza modificare le code reali.
+              Verifica sempre durata ed efficienza: questa analisi è teorica.</p></details>
+            <div id="dashCompanyFacilities" class="muted-box">Seleziona un profilo con edifici registrati.</div>
+            <div id="dashPlannerReview" class="micro-note"></div>
+            <div class="row">
+              <button id="dashImportPlanner" class="secondary">Copia ricette dal Planner</button>
+              <button id="dashClearScenario" class="secondary">Svuota scenario</button>
+            </div>
+          </div>
+          <div class="panel">
+            <b>Produzioni nello scenario</b>
+            <details class="info"><summary>ⓘ Dettagli</summary><p>Ogni riga rappresenta una linea o un gruppo di edifici identici. I cicli al giorno sono una stima teorica
+              dalle ore della ricetta e dall’efficienza: non simulano blocchi o scorte. Non contare due volte materie
+              prime prodotte internamente come se fossero acquistate e vendute.</p></details>
+            <div class="row">
+              <label>Ricetta<select id="dashRecipe"><option value="">Carica ricette FIO</option></select></label>
+              <label>Numero edifici<input id="dashCount" type="number" min="1" max="1000" value="1" /></label>
+              <label>Efficienza (%)<input id="dashEfficiency" type="number" min="1" max="500" value="100" /></label>
+            </div>
+            <button id="dashAdd">Aggiungi produzione</button>
+            <div id="dashLines" class="plan-list"></div>
+          </div>
+          <div class="panel">
+            <b>Spese aggiuntive giornaliere</b>
+            <p class="micro-note">
+              Compila solo costi NON già inclusi nei prezzi delle materie prime. I valori vengono salvati per lo scenario
+              aziendale.
+            </p>
+            <div class="row">
+              <label>Salari e consumabili<input id="dashWages" type="number" min="0" step="0.01" value="0" /></label>
+              <label>Carburante e trasporto<input id="dashTransport" type="number" min="0" step="0.01" value="0" /></label>
+              <label>Commissioni produttive e commerciali<input id="dashFees" type="number" min="0" step="0.01" value="0" /></label>
+              <label>Altre spese<input id="dashOther" type="number" min="0" step="0.01" value="0" /></label>
+            </div>
+          </div>
+          <div id="dashSummary" class="analysis-summary"></div>
+          <div id="dashBreakdown" class="panel"></div>
+          <details class="info"><summary>ⓘ Dettagli</summary><p>Modello a prezzi di mercato: input agli Ask e output ai Bid dell’Exchange selezionato. È un margine
+            potenziale, non il flusso di cassa. I prodotti intermedi condivisi richiedono una contabilizzazione distinta,
+            da integrare nel motore avanzato. Cambio tra valute non applicato.</p></details>
+        </section>
+      </div>
 
+      <!-- Profili e preferiti -->
+      <div id="profilesView" class="none" data-title="Profili" data-tab="moreView" data-back="moreView">
+        <section class="panel">
+          <b>Profili aziendali</b>
+          <p class="micro-note">
+            Puoi importare automaticamente la tua azienda da FIO oppure creare un profilo locale. Le informazioni
+            mancanti restano modificabili.
+          </p>
+          <div class="row">
+            <label>Nome azienda<input id="profileName" placeholder="Nova Corp" maxlength="60" /></label>
+            <label>Pianeta / base<input id="profilePlanet" placeholder="Promitor" maxlength="60" /></label>
+          </div>
+          <div class="row">
+            <label>Edifici (testo libero)<input id="profileBuildings" placeholder="FRM ×2, RIG ×2, FP ×1" /></label>
+            <label>Prodotti seguiti (codici separati da virgole)<input id="profileWatch" placeholder="BEA, H2O, DW, RAT" /></label>
+          </div>
+          <div class="row profile-actions">
+            <button id="profileSave" class="secondary">Salva profilo</button>
+            <button id="profileNew" class="secondary" type="button">Nuovo profilo</button>
+          </div>
+          <div id="profileEditHint" class="hint"></div>
 
-// v21: manual company profiles, market watchlist and chronological queue planner.
-const V21_KEY='verdant-horizons-planner-v21';let v21={stocks:{},jobs:[],profiles:[],activeProfile:''};
-try{const data=JSON.parse(localStorage.getItem(V21_KEY)||'{}');if(data&&typeof data==='object'){v21.stocks=data.stocks&&typeof data.stocks==='object'?data.stocks:{};v21.jobs=Array.isArray(data.jobs)?data.jobs:[];v21.profiles=Array.isArray(data.profiles)?data.profiles:[];v21.activeProfile=String(data.activeProfile||'');}}catch(_){}
-const saveV21=()=>{try{localStorage.setItem(V21_KEY,JSON.stringify(v21));}catch(e){$('planSummary').textContent='Non è stato possibile salvare i dati sul dispositivo.';}};
-const nQty=x=>Number.isFinite(Number(x))?Number(x):0;
-const safeText=s=>escapeHTML(String(s??''));
-function recipeLabel(r){return r.building+' · '+(r.outputs.map(p=>p.amount+' '+p.ticker).join(' + ')||r.name)+' ← '+r.inputs.map(p=>p.amount+' '+p.ticker).join(' + ');}
-function plannerRecipes(){
- const el=$('planRecipe'),old=el.value,search=($('planRecipeSearch').value||'').trim().toLowerCase();
- el.replaceChildren();const first=document.createElement('option');first.value='';first.textContent='Seleziona una ricetta FIO';el.append(first);
- const all=fioRecipes.filter(r=>r.valid),matched=all.filter(r=>!search||[r.building,r.name,...r.inputs.map(x=>x.ticker),...r.outputs.map(x=>x.ticker),...r.outputs.map(x=>materials.get(x.ticker)||''),...r.inputs.map(x=>materials.get(x.ticker)||'')].join(' ').toLowerCase().includes(search)).sort((a,b)=>recipeLabel(a).localeCompare(recipeLabel(b)));
- for(const r of matched.slice(0,250)){const o=document.createElement('option');o.value=String(r.id);o.textContent=recipeLabel(r)+(r.hours?'':' · durata da inserire');el.append(o);}
- if([...el.options].some(o=>o.value===old))el.value=old;
- $('planRecipeCount').textContent=all.length?matched.length+' ricette trovate'+(matched.length>250?' (prime 250 mostrate)':''):'Nessuna ricetta caricata: premi Aggiorna.';
-}
-const prevLoadRecipes=loadRecipes;loadRecipes=async function(){await prevLoadRecipes();plannerRecipes();};
-$('planRecipeSearch').addEventListener('input',plannerRecipes);
-$('planRecipe').addEventListener('change',()=>{const r=fioRecipes.find(x=>String(x.id)===$('planRecipe').value);if(r&&r.hours)$('planDuration').value=hoursAsClock(r.hours);});
-$('planCustom').addEventListener('change',()=>{$('planCustomFields').hidden=!$('planCustom').checked;$('planRecipe').disabled=$('planCustom').checked;$('planRecipeSearch').disabled=$('planCustom').checked;});
-function hoursAsClock(hours){const total=Math.round(Number(hours)*60);return `${Math.floor(total/60)}:${String(total%60).padStart(2,'0')}`;}
-function readPlannerHours(value){const s=String(value??'').trim().toLowerCase();if(!s)return null;const clock=s.match(/^(\d+)\s*:\s*([0-5]?\d)$/);if(clock)return Number(clock[1])+Number(clock[2])/60;const hm=s.match(/^(\d+)\s*h(?:\s*(\d{1,2})\s*m?)?$/);if(hm){if(Number(hm[2]||0)>=60)return NaN;return Number(hm[1])+Number(hm[2]||0)/60;}const dec=s.replace(',','.');if(/^\d+(?:\.\d+)?$/.test(dec))return Number(dec);return NaN;}
-function syncPlannerTimeFields(){$('planDurationLabel').hidden=false;$('planRepeatLabel').hidden=false;}
-$('planState').addEventListener('change',syncPlannerTimeFields);syncPlannerTimeFields();
-function parsePlanParts(value){if(!value.trim())return [];return value.split(',').map(piece=>{const m=piece.trim().match(/^([0-9]+(?:[.,][0-9]+)?)\s*[x×]?\s*([A-Za-z0-9]{1,16})$/);if(!m)throw Error('Formato non valido: '+piece.trim());const amount=Number(m[1].replace(',','.'));if(!(amount>0))throw Error('Quantità non positiva');return {ticker:m[2].toUpperCase(),amount};});}
-function renderStocks(){$('planStockList').innerHTML=Object.entries(v21.stocks).sort().map(([t,q])=>`<div class="plan-entry"><div class="row"><span><strong>${safeText(t)}</strong> · ${money(q)} unità</span><button class="secondary" data-remove-stock="${safeText(t)}">Rimuovi</button></div></div>`).join('')||'<div class="hint">Nessuna scorta impostata.</div>';}
-$('planAddStock').onclick=()=>{const t=code($('planStockTicker').value),q=Number($('planStockQty').value);if(!/^[A-Z0-9]{1,16}$/.test(t)||!Number.isFinite(q)||q<0){$('planSummary').textContent='Inserisci codice materiale e quantità valida (≥0).';return;}v21.stocks[t]=q;saveV21();renderStocks();};
-$('planStockList').onclick=e=>{const t=e.target.closest('[data-remove-stock]')?.dataset.removeStock;if(t){delete v21.stocks[t];saveV21();renderStocks();}};
-function renderJobs(){$('planJobList').innerHTML=v21.jobs.map((j,i)=>`<div class="plan-entry"><div class="row"><span><strong>${safeText(j.line)}</strong> · ${j.state==='active'?'Attivo':'In coda'} · ${safeText(j.label)}<small>${j.state==='active'?'Fine fra '+hoursAsClock(j.at)+' · durata ciclo '+money(j.duration)+' h · ': 'Dopo ordini precedenti · durata ciclo '+hoursAsClock(j.duration)+' · '}${j.repeat} ciclo/i</small></span><button data-delete-job="${i}" class="secondary">Rimuovi</button></div></div>`).join('')||'<div class="hint">Nessuna produzione impostata.</div>';}
-$('planAddJob').onclick=()=>{const custom=$('planCustom').checked;let r=fioRecipes.find(x=>String(x.id)===$('planRecipe').value);if(custom){try{const inputs=parsePlanParts($('planCustomInputs').value),outputs=parsePlanParts($('planCustomOutputs').value);if(!outputs.length)throw Error('Inserisci almeno un prodotto finale');r={inputs,outputs,building:'MAN',name:'Produzione manuale'};}catch(e){$('planSummary').textContent=e.message;return;}}const line=$('planLine').value.trim(),state=$('planState').value,duration=readPlannerHours($('planDuration').value),at=state==='active'?duration:0,repeat=Number($('planRepeat').value);if(!r||!line||!Number.isFinite(duration)||duration<=0||!Number.isFinite(at)||at<(state==='active'?0.01:0)|| (state==='active'&&at>duration+1e-8)||!Number.isInteger(repeat)||repeat<1||repeat>30){$('planSummary').textContent='Controlla ricetta, linea e tempi. Scrivi 8:50 per 8 ore e 50 minuti. La durata deve essere positiva.';return;}const jobs=v21.jobs.filter(j=>j.line===line);if(state==='active'&&jobs.length){$('planSummary').textContent='Un ordine già in lavorazione deve essere il primo della propria linea.';return;}const summary=state==='active'?`Linea ${line}\nGià in lavorazione: terminerà fra ${hoursAsClock(at)} (ore:minuti) — ciclo completo simulato.\nDurata dei cicli: ${money(duration)} ore; cicli complessivi (incluso quello attivo): ${repeat}.\nOutput: ${r.outputs.map(p=>money(p.amount)+' '+p.ticker).join(', ')}\nGli input non saranno sottratti di nuovo.`:`Linea ${line}\nIn coda: inizia dopo gli ordini precedenti della linea e quando i materiali sono disponibili.\nDurata ciclo: ${money(duration)} ore; cicli: ${repeat}.\nInput per ciclo: ${r.inputs.map(p=>money(p.amount)+' '+p.ticker).join(', ')||'nessuno'}.\nOutput per ciclo: ${r.outputs.map(p=>money(p.amount)+' '+p.ticker).join(', ')}.`;if(!confirm('Confermi questa produzione?\n\n'+summary))return;v21.jobs.push({line,state,at,duration,repeat,label:recipeLabel(r),inputs:r.inputs,outputs:r.outputs});saveV21();renderJobs();};
-$('planJobList').onclick=e=>{const i=e.target.closest('[data-delete-job]')?.dataset.deleteJob;if(i!==undefined){v21.jobs.splice(Number(i),1);saveV21();renderJobs();}};
-$('planClear').onclick=()=>{if(!confirm('Vuoi cancellare scorte e code del Planner?'))return;v21.stocks={};v21.jobs=[];saveV21();renderStocks();renderJobs();$('planSummary').textContent='Pianificazione cancellata.';$('planTimeline').replaceChildren();};
-function runPlanner(){const horizon=Number($('planHours').value),stock={...v21.stocks},events=[],lines=new Map(),trace=[],warnings=[];for(const [i,j]of v21.jobs.entries()){if(!lines.has(j.line))lines.set(j.line,[]);lines.get(j.line).push({...j,idx:i,remaining:j.repeat});}let time=0;const busy=new Map(),complete=[];for(let round=0;round<4000;round++){let changed=false;
- // Complete all productions reaching the same timestamp before attempting new starts.
- for(let i=complete.length-1;i>=0;i--){const e=complete[i];if(e.time>time+1e-7)continue;complete.splice(i,1);for(const p of e.job.outputs)stock[p.ticker]=(stock[p.ticker]||0)+p.amount;busy.delete(e.job.line);trace.push({time,kind:'done',label:e.job.line+' · '+e.job.label,stock:{...stock}});changed=true;}
- for(const [line,queue]of lines){const j=queue[0];if(!j||busy.has(line)||time+1e-7<j.at)continue;if(j.state==='active'){busy.set(line,true);complete.push({time:time+j.at*0+ (j.at-time>=0?j.at-time:0),job:j});j.state='active-running';changed=true;continue;}if(j.state==='active-running')continue;const lacking=j.inputs.filter(p=>(stock[p.ticker]||0)+1e-9<p.amount).map(p=>p.ticker+' '+money(p.amount-(stock[p.ticker]||0)));if(lacking.length){if(!j.reported){warnings.push({time,line,missing:lacking.join(', '),label:j.label});j.reported=true;}continue;}for(const p of j.inputs)stock[p.ticker]=(stock[p.ticker]||0)-p.amount;busy.set(line,true);complete.push({time:time+j.duration,job:j});trace.push({time,kind:'start',label:line+' · '+j.label,stock:{...stock}});changed=true;}
- // Dequeue completed jobs only; each repeated cycle comes next in its line.
- for(const [line,q]of lines){while(q.length&&q[0].remaining===0){q.shift();changed=true;}}
- if(changed){ // fix completed job advancement by identifying consumed completions.
- }const nextTimes=[...complete.map(e=>e.time),...([...lines].flatMap(([line,q])=>!busy.has(line)&&q[0]&&q[0].at>time+1e-7?[q[0].at]:[]))].filter(t=>t>time+1e-7&&t<=horizon+1e-7);if(!nextTimes.length)break;time=Math.min(...nextTimes);}
- return {stock,trace,warnings,horizon};}
-// Event engine, using per-line cursors: initial active orders have inputs already consumed.
-function simulateQueues(){const horizon=Number($('planHours').value),stocks={...v21.stocks},queues=new Map(),pending=[],timeline=[],blocks=new Map(),delays=[];for(const j of v21.jobs){const x={...j,at:j.state==='active'?j.at:0,inputs:j.inputs.map(p=>({...p})),outputs:j.outputs.map(p=>({...p})),left:j.repeat};if(!queues.has(j.line))queues.set(j.line,[]);queues.get(j.line).push(x);}const busy=new Set();let now=0;for(let iteration=0;iteration<5000;iteration++){for(let i=pending.length-1;i>=0;i--){const p=pending[i];if(p.at>now+1e-7)continue;pending.splice(i,1);for(const out of p.j.outputs)stocks[out.ticker]=(stocks[out.ticker]||0)+out.amount;busy.delete(p.j.line);timeline.push({at:now,type:'end',msg:p.j.line+' · fine '+p.j.label});p.j.left--;if(p.j.left===0)queues.get(p.j.line).shift();else {p.j.state='queued';p.j.at=0;}}
- let didStart=false;for(const [line,q]of queues){const j=q[0];if(!j||busy.has(line)||false)continue;if(j.state==='active'){busy.add(line);pending.push({at:j.at,j}); /* Inputs already consumed; ETA absolute. */ timeline.push({at:now,type:'active',msg:line+' · già in lavorazione '+j.label});didStart=true;continue;}
- const deficit=j.inputs.filter(p=>(stocks[p.ticker]||0)+1e-8<p.amount).map(p=>p.ticker+': '+money(p.amount-(stocks[p.ticker]||0)));if(deficit.length){if(!blocks.has(line)){blocks.set(line,{at:now,line,what:j.label,missing:deficit.join(' · ')});}continue;}if(blocks.has(line)){const b=blocks.get(line);delays.push({...b,until:now});blocks.delete(line);}for(const p of j.inputs)stocks[p.ticker]=(stocks[p.ticker]||0)-p.amount;busy.add(line);pending.push({at:now+j.duration,j});timeline.push({at:now,type:'start',msg:line+' · avvio '+j.label});didStart=true;}
- if(didStart)continue;const candidates=[...pending.map(p=>p.at), ].filter(t=>t>now+1e-7&&t<=horizon+1e-7);if(!candidates.length)break;now=Math.min(...candidates);}
- return {stocks,timeline,blocks:[...blocks.values()],delays,horizon};}
-$('planRun').onclick=()=>{if(!v21.jobs.length){$('planSummary').textContent='Aggiungi almeno una produzione.';return;}const r=simulateQueues();$('planSummary').innerHTML=(r.blocks.length||r.delays.length)?'<strong style="color:#ffb7aa">Rilevati '+(r.blocks.length+r.delays.length)+' blocchi o ritardi produttivi.</strong>':'<strong style="color:#aaff72">Nessun blocco rilevato nelle code simulate.</strong>';$('planTimeline').innerHTML=[...r.delays,...r.blocks].map(b=>`<div class="plan-entry plan-alert"><strong>⚠ ${safeText(b.line)} · fermo dalle +${money(b.at)} h</strong><small>${safeText(b.what)} · Mancano: ${safeText(b.missing)}${b.until!==undefined?' · ripartita a +'+money(b.until)+' h':' · ancora bloccata'}</small></div>`).join('')+r.timeline.sort((a,b)=>a.at-b.at).map(e=>`<div class="plan-entry ${e.type==='end'?'plan-good':''}"><strong>+${money(e.at)} h</strong> · ${safeText(e.msg)}</div>`).join('')+'<div class="plan-entry">Scorte simulate finali: '+Object.entries(r.stocks).sort().map(([t,q])=>safeText(t)+' '+money(q)).join(' · ')+'</div>';};
-function renderProfiles(){$('profileList').innerHTML=v21.profiles.map((p,i)=>`<div class="plan-entry"><div class="row"><span><strong>${safeText(p.name)}</strong>${v21.activeProfile===p.name?' · ATTIVO':''}<small>${safeText(p.planet)} · ${safeText(p.buildings)} · ${safeText(p.watch.join(', '))}</small></span><button data-pick-profile="${i}">Apri</button><button data-remove-profile="${i}" class="secondary">Elimina</button></div></div>`).join('')||'<div class="hint">Nessun profilo salvato.</div>';renderWatchlist();}
-$('profileSave').onclick=()=>{const name=$('profileName').value.trim();if(!name){alert('Inserisci il nome azienda.');return;}const p={name,planet:$('profilePlanet').value.trim(),buildings:$('profileBuildings').value.trim(),fioUser:$('profileFioUser').value.trim(),watch:[...new Set($('profileWatch').value.toUpperCase().split(/[,; ]+/).filter(t=>/^[A-Z0-9]{1,16}$/.test(t)))].slice(0,60)};const i=v21.profiles.findIndex(x=>x.name.toLowerCase()===name.toLowerCase());if(i>=0){p.fioSites=Array.isArray(v21.profiles[i].fioSites)?v21.profiles[i].fioSites:[];p.fioSyncedAt=v21.profiles[i].fioSyncedAt||'';v21.profiles[i]=p;}else v21.profiles.push(p);v21.activeProfile=p.name;vhDash.selected=p.name;dashSave();saveV21();renderProfiles();};
-$('profileList').onclick=e=>{const take=e.target.closest('[data-pick-profile]'),drop=e.target.closest('[data-remove-profile]');if(take){const p=v21.profiles[Number(take.dataset.pickProfile)];v21.activeProfile=p.name;$('profileName').value=p.name;$('profilePlanet').value=p.planet;$('profileBuildings').value=p.buildings;$('profileWatch').value=p.watch.join(', ');$('profileFioUser').value=p.fioUser||'';vhDash.selected=p.name;dashSave();saveV21();renderProfiles();}else if(drop){const i=Number(drop.dataset.removeProfile);if(!confirm('Eliminare questo profilo locale?'))return;v21.profiles.splice(i,1);if(!v21.profiles.some(x=>x.name===v21.activeProfile))v21.activeProfile='';saveV21();renderProfiles();}};
-function renderWatchlist(){const p=v21.profiles.find(x=>x.name===v21.activeProfile),area=$('watchlist');if(!p){area.textContent='Seleziona o salva un profilo aziendale.';return;}if(!p.watch.length){area.textContent='Aggiungi i codici dei prodotti seguiti nel profilo.';return;}area.innerHTML=p.watch.map(t=>{const m=current.find(x=>x.ticker===t);return `<div class="plan-entry"><strong>${safeText(t)}</strong> · ${safeText(materials.get(t)||'')}<small>${m?'Bid '+money(m.bid)+' · Ask '+money(m.ask)+' · Supply '+safeText(m.supply)+' · Demand '+safeText(m.demand):'Quotazione non disponibile nel mercato selezionato: premi Aggiorna.'}</small></div>`;}).join('');}
-renderStocks();renderJobs();renderProfiles();$('exchange').addEventListener('change',renderWatchlist);const oldDesc=describe;describe=function(){oldDesc();renderWatchlist();};
+          <div class="panel fio-connection">
+            <b>Collegamento FIO · sola lettura</b>
+            <details class="info"><summary>ⓘ Dettagli</summary><p>Verifica l'accesso alle tue informazioni FIO e controlla se sono disponibili dati su basi, magazzini e
+              produzioni. È un primo test: non modifica automaticamente il Planner e non invia ordini al gioco.</p></details>
+            <label>Username di gioco / FIO
+              <input id="profileFioUser" maxlength="80" placeholder="Il tuo username su APEX" autocomplete="off" />
+              <small class="micro-note">Non occorre creare prima un profilo aziendale.</small>
+            </label>
+            <div id="fioProfileStatus" class="hint">Seleziona un profilo aziendale.</div>
+            <label>Chiave API FIO · solo lettura · soltanto per questa sessione
+              <input id="fioSessionKey" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Incolla qui la chiave privata, mai in chat" />
+            </label>
+            <div class="row fio-buttons">
+              <button id="fioImportCompany" type="button">Importa azienda da FIO</button>
+              <button id="fioTestConnection" class="secondary" type="button">Solo verifica FIO</button>
+              <button id="fioDisconnect" class="secondary" type="button">Scollega</button>
+            </div>
+            <div id="fioImportHelp" class="micro-note">
+              Importa o aggiorna nome (se disponibile), pianeti ed edifici, senza cancellare scorte e code già salvate.
+              La chiave rimane soltanto in memoria.
+            </div>
+            <div id="fioConnectionStatus" class="muted-box fio-live-status" role="status" aria-live="polite">
+              Non collegato. La chiave non viene salvata sul dispositivo e va reinserita quando riapri l'app.
+            </div>
+            <div id="fioConnectionResults" class="fio-data-status"></div>
+            <details class="info"><summary>ⓘ Dettagli</summary><p>La chiave è inviata soltanto a https://rest.fnar.net nell'header Authorization, tramite HTTPS. Non è
+              inserita nell'URL, nei profili o nei backup. Usa questa funzione solo nella tua copia affidabile dell'app.
+              Il browser e i dispositivi non sono un archivio di credenziali completamente isolato. In caso di dubbi puoi
+              revocare la chiave dalle impostazioni FIO.</p></details>
+          </div>
 
+          <div class="row">
+            <button id="profileBackup" class="secondary" type="button">Esporta profili e pianificazioni JSON</button>
+            <label>Importa backup JSON<input id="profileRestore" type="file" accept=".json,application/json" /></label>
+          </div>
+          <div id="profileList" class="plan-list"></div>
+          <details class="info"><summary>ⓘ Dettagli</summary><p>Dati salvati esclusivamente nel browser di questo dispositivo: cancellando i dati del sito potrebbero andare
+            persi. L’importazione FIO crea il profilo e registra basi ed edifici disponibili. Le code FIO compaiono in «Code»;
+            il Planner cambia solo quando lo chiedi tu.</p></details>
+        </section>
+      </div>
 
-// v22: company dashboard and price-based scenario ledger. Local settings only.
-const VH_DASH_KEY='verdant-horizons-dashboard-v22';
-let vhDash={scenarios:{},selected:''};
-try{const value=JSON.parse(localStorage.getItem(VH_DASH_KEY)||'{}');if(value&&typeof value==='object'){vhDash.scenarios=value.scenarios&&typeof value.scenarios==='object'?value.scenarios:{};vhDash.selected=String(value.selected||'');}}catch(_){}
-function dashScenario(){const key=$('dashProfile').value||'__private';if(!vhDash.scenarios[key])vhDash.scenarios[key]={lines:[],wages:0,transport:0,fees:0,other:0};return vhDash.scenarios[key];}
-function dashSave(){try{localStorage.setItem(VH_DASH_KEY,JSON.stringify(vhDash));}catch(_){$('dashDataStatus').textContent='Memorizzazione non disponibile: esporta i dati prima di cancellare il browser.';}}
-function dashProfiles(){const select=$('dashProfile'),was=vhDash.selected||v21.activeProfile||select.value;select.innerHTML='<option value="">Scenario senza profilo</option>';for(const p of v21.profiles){const o=document.createElement('option');o.value=p.name;o.textContent=p.name;select.appendChild(o);}select.value=[...select.options].some(o=>o.value===was)?was:'';vhDash.selected=select.value;dashFields();}
-function dashFields(){const s=dashScenario();for(const f of ['wages','transport','fees','other'])$('dash'+f[0].toUpperCase()+f.slice(1)).value=s[f]??0;renderDashboard();}
-function dashRecipes(){const sel=$('dashRecipe'),was=sel.value;sel.replaceChildren(new Option('Seleziona una ricetta',''));for(const r of fioRecipes.filter(x=>x.valid&&x.hours).sort((a,b)=>recipeLabel(a).localeCompare(recipeLabel(b))))sel.append(new Option(recipeLabel(r),String(r.id)));if([...sel.options].some(o=>o.value===was))sel.value=was;renderDashboard();}
-$('dashProfile').onchange=()=>{vhDash.selected=$('dashProfile').value;if(vhDash.selected&&v21.profiles.some(p=>p.name===vhDash.selected)){v21.activeProfile=vhDash.selected;saveV21();renderProfiles();}dashSave();dashFields();};
-for(const f of ['wages','transport','fees','other']){$('dash'+f[0].toUpperCase()+f.slice(1)).addEventListener('input',()=>{const x=Number($('dash'+f[0].toUpperCase()+f.slice(1)).value);dashScenario()[f]=Number.isFinite(x)?Math.max(0,x):0;dashSave();renderDashboard();});}
-$('dashPeriod').onchange=renderDashboard;
-$('dashAdd').onclick=()=>{const r=fioRecipes.find(x=>String(x.id)===$('dashRecipe').value),count=Math.floor(Number($('dashCount').value)),eff=Number($('dashEfficiency').value);if(!r||!r.hours){alert('Seleziona una ricetta con durata nota.');return;}if(!Number.isInteger(count)||count<1||count>1000||!Number.isFinite(eff)||eff<=0||eff>500){alert('Controlla numero edifici ed efficienza.');return;}dashScenario().lines.push({recipeId:r.id,count,eff});dashSave();renderDashboard();};
-$('dashLines').onclick=e=>{const btn=e.target.closest('[data-dash-remove]');if(!btn)return;dashScenario().lines.splice(Number(btn.dataset.dashRemove),1);dashSave();renderDashboard();};
-function dashNum(n){return Number.isFinite(n)?money(n):'—'}
-function renderDashboard(){const s=dashScenario(),market=$('exchange').value;const period=$('dashPeriod').value||'day';const factors={minute:1/1440,hour:1/24,day:1,week:7,month:30},factor=factors[period]||1;const currency={IC1:'ICA',AI1:'AIC',CI1:'CIS',CI2:'CIS',NC1:'NCC',NC2:'NCC'}[market]||'valuta Exchange';const known=Boolean(current.length&&fioRecipes.length);$('dashDataStatus').textContent=known?`Dati disponibili: ${fioRecipes.length} ricette FIO · ${current.length} quotazioni ${market} · calcoli in ${currency}.`: 'Premi Aggiorna: il bilancio richiede ricette FIO e quotazioni dell’Exchange selezionato.';
-let rev=0,inputs=0,valid=true,used=0;const rows=[];
-$('dashLines').innerHTML=s.lines.map((l,i)=>{const r=l.manualRecipe||fioRecipes.find(x=>x.id===l.recipeId),label=r?recipeLabel(r):'Ricetta non caricata';return `<div class="plan-entry dash-lines-row"><span><strong>${safeText(label)}</strong><small>${l.count} edifici · efficienza ${l.eff}%</small></span><button class="secondary" data-dash-remove="${i}">Rimuovi</button></div>`;}).join('')||'<div class="hint">Aggiungi una produzione per costruire il bilancio.</div>';
-for(const l of s.lines){const r=l.manualRecipe||fioRecipes.find(x=>x.id===l.recipeId);if(!r||!r.hours){valid=false;continue;}const rate=l.count*(24/r.hours)*(l.eff/100),c=r.inputs.map(x=>({...x,price:prodPrice(x.ticker,'ask')})),o=r.outputs.map(x=>({...x,price:prodPrice(x.ticker,'bid')}));const complete=c.every(x=>x.price!==null)&&o.length&&o.every(x=>x.price!==null);if(!complete){valid=false;rows.push({label:recipeLabel(r),rate,revenue:null,cost:null,margin:null});continue;}const cost=rate*c.reduce((sum,x)=>sum+x.amount*x.price,0),revenue=rate*o.reduce((sum,x)=>sum+x.amount*x.price,0);rev+=revenue;inputs+=cost;used++;rows.push({label:recipeLabel(r),rate,revenue,cost,margin:revenue-cost});}
-const extras=['wages','transport','fees','other'].reduce((a,k)=>a+(Number(s[k])||0),0);const full=valid&&known&&s.lines.length>0;const p=rev-inputs-extras;const widgets=[['Ricavi potenziali',rev],['Costo materie prime',inputs],['Spese aggiuntive',extras],['Margine stimato',p]];$('dashSummary').innerHTML='<div class="dash-kpis">'+widgets.map(([label,n],i)=>`<div class="dash-kpi ${i===3?(p<0?'dash-loss':'dash-total'):''}"><small>${label}</small><strong class="${!full?'dash-unknown':''}">${full?dashNum(n*factor)+' '+currency:'—'}</strong></div>`).join('')+'</div>';
-$('dashBreakdown').innerHTML='<b>Dettaglio e ipotesi</b>'+(s.lines.length?`<div class="dash-table"><table><thead><tr><th>Ricetta</th><th>Cicli/giorno</th><th>Ricavi/giorno</th><th>Input/giorno</th><th>Margine/giorno</th></tr></thead><tbody>${rows.map(row=>`<tr><td>${safeText(row.label)}</td><td>${dashNum(row.rate)}</td><td>${row.revenue===null?'n.d.':dashNum(row.revenue)}</td><td>${row.cost===null?'n.d.':dashNum(row.cost)}</td><td>${row.margin===null?'n.d.':dashNum(row.margin)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="micro-note">Non ci sono produzioni in questo scenario.</p>')+(full?`<p class="micro-note">Margine/ricavi: ${rev>0?money(p/rev*100)+'%':'non calcolabile'}. Quantità giornaliere teoriche continue; il periodo selezionato è scalato linearmente. I costi inseriti sono per giorno.</p>`:'<p class="micro-note dash-unknown">Bilancio non calcolabile: aggiungi produzioni e carica quotazioni Bid/Ask complete per tutti gli input e output. Le spese non vengono interpretate come zero se mancano dati di mercato.</p>');}
-const dashOriginalRecipes=loadRecipes;loadRecipes=async function(){await dashOriginalRecipes();dashRecipes();};
-const dashOriginalDescribe=describe;describe=function(){dashOriginalDescribe();renderDashboard();};
-const dashOriginalProfiles=renderProfiles;renderProfiles=function(){dashOriginalProfiles();dashProfiles();};
-dashRecipes();dashProfiles();
+      <!-- Notifiche -->
+      <div id="notifyView" class="none" data-title="Notifiche" data-tab="moreView" data-back="moreView">
+        <section class="panel">
+          <div id="notifyStatus" class="muted-box">Verifica delle notifiche…</div>
+          <div class="row notify-actions">
+            <button id="notifyAsk" type="button" hidden>Consenti notifiche</button>
+            <button id="notifyTest" type="button" class="secondary">Prova una notifica</button>
+          </div>
+        </section>
+        <section class="panel">
+          <b>Code di produzione</b>
+          <label class="check-row"><input id="notifyQueues" type="checkbox" /> Avvisami quando una linea sta per restare senza lavoro</label>
+          <label>Con quanto anticipo
+            <select id="notifyLead">
+              <option value="0">Al momento</option>
+              <option value="15">15 minuti prima</option>
+              <option value="30">30 minuti prima</option>
+              <option value="60">1 ora prima</option>
+              <option value="120">2 ore prima</option>
+            </select>
+          </label>
+          <div id="notifyExactRow" class="exact-row" hidden>
+            <span id="notifyExactText" class="hint"></span>
+            <button id="notifyExactAsk" type="button" class="secondary small-button">Consenti orari precisi</button>
+          </div>
+          <p class="micro-note">Gli orari vengono dall'ultimo aggiornamento FIO: dopo aver cambiato le code in gioco, premi «Aggiorna da FIO».</p>
+        </section>
+        <section class="panel">
+          <b>Prezzi</b>
+          <label class="check-row"><input id="notifyPrices" type="checkbox" /> Notificami quando scatta un alert di prezzo</label>
+          <p class="micro-note">Gli alert si impostano dalla scheda di un materiale e vengono controllati a ogni download dei prezzi: ogni 5 minuti circa, mentre l'app è aperta.</p>
+        </section>
+      </div>
 
-// Navigation and durable local preferences (no automatic product selection).
-const VH_PREF_KEY='verdant-horizons-pref-v20';
-function openNav(open){const drawer=$('navDrawer'),shade=$('navShade');drawer.classList.toggle('open',open);drawer.setAttribute('aria-hidden',String(!open));shade.hidden=!open;$('menuToggle').setAttribute('aria-expanded',String(open));if(open)$('menuClose').focus();else $('menuToggle').focus();}
-$('menuToggle').addEventListener('click',()=>openNav(true));$('menuClose').addEventListener('click',()=>openNav(false));$('navShade').addEventListener('click',()=>openNav(false));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('navDrawer').classList.contains('open'))openNav(false)});
-const vhTabIds=['tabDashboard','tabBilancio','tabMarkets','tabAnalysis','tabTest','tabProduction','tabPlanner','tabProfiles','tabFx'];
-const vhOldShowTab=showTab;
-showTab=function(name){vhOldShowTab(name);document.querySelectorAll('[data-nav]').forEach(b=>{if(b.dataset.nav===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});};
-document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()=>{showTab(b.dataset.nav);openNav(false);window.scrollTo({top:0,behavior:'instant'})}));
-for(const id of vhTabIds){$(id).addEventListener('click',()=>{document.querySelectorAll('[data-nav]').forEach(b=>{if(b.dataset.nav===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})});}
-const vhPrefIds=['prodCount','prodEfficiency','prodCycles','prodFee','prodSort','advDays','fxFrom','fxTo','fxAmount','fxRate'];
-try{const saved=JSON.parse(localStorage.getItem(VH_PREF_KEY)||'{}');for(const id of vhPrefIds){if(Object.prototype.hasOwnProperty.call(saved,id)){const el=$(id);if(el&&typeof saved[id]==='string'&&saved[id].length<80){if(el.tagName!=='SELECT'||Array.from(el.options).some(o=>o.value===saved[id]))el.value=saved[id];}}}}catch(_){}
-function vhSavePrefs(){try{const saved={};for(const id of vhPrefIds)saved[id]=$(id).value;localStorage.setItem(VH_PREF_KEY,JSON.stringify(saved));}catch(_){}}
-for(const id of vhPrefIds)$(id).addEventListener('change',vhSavePrefs);
+      <!-- Cambi -->
+      <div id="fxView" class="none" data-title="Cambi" data-tab="moreView" data-back="moreView">
+        <section class="panel">
+          <b>Tassi di riferimento</b>
+          <p class="micro-note">Inserisci quanto vale 1 unità di ogni valuta nella tua valuta di riferimento (leggi i tassi in APEX con FX). Servono per ordinare gli Exchange nella scheda dei materiali.</p>
+          <label>Valuta di riferimento
+            <select id="fxBase"><option>ICA</option><option>AIC</option><option>CIS</option><option>NCC</option></select>
+          </label>
+          <div id="fxRates" class="row"></div>
+          <div id="fxRatesInfo" class="hint"></div>
+        </section>
+        <section class="panel">
+          <b>Converti</b>
+          <div class="row">
+            <label>Importo<input id="fxAmount" type="number" min="0" step="any" value="1000" /></label>
+            <label>Da<select id="fxFrom"><option>ICA</option><option>AIC</option><option>CIS</option><option>NCC</option></select></label>
+            <label>A<select id="fxTo"><option>AIC</option><option>ICA</option><option>CIS</option><option>NCC</option></select></label>
+          </div>
+          <p id="fxResult" class="micro-note">Imposta i tassi qui sopra.</p>
+        </section>
+      </div>
+    </main>
 
-// v28 local company integration. No private FIO endpoints are queried without authorization.
-function v28ProfileInfo(){const p=v21.profiles.find(x=>x.name===v21.activeProfile);const status=$('fioProfileStatus');if(!status)return;if(!p){status.textContent='Nessun profilo selezionato.';return;}status.textContent='Profilo: '+p.name+' · Identificativo FIO: '+(p.fioUser||'non impostato')+' · dati privati non collegati.';}
-const v28OldRenderProfiles=renderProfiles;
-renderProfiles=function(){v28OldRenderProfiles();v28ProfileInfo();};
-$('profileBackup').onclick=()=>{const data={format:'verdant-horizons-backup',version:28,exportedAt:new Date().toISOString(),profiles:v21.profiles,activeProfile:v21.activeProfile,stocks:v21.stocks,jobs:v21.jobs,dashboard:vhDash};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='verdant-horizons-backup.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);};
-$('profileRestore').onchange=async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;if(file.size>2e6){alert('Backup troppo grande (limite 2 MB).');return;}try{const b=JSON.parse(await file.text());if(b?.format!=='verdant-horizons-backup'||!Array.isArray(b.profiles)||b.profiles.length>100||!Array.isArray(b.jobs)||b.jobs.length>2000||!b.dashboard||typeof b.dashboard!=='object'||!b.stocks||typeof b.stocks!=='object'){throw Error('Formato backup non valido');}if(!confirm('Sostituire i profili, le scorte, le code e gli scenari locali con quelli del backup?'))return;v21.profiles=b.profiles.filter(p=>p&&typeof p.name==='string'&&p.name.length<=60).map(p=>({name:p.name,planet:String(p.planet||'').slice(0,60),buildings:String(p.buildings||'').slice(0,500),fioUser:String(p.fioUser||'').slice(0,80),watch:Array.isArray(p.watch)?p.watch.filter(x=>typeof x==='string'&&/^[A-Z0-9]{1,16}$/.test(x)).slice(0,60):[],fioSites:Array.isArray(p.fioSites)?p.fioSites.slice(0,30):[],fioSyncedAt:String(p.fioSyncedAt||'').slice(0,40)}));v21.activeProfile=v21.profiles.some(p=>p.name===b.activeProfile)?b.activeProfile:'';v21.stocks=Object.fromEntries(Object.entries(b.stocks).filter(([k,v])=>/^[A-Z0-9]{1,16}$/.test(k)&&Number.isFinite(v)&&v>=0));v21.jobs=b.jobs;vhDash.scenarios=b.dashboard.scenarios&&typeof b.dashboard.scenarios==='object'?b.dashboard.scenarios:{};vhDash.selected=v21.activeProfile;saveV21();dashSave();renderStocks();renderJobs();renderProfiles();dashFields();alert('Backup importato. Controlla i dati del profilo.');}catch(err){alert('Importazione non riuscita: '+err.message);}};
-const v28ProfileClicks=$('profileList');v28ProfileClicks.addEventListener('click',()=>{setTimeout(()=>{const p=v21.profiles.find(x=>x.name===v21.activeProfile);$('profileFioUser').value=p?.fioUser||'';v28ProfileInfo();},0)});
-const v28OldProfileSave=$('profileSave').onclick;$('profileSave').onclick=()=>{v28OldProfileSave();v28ProfileInfo();};
-renderProfiles();
-
-// Select the current tab for accessibility, without ever preselecting a commodity.
-showTab('tabMarkets');
-
-if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')) navigator.serviceWorker.register('./service-worker.js').catch(()=>{});
-
-// v29: one profile-owned planning context for dashboard and planner.
-// Existing v28 global stocks/jobs migrate to active profile on first use.
-const VH_COMPANY_DATA_KEY='verdant-horizons-company-data-v29';
-const VH_NO_PROFILE='__unassigned';
-let vhCompanyData={};
-try{const parsed=JSON.parse(localStorage.getItem(VH_COMPANY_DATA_KEY)||'{}');if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))vhCompanyData=parsed;}catch(_){}
-const vhCompanyKey=()=>v21.activeProfile||VH_NO_PROFILE;
-let vhLoadedCompanyKey=vhCompanyKey();
-function vhSaveCompanies(){try{localStorage.setItem(VH_COMPANY_DATA_KEY,JSON.stringify(vhCompanyData));}catch(_){}}
-function vhValidCompanyState(v){return v&&typeof v==='object'&&!Array.isArray(v)&&v.stocks&&typeof v.stocks==='object'&&!Array.isArray(v.stocks)&&Array.isArray(v.jobs);}
-function vhSnapshotCompany(key=vhLoadedCompanyKey){
- vhCompanyData[key]={stocks:structuredClone(v21.stocks),jobs:structuredClone(v21.jobs)};
- vhSaveCompanies();
-}
-function vhLoadCompany(key){
- const st=vhCompanyData[key];
- v21.stocks=vhValidCompanyState(st)?structuredClone(st.stocks):{};
- v21.jobs=vhValidCompanyState(st)?structuredClone(st.jobs):[];
- vhLoadedCompanyKey=key;saveV21();renderStocks();renderJobs();
- $('planSummary').textContent='Scorte e produzioni del profilo selezionato.';
- $('planTimeline').replaceChildren();vhShowCompanyContext();
-}
-// First-run migration of pre-v29 stocks and jobs, preserving original data.
-if(!vhValidCompanyState(vhCompanyData[vhLoadedCompanyKey]))vhSnapshotCompany(vhLoadedCompanyKey);
-else vhLoadCompany(vhLoadedCompanyKey);
-function vhSwitchCompany(){const key=vhCompanyKey();if(key!==vhLoadedCompanyKey){vhSnapshotCompany();vhLoadCompany(key);}vhShowCompanyContext();}
-function vhShowCompanyContext(){
- const p=v21.profiles.find(x=>x.name===v21.activeProfile);
- const name=p?.name||'Senza profilo';
- const stocks=Object.keys(v21.stocks).length, jobs=v21.jobs.length;
- const raw=p?.buildings||'';
- const units=[...raw.matchAll(/\b([A-Za-z]{2,5})\s*(?:[x×*:]\s*(\d+)|\s+(\d+))\b/g)].map(m=>(m[1]||'').toUpperCase()+' ×'+(m[2]||m[3]));
- const desc= (p?.planet?p.planet+' · ':'') + (units.length?units.join(' · '):(raw||'Edifici non configurati'));
- const text=name+' · '+desc+' · '+stocks+' materiali nelle scorte · '+jobs+' ordini Planner.';
- $('companyContextInfo').textContent=text;
- $('plannerCompanyBanner').textContent='Profilo: '+name+' · '+stocks+' materiali · '+jobs+' ordini. Scorte e code sono separate per azienda.';
-}
-function vhCaptureCompanyChanges(id){const el=$(id);const old=el.onclick;el.onclick=function(ev){const result=old?.call(this,ev);vhSnapshotCompany();vhShowCompanyContext();return result;};}
-for(const id of ['planAddStock','planClear','planAddJob'])vhCaptureCompanyChanges(id);
-for(const id of ['planStockList','planJobList']){const el=$(id),old=el.onclick;el.onclick=function(ev){const result=old?.call(this,ev);vhSnapshotCompany();vhShowCompanyContext();return result;};}
-// profileList runs its original selector first, then update the in-memory context.
-$('profileList').addEventListener('click',e=>{
- const pick=e.target.closest('[data-pick-profile]');
- const drop=e.target.closest('[data-remove-profile]');
- if(pick||drop){ // This click handler runs after original onclick; snapshots of old scope were saved on each change.
-  vhSwitchCompany();
- }
-});
-const vh29OldProfileSave=$('profileSave').onclick;
-$('profileSave').onclick=function(e){vh29OldProfileSave?.call(this,e);vhSwitchCompany();};
-const vh29OldDashChange=$('dashProfile').onchange;
-$('dashProfile').onchange=function(e){vh29OldDashChange?.call(this,e);vhSwitchCompany();};
-$('companyOpenPlanner').onclick=()=>showTab('tabPlanner');
-$('companyOpenProfiles').onclick=()=>showTab('tabProfiles');
-// Unified portable backup, backwards compatible with v28 format.
-$('profileBackup').onclick=()=>{
- vhSnapshotCompany();
- const data={format:'verdant-horizons-backup',version:29,exportedAt:new Date().toISOString(),profiles:v21.profiles,activeProfile:v21.activeProfile,stocks:v21.stocks,jobs:v21.jobs,companyData:vhCompanyData,dashboard:vhDash};
- const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
- a.href=url;a.download='verdant-horizons-backup-v29.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
-};
-const vh29OldRestore=$('profileRestore').onchange;
-$('profileRestore').onchange=async function(e){
- const file=e.target.files?.[0];if(!file)return;
- let extra=null;
- try{const b=JSON.parse(await file.text());if(b?.format==='verdant-horizons-backup'&&b.companyData&&typeof b.companyData==='object'&&!Array.isArray(b.companyData))extra=b.companyData;}catch(_){}
- await vh29OldRestore.call(this,{target:{files:[file],value:''}});
- if(extra){const valid={};for(const [key,entry]of Object.entries(extra)){if(key.length>80&&key!==VH_NO_PROFILE)continue;if(!vhValidCompanyState(entry))continue;valid[key]={stocks:entry.stocks,jobs:entry.jobs.slice(0,2000)};}vhCompanyData=valid;}
- else vhCompanyData={[vhCompanyKey()]:{stocks:structuredClone(v21.stocks),jobs:structuredClone(v21.jobs)}};
- vhLoadedCompanyKey=vhCompanyKey();vhSaveCompanies();vhSwitchCompany();vhShowCompanyContext();
-};
-vhShowCompanyContext();
-
-
-// v30: profile-owned facility overview, guarded one-way Planner -> Dashboard snapshot.
-function vh30Buildings(raw){
- const out={};const text=String(raw||'');
- for(const m of text.matchAll(/\b([A-Za-z]{2,5})\s*(?:[xX×*:=-]\s*(\d+)|\s+(\d+))\b/g)){
-  const key=m[1].toUpperCase(),n=Number(m[2]||m[3]);if(Number.isInteger(n)&&n>0&&n<=1000)out[key]=(out[key]||0)+n;
- }
- return out;
-}
-function vh30PartsEqual(a,b){
- const canonical=x=>(Array.isArray(x)?x:[]).map(z=>String(z.ticker||'')+':'+Number(z.amount)).sort().join('|');
- return canonical(a)===canonical(b);
-}
-function vh30MatchRecipe(j){
- if(!j||!Array.isArray(j.inputs)||!Array.isArray(j.outputs)||String(j.label||'').startsWith('MAN ·'))return null;
- const matched=fioRecipes.filter(r=>r.valid&&r.hours>0&&vh30PartsEqual(r.inputs,j.inputs)&&vh30PartsEqual(r.outputs,j.outputs));
- return matched.length===1?matched[0]:null;
-}
-function vh30BuildContext(){
- const p=v21.profiles.find(x=>x.name===$('dashProfile').value);
- const el=$('dashCompanyFacilities'),rev=$('dashPlannerReview');
- if(!p){el.textContent='Nessun profilo aziendale selezionato. Le simulazioni restano disponibili senza profilo.';rev.textContent='';return;}
- const b=vh30Buildings(p.buildings),entries=Object.entries(b);
- el.textContent=entries.length?'Edifici registrati: '+entries.map(([k,n])=>k+' ×'+n).join(' · '):'Non riesco a leggere gli edifici dal profilo. Formato suggerito: FRM x2, RIG x2, FP x1.';
- const st=vhCompanyData[p.name]||{jobs:[],stocks:{}};
- const all=st.jobs||[];const recognized=all.filter(j=>vh30MatchRecipe(j));const manual=all.filter(j=>!vh30MatchRecipe(j)&&Array.isArray(j.outputs)&&j.outputs.length&&Number(j.duration)>0);
- rev.textContent=`Planner: ${all.length} ordini · ${Object.keys(st.stocks||{}).length} materiali · ${recognized.length} ordini FIO e ${manual.length} ordini manuali importabili. Gli ordini senza durata non vengono importati.`;
-}
-function vh30ImportPlanner(){
- const name=$('dashProfile').value;
- if(!name){alert('Seleziona prima un profilo aziendale.');return;}
- const p=v21.profiles.find(x=>x.name===name);if(!p){alert('Profilo aziendale non trovato.');return;}
- const state=vhCompanyData[name]||{jobs:[]};
- const jobs=state.jobs||[];const buildings=vh30Buildings(p.buildings);const selected=[],unmatched=[];
- const grouped=new Map();
- for(const j of jobs){
-  let r=vh30MatchRecipe(j);let isManual=false;
-  if(!r&&Number(j.duration)>0&&Array.isArray(j.outputs)&&j.outputs.length&&Array.isArray(j.inputs)){
-   isManual=true;r={id:null,building:'MAN',name:'Manuale · '+String(j.line||'Linea'),hours:Number(j.duration),inputs:j.inputs,outputs:j.outputs};
-  }
-  if(!r||!r.hours||!(r.hours>0)){unmatched.push(j.line||j.label||'Ordine');continue;}
-  const id=String(j.line||'Linea senza nome')+'::'+(isManual?'MAN:'+JSON.stringify([r.inputs,r.outputs]):String(r.id));
-  if(!grouped.has(id))grouped.set(id,{r,line:String(j.line||'Linea'),job:j,isManual});
- }
- for(const {r,line,isManual} of grouped.values()){
-  // A Planner line represents a single productive line, not necessarily all buildings of its type.
-  selected.push({recipeId:r.id,count:1,eff:100,origin:isManual?'planner-manual':'planner',line,...(isManual?{manualRecipe:r}:{})});
- }
- if(!selected.length){alert('Nessuna produzione con ingredienti, output e durata valida da copiare dal Planner.');return;}
- const warning=`Importare ${selected.length} produzioni di linea nello scenario di ${name}? Saranno considerate produzioni teoriche continue (1 edificio e 100% efficienza per riga), NON la quantità delle code. ${unmatched.length} ordini senza dati sufficienti saranno ignorati. Le produzioni MAN sono ipotesi manuali. Lo scenario precedente verrà sostituito, ma il Planner resterà invariato.`;
- if(!confirm(warning))return;
- const s=dashScenario();s.lines=selected;dashSave();renderDashboard();vh30BuildContext();
- alert('Scenario copiato. Le produzioni MAN sono stime manuali: controlla durata, output, efficienza e prezzi prima di interpretare i margini.');
-}
-$('dashImportPlanner').onclick=vh30ImportPlanner;
-$('dashClearScenario').onclick=()=>{if(!confirm('Svuotare soltanto le produzioni della Dashboard? Le code del Planner non cambieranno.'))return;dashScenario().lines=[];dashSave();renderDashboard();};
-const vh30OriginalDashRender=renderDashboard;
-renderDashboard=function(){vh30OriginalDashRender();vh30BuildContext();};
-const vh30OriginalProfileSelect=$('dashProfile').onchange;
-$('dashProfile').onchange=function(ev){vh30OriginalProfileSelect?.call(this,ev);vh30BuildContext();};
-const vh30OldProfileSave=$('profileSave').onclick;
-$('profileSave').onclick=function(ev){vh30OldProfileSave?.call(this,ev);vh30BuildContext();};
-// Original data model stays untouched: profiles and Planner remain separate from scenario snapshots.
-vh30BuildContext();
-
-
-function renderHomeSummary(){
-  if(typeof v21==='undefined')return;
-  const name=v21.activeProfile||'';
-  const p=(v21.profiles||[]).find(x=>x.name===name);
-  const setText=(id,val)=>{const el=document.getElementById(id);if(el)el.textContent=val;};
-  setText('homeCompany',name||'Nessuna azienda selezionata');
-  setText('homePlanet',p?(p.planet||'Pianeta non indicato'):'Apri Profili e crea o seleziona un’azienda.');
-  setText('homeBuildings',p&&p.buildings?'Edifici: '+p.buildings:'Edifici non configurati');
-  const stocks=v21.stocks||{}; const entries=Object.entries(stocks).filter(([k,v])=>Number(v)>0);
-  setText('homeStocks',entries.length?'Scorte salvate: '+entries.slice(0,10).map(([k,v])=>k+' '+v).join(' · ')+(entries.length>10?' · …':''):'Nessuna scorta positiva registrata');
-  const jobs=Array.isArray(v21.jobs)?v21.jobs:[];
-  setText('homeJobs','Ordini nel Planner: '+jobs.length+' · '+jobs.slice(0,3).map(j=>j.line||j.lineName||j.building||'Linea').join(', '));
-}
-for(const [id,tab] of [['homeToPlanner','tabPlanner'],['homeToBalance','tabBilancio'],['homeToProfiles','tabProfiles']]){
- const el=document.getElementById(id);if(el)el.onclick=()=>showTab(tab);
-}
-
-// Verdant Horizons v33 — FIO authenticated connection test.
-// Security constraints: no key in localStorage, sessionStorage, backup, logs, URL or HTML constants.
-// All network calls are GET to a fixed trusted API host. No data mutation from this test.
-let vhFioKey='';
-let vhFioTestRunning=false;
-let vhFioSnapshot=null; // In-memory only. Imported data are not copied to Planner automatically.
-const vhFioKeyField=$('fioSessionKey');
-const vhFioStatus=$('fioConnectionStatus');
-const vhFioResults=$('fioConnectionResults');
-function vhFioSay(message,kind){vhFioStatus.textContent=message;vhFioStatus.style.borderColor=kind==='error'?'#be6460':kind==='ok'?'#3a927f':'#44617c';}
-function vhFioClearResults(){vhFioResults.replaceChildren();}
-function vhFioDisconnect(){vhFioKey='';vhFioSnapshot=null;vhFioKeyField.value='';vhFioClearResults();vhFioSay('Scollegato. Nessuna chiave è conservata in questa app.');}
-$('fioDisconnect').addEventListener('click',vhFioDisconnect);
-// Switching the company must not silently reuse a key and import another user's data.
-$('profileList').addEventListener('click',evt=>{if(evt.target.closest('[data-pick-profile]'))vhFioDisconnect();});
-function vhFioSummary(data){
- if(data==null)return 'Nessun dato disponibile';
- if(Array.isArray(data))return data.length+' elementi';
- if(typeof data==='object'){
-  const ks=Object.keys(data);
-  const inner=ks.filter(k=>Array.isArray(data[k])).map(k=>k+': '+data[k].length);
-  return inner.length?inner.slice(0,5).join(' · '):ks.length+' campi';
- }
- return 'Risposta ricevuta';
-}
-function vhFioShape(data){
- if(Array.isArray(data)){
-  const elem=data.find(x=>x!==null&&typeof x==='object');
-  return elem?'Campi disponibili: '+Object.keys(elem).slice(0,9).join(', '):'Lista senza strutture da analizzare';
- }
- if(data&&typeof data==='object')return 'Campi disponibili: '+Object.keys(data).slice(0,9).join(', ');
- return 'Dati non strutturati';
-}
-function vhFioCard(label,desc,detail,good){
- const el=document.createElement('div');el.className='fio-result';
- const heading=document.createElement('strong');heading.textContent=label;
- const txt=document.createElement('div');txt.textContent=desc;
- const small=document.createElement('small');small.textContent=detail||'';
- el.append(heading,txt,small);if(good===false)el.style.borderColor='#a56d53';vhFioResults.append(el);
-}
-async function vhFioGet(path,key){
- const controller=new AbortController();
- const timeout=setTimeout(()=>controller.abort(),18000);
- try{
-  const response=await fetch('https://rest.fnar.net'+path,{method:'GET',headers:{'Authorization':key,'Accept':'application/json'},mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal});
-  if(response.status===204)return {status:204,data:null};
-  if(!response.ok)return {status:response.status,data:null};
-  const contentType=response.headers.get('content-type')||'';
-  if(contentType.toLowerCase().includes('json'))return {status:response.status,data:await response.json()};
-  const responseText=await response.text();
-  try{return {status:response.status,data:JSON.parse(responseText)}}catch(_){return {status:response.status,data:responseText.slice(0,300)}}
- }finally{clearTimeout(timeout)}
-}
-async function vhFioRunTest(){
- if(vhFioTestRunning)return;
- const profile=v21.profiles.find(x=>x.name===v21.activeProfile);
- if(!profile){vhFioSay('Seleziona o crea prima un profilo in Profili e preferiti.','error');return;}
- const user=String($('profileFioUser').value||profile.fioUser||'').trim();
- if(!user){vhFioSay('Inserisci lo username FIO usato nel gioco e premi «Salva profilo».','error');return;}
- if(user!==String(profile.fioUser||'')){vhFioSay('Prima salva lo username FIO nel profilo aziendale tramite «Salva profilo».','error');return;}
- const key=vhFioKeyField.value.trim()||vhFioKey;
- if(!/^[a-fA-F0-9-]{32,36}$/.test(key)){vhFioSay('Chiave non valida nel formato. Incolla la chiave API FIO completa, senza condividerla in chat.','error');return;}
- vhFioKey=key;vhFioKeyField.value=''; // Never leave token in visible DOM input.
- vhFioTestRunning=true;$('fioTestConnection').disabled=true;vhFioClearResults();vhFioSnapshot=null;
- vhFioSay('Verifico la chiave API su FIO…');
- try{
-  const auth=await vhFioGet('/auth',key);
-  if(auth.status!==200){vhFioSay('FIO non ha autenticato la chiave (HTTP '+auth.status+'). Controlla la chiave nella pagina Settings FIO.','error');return;}
-  vhFioSay('Chiave riconosciuta. Leggo soltanto i dati del tuo account FIO…','ok');
-  const endpoints=[['Basi ed edifici','/sites/'+encodeURIComponent(user)],['Magazzini','/storage/'+encodeURIComponent(user)],['Produzioni e code','/production/'+encodeURIComponent(user)]];
-  const outcomes=await Promise.all(endpoints.map(async ([label,path])=>{
-   try{return {label,...await vhFioGet(path,key)}}
-   catch(e){return {label,status:0,error:e.name==='AbortError'?'Richiesta scaduta.':'Connessione fallita o limitazione CORS del browser.'}}
-  }));
-  vhFioSnapshot={profile:profile.name,username:user,downloadedAt:new Date().toISOString(),datasets:{}};
-  let ready=0;
-  for(const out of outcomes){
-   if(out.status===200){vhFioSnapshot.datasets[out.label]=out.data;vhFioCard(out.label,vhFioSummary(out.data),vhFioShape(out.data),true);ready++;}
-   else if(out.status===204)vhFioCard(out.label,'Nessun dato inviato a FIO','Probabilmente il client FIO non ha ancora raccolto questa schermata di gioco.',false);
-   else vhFioCard(out.label,'Non disponibile',out.error||('HTTP '+out.status+' · dati non presenti o non autorizzati.'),false);
-  }
-  vhFioSay('Collegamento riuscito · '+ready+'/3 raccolte dati disponibili. La sola verifica non modifica il profilo, le scorte o le code. Dati consultati '+new Date().toLocaleTimeString('it-IT')+'.','ok');
- }catch(e){
-  vhFioSay((e.name==='AbortError'?'La richiesta a FIO è scaduta.':'Connessione non riuscita. Possibili cause: assenza di rete, CORS o restrizioni del browser.')+' Prova la PWA pubblicata su HTTPS.','error');
- }finally{vhFioTestRunning=false;$('fioTestConnection').disabled=false;}
-}
-$('fioTestConnection').addEventListener('click',vhFioRunTest);
-
-// v36: opt-in company bootstrap. Creates/updates a local profile from FIO reads,
-// with no manual company form prerequisite, no secret persisted and no Planner mutation.
-function vh36ExtractCompany(data){
- const possible=[data?.CompanyName,data?.companyName,data?.Company?.CompanyName,data?.Company?.Name,
-  data?.Company?.name,data?.Data?.CompanyName,data?.User?.CompanyName,data?.UserData?.CompanyName];
- return possible.find(x=>typeof x==='string'&&x.trim().length>0&&x.length<=60)?.trim()||'';
-}
-function vh36ReadBuildings(raw){
- const count=new Map();
- function add(t,n){const name=String(t||'').trim().toUpperCase();const amount=Number(n);
-  if(!/^[A-Z0-9]{2,12}$/.test(name)||!Number.isFinite(amount)||amount<=0||amount>9999)return;
-  count.set(name,(count.get(name)||0)+amount);
- }
- if(Array.isArray(raw))for(const b of raw){
-  if(typeof b==='string'){add(b,1);continue;}
-  if(b&&typeof b==='object')add(b.BuildingTicker||b.Ticker||b.BuildingType||b.Type?.Ticker||b.Type||b.ticker,
-   b.Count??b.BuildingCount??b.Quantity??b.Amount??1);
- }else if(raw&&typeof raw==='object')for(const [key,value] of Object.entries(raw)){
-  if(typeof value==='number')add(key,value);
-  else if(Array.isArray(value))add(key,value.length);
- }
- return [...count].sort((a,b)=>a[0].localeCompare(b[0])).map(([ticker,amount])=>({ticker,amount}));
-}
-function vh36SiteData(data){
- if(!Array.isArray(data))return [];
- return data.filter(x=>x&&typeof x==='object').slice(0,30).map(s=>({
-   planet:String(s.PlanetName||s.PlanetIdentifier||s.PlanetNaturalId||'').slice(0,80),
-   siteId:String(s.SiteId||'').slice(0,90),
-   buildings:vh36ReadBuildings(s.Buildings)
- }));
-}
-function vh36CompanyDisplay(sites){const counts=new Map();for(const site of sites)for(const b of site.buildings)
- counts.set(b.ticker,(counts.get(b.ticker)||0)+b.amount);
- return [...counts].sort((a,b)=>a[0].localeCompare(b[0])).map(([t,n])=>t+' x'+n).join(', ');
-}
-async function vh36ImportCompany(){
- if(vhFioTestRunning)return;
- const username=String($('profileFioUser').value||v21.profiles.find(x=>x.name===v21.activeProfile)?.fioUser||'').trim();
- if(!username||username.length>80){vhFioSay('Inserisci soltanto il tuo username di gioco nel campo Username. Non serve creare un profilo.','error');return;}
- const key=vhFioKeyField.value.trim()||vhFioKey;
- if(!/^[a-fA-F0-9-]{32,36}$/.test(key)){vhFioSay('Inserisci la tua chiave API di sola lettura nel campo protetto. Non condividerla in chat.','error');return;}
- vhFioKey=key;vhFioKeyField.value='';vhFioTestRunning=true;
- $('fioImportCompany').disabled=true;$('fioTestConnection').disabled=true;
- vhFioClearResults();vhFioSay('FIO: verifico la chiave e recupero i dati del tuo account…');
- try{
-  const auth=await vhFioGet('/auth',key);
-  if(auth.status!==200){vhFioSay('Chiave FIO non riconosciuta (HTTP '+auth.status+'). Non è stato salvato nulla.','error');return;}
-  const routes=[['Basi ed edifici','/sites/'+encodeURIComponent(username)],['Magazzini','/storage/'+encodeURIComponent(username)],
-   ['Produzioni e code','/production/'+encodeURIComponent(username)],['Profilo utente','/user/'+encodeURIComponent(username)]];
-  const results=await Promise.all(routes.map(async ([label,url])=>{try{return {label,...await vhFioGet(url,key)}}
-   catch(e){return {label,status:0,error:e.name==='AbortError'?'Timeout':'Connessione non riuscita'}}}));
-  const get=label=>results.find(x=>x.label===label);
-  const siteResult=get('Basi ed edifici');
-  if(siteResult.status!==200||!Array.isArray(siteResult.data)||!siteResult.data.length){
-   vhFioSay('Non risultano basi importabili. Nessun profilo creato: verifica username e caricamento delle schermate APEX con FIO Client.','error');
-   results.forEach(x=>vhFioCard(x.label,x.status===200?vhFioSummary(x.data):'Non disponibile','HTTP '+x.status,x.status===200));return;
-  }
-  const sites=vh36SiteData(siteResult.data);
-  const guessed=vh36ExtractCompany(get('Profilo utente').data)||vh36ExtractCompany(auth.data);
-  const existing=v21.profiles.find(p=>String(p.fioUser||'').toLowerCase()===username.toLowerCase());
-  let name=existing?.name||guessed||username;
-  if(!existing&&v21.profiles.some(p=>p.name.toLowerCase()===name.toLowerCase()&&String(p.fioUser||'').toLowerCase()!==username.toLowerCase()))name=(name+' · '+username).slice(0,60);
-  const buildings=vh36CompanyDisplay(sites),planet=sites.map(s=>s.planet).find(Boolean)||'';
-  const p=existing||{name,planet:'',buildings:'',fioUser:username,watch:[]};
-  p.fioUser=username;
-  // Preserve user-entered fields if FIO lacks them. For FIO-sourced fields, refresh on reimport.
-  if(planet&&(!p.planet||p.fioSyncedAt))p.planet=planet;
-  if(buildings&&(!p.buildings||p.fioSyncedAt))p.buildings=buildings;
-  p.fioSites=sites;p.fioSyncedAt=new Date().toISOString();
-  if(!Array.isArray(p.watch))p.watch=[];
-  if(!existing)v21.profiles.push(p);
-  if(typeof vhSnapshotCompany==='function')vhSnapshotCompany();
-  v21.activeProfile=p.name;
-  if(typeof vhDash!=='undefined')vhDash.selected=p.name;
-  saveV21();if(typeof vhSwitchCompany==='function')vhSwitchCompany();
-  if(typeof dashProfiles==='function')dashProfiles();
-  if(typeof dashFields==='function')dashFields();
-  renderProfiles();
-  $('profileName').value=p.name;$('profilePlanet').value=p.planet||'';$('profileBuildings').value=p.buildings||'';
-  $('profileWatch').value=p.watch.join(', ');$('profileFioUser').value=p.fioUser;
-  if(typeof vh30BuildContext==='function')vh30BuildContext();
-  if(typeof renderHomeSummary==='function')renderHomeSummary();
-  vhFioSnapshot={profile:p.name,username,downloadedAt:p.fioSyncedAt,datasets:{}};
-  for(const result of results){
-   if(result.status===200){vhFioSnapshot.datasets[result.label]=result.data;vhFioCard(result.label,vhFioSummary(result.data),vhFioShape(result.data),true);}
-   else vhFioCard(result.label,'Non disponibile','HTTP '+result.status+(result.error?' · '+result.error:''),false);
-  }
-  vhFioCard('Profilo creato / aggiornato',p.name+' · '+sites.length+' basi',buildings||'Edifici presenti in FIO ma non ancora identificati per codice',true);
-  const prod=get('Produzioni e code');
-  const prodEmpty=prod.status===200&&Array.isArray(prod.data)&&prod.data.length===0;
-  vhFioSay('Profilo «'+p.name+'» '+(existing?'aggiornato':'creato')+' automaticamente · '+sites.length+' basi importate.'+
-   (guessed?'':' Nome azienda non disponibile da FIO: usato lo username, modificabile nel profilo.')+
-   (prodEmpty?' Le code FIO risultano vuote: apri PROD e PRODQ in APEX con FIO Client attivo per alimentare il database.':'')+
-   ' Le scorte e le code manuali non sono state sovrascritte.','ok');
- }catch(e){vhFioSay('Importazione non riuscita: '+(e.name==='AbortError'?'timeout':'connessione o dati non validi')+'. Nessuna chiave salvata.','error');}
- finally{vhFioTestRunning=false;$('fioImportCompany').disabled=false;$('fioTestConnection').disabled=false;}
-}
-$('fioImportCompany').addEventListener('click',vh36ImportCompany);
-</script>
-<script id="vhNavigationRescue">
-(function(){
- 'use strict';
- const tabs={tabDashboard:['dashboardView','Dashboard'],tabBilancio:['bilancioView','Bilancio'],tabMarkets:['marketsView','Mercati'],tabAnalysis:['analysisView','Analisi'],tabTest:['testView','ADV · Grafici'],tabProduction:['productionView','PROD · Ricette'],tabPlanner:['plannerView','Planner · Code'],tabProfiles:['profilesView','Profili e preferiti'],tabFx:['fxView','Cambi']};
- function goToSection(id){
-   if(!Object.prototype.hasOwnProperty.call(tabs,id))return;
-   // Render helpers are optional; navigation never depends on their success.
-   try{if(typeof showTab==='function')showTab(id);}catch(err){console.warn('Rendering parziale della sezione',id,err);}
-   for(const [tab,[view]] of Object.entries(tabs)){
-     const panel=document.getElementById(view),trigger=document.getElementById(tab);
-     if(panel)panel.classList.toggle('none',id!==tab);
-     if(trigger)trigger.setAttribute('aria-selected',String(tab===id));
-   }
-   const toolbar=document.getElementById('vhMarketToolbar');
-   if(toolbar)toolbar.classList.toggle('none',id!=='tabMarkets');
-   const heading=document.getElementById('vhActiveSection');
-   if(heading)heading.textContent=tabs[id][1];
-   document.querySelectorAll('#navDrawer [data-nav]').forEach(b=>{
-     if(b.dataset.nav===id)b.setAttribute('aria-current','page');
-     else b.removeAttribute('aria-current');
-   });
-   closeDrawer();
-   try{window.scrollTo(0,0);}catch(_){}
- }
- function closeDrawer(){
-   const drawer=document.getElementById('navDrawer');
-   const shade=document.getElementById('navShade');
-   const toggle=document.getElementById('menuToggle');
-   if(drawer){drawer.classList.remove('open');drawer.setAttribute('aria-hidden','true');}
-   if(shade)shade.hidden=true;
-   if(toggle)toggle.setAttribute('aria-expanded','false');
- }
- function openDrawer(){
-   const drawer=document.getElementById('navDrawer');
-   const shade=document.getElementById('navShade');
-   const toggle=document.getElementById('menuToggle');
-   if(drawer){drawer.classList.add('open');drawer.setAttribute('aria-hidden','false');}
-   if(shade)shade.hidden=false;
-   if(toggle)toggle.setAttribute('aria-expanded','true');
- }
- // Capture clicks before earlier navigation listeners: one deterministic handler.
- document.addEventListener('click',function(e){
-   const target=e.target;
-   if(!(target instanceof Element))return;
-   const nav=target.closest('#navDrawer [data-nav]');
-   if(nav){e.preventDefault();e.stopImmediatePropagation();goToSection(nav.dataset.nav);return;}
-   const button=target.closest('#menuToggle,#menuClose,#navShade');
-   if(button){e.preventDefault();e.stopImmediatePropagation();button.id==='menuToggle'?openDrawer():closeDrawer();return;}
-   const appUpdate=target.closest('#vhRefreshApp');
-   if(appUpdate){e.preventDefault();e.stopImmediatePropagation();refreshApp();return;}
- },true);
- document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer();});
- async function refreshApp(){
-   const button=document.getElementById('vhRefreshApp');if(button){button.disabled=true;button.textContent='Aggiornamento…';}
-   try{
-     if('caches' in window){for(const k of await caches.keys()){if(k.startsWith('verdant-market-'))await caches.delete(k);}}
-     if('serviceWorker' in navigator){const registration=await navigator.serviceWorker.getRegistration();if(registration)await registration.update();}
-   }catch(err){console.warn('Aggiornamento cache non completo',err);}
-   const url=new URL(location.href);url.searchParams.set('appver','35');url.searchParams.set('r',Date.now().toString());location.replace(url.href);
- }
- // The currently displayed view is the market view on startup.
- goToSection('tabMarkets');
-})();
-</script></body></html>
+    <nav class="tabbar" aria-label="Sezioni">
+      <button data-nav="dashboardView"><span aria-hidden="true">⌂</span>Home</button>
+      <button data-nav="marketsView"><span aria-hidden="true">▦</span>Mercati</button>
+      <button data-nav="productionView"><span aria-hidden="true">⚙</span>Produzione</button>
+      <button data-nav="plannerView"><span aria-hidden="true">◷</span>Code</button>
+      <button data-nav="moreView"><span aria-hidden="true">⋯</span>Altro</button>
+    </nav>
+  </body>
+</html>

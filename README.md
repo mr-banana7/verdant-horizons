@@ -1,0 +1,154 @@
+# Verdant Horizons · APEX Edition
+
+Strumento non ufficiale per **Prosperous Universe**: quotazioni dei mercati, ricette, planner delle code di produzione e
+bilancio di scenario, con i dati pubblici di [FIO](https://doc.fnar.net/). È una PWA statica: niente server, niente
+build e nessun dato inviato altrove. Profili e pianificazioni restano nel browser.
+
+## Sezioni
+
+Barra in basso con cinque schede; in alto, sempre visibili, l'Exchange scelto, «Aggiorna» e l'età dei prezzi.
+
+| Scheda | Cosa fa |
+| --- | --- |
+| **Home** | Azienda attiva, prossime scadenze delle code FIO, preferiti con il prezzo e la variazione |
+| **Mercati** | Lista dei materiali con Bid/Ask e variazione dall'ultimo download; ricerca; preferiti in cima |
+| **Scheda materiale** | Si apre toccando qualsiasi codice: prezzi in tutti gli Exchange (ordinati in una valuta se imposti i cambi), ordini 5+5, storico e grafici CXPC, ricette che lo producono/usano, comandi APEX da copiare, ☆ preferito |
+| **Produzione** | Tutte le ricette FIO in righe compatte con il margine all'ora (input all'Ask, output al Bid) |
+| **Code** | Code reali da FIO con orari di fine; sotto, richiudibile, la simulazione del Planner |
+| **Altro** | Bilancio, Profili e collegamento FIO, Cambi (tassi di riferimento), Aggiorna app |
+
+## App Android (APK)
+
+Il progetto Android (Capacitor 9) è nella cartella `android/`. Lo compila GitHub a ogni push su `main`:
+
+1. Carica tutto nel repo (branch `main`).
+2. Su GitHub apri **Actions › APK Android** e attendi la fine dell'esecuzione (pochi minuti; si può anche avviare a
+   mano con *Run workflow*).
+3. In fondo alla pagina dell'esecuzione, in **Artifacts**, scarica `verdant-horizons-apk`: è uno zip con
+   `app-debug.apk`.
+4. Sul telefono apri l'APK e consenti l'installazione da questa fonte quando Android lo chiede.
+
+Le versioni successive si installano sopra la precedente senza perdere i dati, perché l'APK è sempre firmato con la
+stessa chiave (`android/app/verdant-debug.keystore`). È una chiave di debug: va bene per uso personale, ma per il Play
+Store serve una chiave di rilascio privata, da non mettere nel repo.
+
+Nell'app le notifiche delle code sono native: arrivano anche ad app chiusa. Per avere l'orario esatto, in
+Altro › Notifiche premi «Consenti orari precisi». Gli alert di prezzo vengono controllati mentre l'app è aperta.
+
+Per compilare in locale servono Node 24, JDK 21 e Android Studio: `npm ci`, `npm run android`, poi apri `android/`
+in Android Studio.
+
+## Usarla nel browser
+
+Pubblicata su GitHub Pages (o qualsiasi hosting HTTPS) si installa come app dal browser del telefono.
+
+In locale serve un piccolo server, perché i moduli JavaScript non funzionano aprendo il file con doppio clic:
+
+```sh
+python3 -m http.server 8000
+# poi apri http://localhost:8000
+```
+
+### GitHub Pages
+
+*Settings → Pages → Deploy from a branch → `main` / root*. Dopo ogni modifica, alza `CACHE` in `service-worker.js`
+così i telefoni scaricano la versione nuova; nell'app c'è anche il pulsante **Aggiorna app** nel menu.
+
+## Struttura
+
+```
+index.html            markup delle sezioni (nessuno script o stile inline)
+css/style.css         tema, un solo foglio organizzato per sezione
+js/main.js            avvio
+js/state.js           stato condiviso + piccolo bus di eventi (market, recipes, profiles, company, view)
+js/store.js           localStorage: profili, dati per azienda, backup (formati compatibili con v21–v36)
+js/api.js             chiamate FIO pubbliche e autenticate
+js/markets.js         Mercati, scheda materiale, preferiti, cache dei prezzi
+js/history.js         storico e grafici della scheda materiale
+js/production.js      PROD · Ricette
+js/queues.js          code reali da FIO (Planner e Home) e avvisi di scadenza
+js/notify.js          notifiche: browser o plugin nativo Android
+js/notifyView.js      pagina Altro › Notifiche
+js/alerts.js          alert di prezzo
+js/planner.js         Planner
+js/balance.js         Bilancio e Dashboard
+js/profiles.js        Profili, watchlist, backup
+js/fio.js             collegamento FIO in sola lettura
+js/fx.js              Cambi: tassi di riferimento e conversione
+js/nav.js             schede in basso, pagine con «indietro», preferenze, aggiornamento app
+js/util.js            funzioni di formato e di supporto
+service-worker.js     cache offline (network-first), solo nel browser
+android/              progetto Android generato da Capacitor (icone, firma, permessi)
+scripts/build-www.mjs copia l'app in www/ per Capacitor
+.github/workflows/    compilazione automatica dell'APK
+```
+
+I moduli non si "avvolgono" a vicenda: quando cambia qualcosa (nuovi prezzi, ricette caricate, profilo attivo…)
+chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
+
+## Privacy e chiave FIO
+
+- La chiave API FIO resta solo in memoria per la sessione: non finisce in `localStorage`, nei backup, negli URL o nel
+  DOM, e viene inviata unicamente a `https://rest.fnar.net` nell'header `Authorization`.
+- Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
+- I backup importati vengono validati campo per campo prima di essere usati.
+
+## Novità della v41
+
+- **Corretto:** il pulsante «Aggiorna» poteva restare bloccato per sempre se una richiesta a FIO non rispondeva (rete
+  debole, FIO lento), anche solo quella secondaria dei nomi delle stazioni. Ora ogni richiesta ha un tempo massimo
+  (30 s i prezzi, 10 s gli elenchi dei nomi, 45 s le ricette) e durante il download il pulsante diventa «✕ Annulla».
+
+## Novità della v40
+
+- **Notifiche delle code:** avviso quando una linea sta per restare senza lavoro, con anticipo regolabile (Altro ›
+  Notifiche). Nell'app Android sono notifiche di sistema programmate (plugin LocalNotifications); nel browser
+  funzionano solo ad app aperta.
+- **Alert di prezzo** dalla scheda del materiale («Bid sale a ≥», «Ask scende a ≤» sull'Exchange selezionato), controllati
+  a ogni download; quelli scattati compaiono in Home e possono essere riattivati.
+- Con l'app aperta i prezzi si aggiornano da soli ogni 5 minuti circa.
+- Progetto Android e workflow GitHub Actions che produce l'APK.
+
+## Novità della v39 (nuova interfaccia)
+
+- Navigazione a schede in basso; l'app si apre sulla Home.
+- Mercati diventa una lista toccabile; Analisi e ADV confluiscono nella **scheda materiale**.
+- **Dove vendere:** con i tassi impostati in Cambi gli Exchange vengono ordinati per Bid convertito e il prezzo migliore
+  è evidenziato. Senza tassi l'app non indica un «migliore», perché le valute non sono confrontabili.
+- Variazione dei prezzi rispetto al download precedente (▲▼).
+- Preferiti con ☆ dalla scheda: legati al profilo attivo, o al dispositivo se non c'è un profilo.
+- Comandi APEX della scheda (`CXOB`, `CXPO`, `CXPC`, `CXM`, `MAT`) copiabili con un tocco.
+- Spiegazioni lunghe richiuse in «ⓘ»; simulazione del Planner richiusa quando ci sono le code FIO.
+
+## Novità della v38
+
+- **Exchange sempre in alto:** scelta del mercato, «Aggiorna» ed età dei prezzi sono visibili in ogni sezione.
+- **Prezzi e ricette ricordati:** all'apertura compaiono subito gli ultimi scaricati, con la loro età; se sono più vecchi di
+  5 minuti l'app li riscarica da sola. Se FIO non risponde restano quelli salvati, segnalati come tali.
+- **Code reali da FIO (Planner · Code e Home):** l'import dell'azienda legge anche code e magazzino. Per ogni linea
+  mostra gli ordini in corso con l'orario di fine reale, la coda e quando un edificio resta senza lavoro; in Home ci sono
+  le prossime scadenze.
+- **«Usa scorte e code FIO nel Planner»:** carica nel Planner il magazzino della base e gli ordini, con il tempo
+  residuo vero di quelli in corso, per simulare blocchi e ritardi.
+- **Profili rinominabili:** cambiando il nome di un profilo aperto, scorte, code e scenari del Bilancio lo seguono.
+  Per un'azienda nuova c'è «Nuovo profilo».
+- Campi FIO usati: `/production/{user}` (`Orders`, `StartedEpochMs`, `CompletionEpochMs`, `DurationMs`, `Recurring`,
+  `IsHalted`) e `/storage/{user}` (`Type` = `STORE`, `StorageItems`).
+
+## Novità della v37 (pulizia)
+
+- Codice diviso in moduli al posto di un unico `index.html` da 127 KB con 36 versioni di patch sovrapposte.
+- **Corretto:** un ripristino di backup *annullato* sostituiva comunque le code del Planner di tutte le aziende.
+- **Corretto:** un file di backup manipolato poteva iniettare HTML/JavaScript nella sezione Bilancio.
+- **Corretto:** in Bilancio gli stili dei riquadri e della tabella non venivano applicati, e su telefono la pagina
+  scorreva in orizzontale.
+- **Corretto:** nello storico era evidenziato «7 giorni» mentre venivano mostrati 30 giorni.
+- Le durate nel Planner sono sempre mostrate come ore:minuti.
+- I dati salvati dalle versioni precedenti restano compatibili: stesse chiavi e stesso formato.
+
+## Licenza
+
+Da scegliere: senza un file `LICENSE` il codice resta "tutti i diritti riservati".
+Per uno strumento della community di solito si sceglie [MIT](https://choosealicense.com/licenses/mit/).
+
+Progetto della community, non affiliato agli sviluppatori di Prosperous Universe.
