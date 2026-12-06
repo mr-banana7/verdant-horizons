@@ -1,0 +1,309 @@
+// Bilancio: price-based scenario ledger per company, plus home overview tiles.
+import { market, recipes, price, CURRENCY, on } from "./state.js";
+import { KEYS, db, companyData, setActiveProfile } from "./store.js";
+import { showView } from "./nav.js";
+import { recipeLabel, findRecipe } from "./production.js";
+import { $, escapeHTML, fillSelect, isPlainObject, isTicker, money, moneyOrDash, readJSON, writeJSON } from "./util.js";
+
+const NO_SCENARIO = "__private";
+const EXPENSES = { wages: "dashWages", transport: "dashTransport", fees: "dashFees", other: "dashOther" };
+const PERIOD = { minute: 1 / 1440, hour: 1 / 24, day: 1, week: 7, month: 30 };
+
+let dash = { scenarios: {}, selected: "" };
+
+export const getDashboard = () => dash;
+
+const cleanParts = (raw) =>
+  (Array.isArray(raw) ? raw : [])
+    .filter((p) => p && isTicker(String(p.ticker)) && Number.isFinite(p.amount))
+    .map((p) => ({ ticker: p.ticker, amount: p.amount }));
+
+function cleanScenario(s) {
+  const out = { lines: [] };
+  for (const k of Object.keys(EXPENSES)) out[k] = Math.max(0, Number(s?.[k]) || 0);
+  for (const l of Array.isArray(s?.lines) ? s.lines : []) {
+    const line = { recipeId: Number.isInteger(l?.recipeId) ? l.recipeId : null, count: Number(l?.count) || 1, eff: Number(l?.eff) || 100 };
+    if (l?.origin) line.origin = String(l.origin).slice(0, 20);
+    if (l?.line) line.line = String(l.line).slice(0, 80);
+    const m = l?.manualRecipe;
+    if (isPlainObject(m))
+      line.manualRecipe = { id: null, building: "MAN", name: String(m.name || "Manuale").slice(0, 120), hours: Number(m.hours) > 0 ? Number(m.hours) : null, inputs: cleanParts(m.inputs), outputs: cleanParts(m.outputs) };
+    if (line.recipeId !== null || line.manualRecipe) out.lines.push(line);
+  }
+  return out;
+}
+
+/** Replace dashboard data (from a backup), validating every scenario. */
+export function setDashboard(raw) {
+  const scenarios = {};
+  if (isPlainObject(raw?.scenarios)) for (const [k, s] of Object.entries(raw.scenarios)) scenarios[String(k).slice(0, 80)] = cleanScenario(s);
+  dash = { scenarios, selected: String(raw?.selected || "") };
+  save();
+}
+
+function save() {
+  if (!writeJSON(KEYS.dashboard, dash))
+    $("dashDataStatus").textContent = "Memorizzazione non disponibile: esporta i dati prima di cancellare il browser.";
+}
+
+function scenario() {
+  const key = $("dashProfile").value || NO_SCENARIO;
+  dash.scenarios[key] ??= { lines: [], wages: 0, transport: 0, fees: 0, other: 0 };
+  return dash.scenarios[key];
+}
+
+// ---- Selectors ----
+
+function syncProfiles() {
+  const options = [["", "Scenario senza profilo"], ...db.profiles.map((p) => [p.name, p.name])];
+  dash.selected = fillSelect($("dashProfile"), options, dash.selected || db.activeProfile);
+  showScenario();
+}
+
+function showScenario() {
+  const s = scenario();
+  for (const [k, id] of Object.entries(EXPENSES)) $(id).value = s[k] ?? 0;
+  renderBalance();
+}
+
+function syncRecipes() {
+  const usable = recipes.list.filter((r) => r.valid && r.hours).sort((a, b) => recipeLabel(a).localeCompare(recipeLabel(b)));
+  fillSelect($("dashRecipe"), [["", "Seleziona una ricetta"], ...usable.map((r) => [String(r.id), recipeLabel(r)])]);
+  renderBalance();
+}
+
+// ---- Planner -> scenario ----
+
+/** "FRM x2, RIG 3" -> {FRM: 2, RIG: 3} */
+function parseBuildings(raw) {
+  const out = {};
+  for (const m of String(raw || "").matchAll(/\b([A-Za-z]{2,5})\s*(?:[xX×*:=-]\s*(\d+)|\s+(\d+))\b/g)) {
+    const n = Number(m[2] || m[3]);
+    if (Number.isInteger(n) && n > 0 && n <= 1000) out[m[1].toUpperCase()] = (out[m[1].toUpperCase()] || 0) + n;
+  }
+  return out;
+}
+
+const sameParts = (a, b) => {
+  const canonical = (x) => (Array.isArray(x) ? x : []).map((z) => String(z.ticker || "") + ":" + Number(z.amount)).sort().join("|");
+  return canonical(a) === canonical(b);
+};
+
+/** The unique FIO recipe matching a Planner job, or null. */
+function matchRecipe(j) {
+  if (!j || !Array.isArray(j.inputs) || !Array.isArray(j.outputs) || String(j.label || "").startsWith("MAN ·")) return null;
+  const found = recipes.list.filter((r) => r.valid && r.hours > 0 && sameParts(r.inputs, j.inputs) && sameParts(r.outputs, j.outputs));
+  return found.length === 1 ? found[0] : null;
+}
+
+const isManualCandidate = (j) => Number(j.duration) > 0 && Array.isArray(j.outputs) && j.outputs.length && Array.isArray(j.inputs);
+
+function renderCompanyContext() {
+  const p = db.profiles.find((x) => x.name === $("dashProfile").value);
+  const facilities = $("dashCompanyFacilities");
+  const review = $("dashPlannerReview");
+  const active = db.profiles.find((x) => x.name === db.activeProfile);
+  const units = Object.entries(parseBuildings(active?.buildings)).map(([k, n]) => k + " ×" + n);
+  const where = (active?.planet ? active.planet + " · " : "") + (units.length ? units.join(" · ") : active?.buildings || "Edifici non configurati");
+  $("companyContextInfo").textContent = `${active?.name || "Senza profilo"} · ${where} · ${Object.keys(db.stocks).length} materiali nelle scorte · ${db.jobs.length} ordini Planner.`;
+  if (!p) {
+    facilities.textContent = "Nessun profilo aziendale selezionato. Le simulazioni restano disponibili senza profilo.";
+    review.textContent = "";
+    return;
+  }
+  const buildings = Object.entries(parseBuildings(p.buildings));
+  facilities.textContent = buildings.length
+    ? "Edifici registrati: " + buildings.map(([k, n]) => k + " ×" + n).join(" · ")
+    : "Non riesco a leggere gli edifici dal profilo. Formato suggerito: FRM x2, RIG x2, FP x1.";
+  const st = companyData(p.name) || { jobs: [], stocks: {} };
+  const jobs = st.jobs || [];
+  const recognized = jobs.filter(matchRecipe).length;
+  const manual = jobs.filter((j) => !matchRecipe(j) && isManualCandidate(j)).length;
+  review.textContent = `Planner: ${jobs.length} ordini · ${Object.keys(st.stocks || {}).length} materiali · ${recognized} ordini FIO e ${manual} ordini manuali importabili. Gli ordini senza durata non vengono importati.`;
+}
+
+function importPlanner() {
+  const name = $("dashProfile").value;
+  if (!name) return alert("Seleziona prima un profilo aziendale.");
+  if (!db.profiles.some((x) => x.name === name)) return alert("Profilo aziendale non trovato.");
+  const grouped = new Map();
+  let ignored = 0;
+  for (const j of companyData(name)?.jobs || []) {
+    let r = matchRecipe(j);
+    const manual = !r && isManualCandidate(j);
+    if (manual) r = { id: null, building: "MAN", name: "Manuale · " + String(j.line || "Linea"), hours: Number(j.duration), inputs: j.inputs, outputs: j.outputs };
+    if (!r?.hours) {
+      ignored++;
+      continue;
+    }
+    // One row per Planner line and recipe: a line is one productive unit, not every building of its type.
+    const line = String(j.line || "Linea");
+    const id = String(j.line || "Linea senza nome") + "::" + (manual ? "MAN:" + JSON.stringify([r.inputs, r.outputs]) : r.id);
+    if (!grouped.has(id))
+      grouped.set(id, { recipeId: r.id, count: 1, eff: 100, origin: manual ? "planner-manual" : "planner", line, ...(manual ? { manualRecipe: r } : {}) });
+  }
+  const lines = [...grouped.values()];
+  if (!lines.length) return alert("Nessuna produzione con ingredienti, output e durata valida da copiare dal Planner.");
+  const warning = `Importare ${lines.length} produzioni di linea nello scenario di ${name}? Saranno considerate produzioni teoriche continue (1 edificio e 100% efficienza per riga), NON la quantità delle code. ${ignored} ordini senza dati sufficienti saranno ignorati. Le produzioni MAN sono ipotesi manuali. Lo scenario precedente verrà sostituito, ma il Planner resterà invariato.`;
+  if (!confirm(warning)) return;
+  scenario().lines = lines;
+  save();
+  renderBalance();
+  alert("Scenario copiato. Le produzioni MAN sono stime manuali: controlla durata, output, efficienza e prezzi prima di interpretare i margini.");
+}
+
+// ---- Ledger ----
+
+export function renderBalance() {
+  const s = scenario();
+  const ex = $("exchange").value;
+  const factor = PERIOD[$("dashPeriod").value] || 1;
+  const currency = CURRENCY[ex] || "valuta Exchange";
+  const known = Boolean(market.current.length && recipes.list.length);
+  $("dashDataStatus").textContent = known
+    ? `Dati disponibili: ${recipes.list.length} ricette FIO · ${market.current.length} quotazioni ${ex} · calcoli in ${currency}.`
+    : "Premi Aggiorna: il bilancio richiede ricette FIO e quotazioni dell’Exchange selezionato.";
+
+  const recipeOf = (l) => l.manualRecipe || findRecipe(l.recipeId);
+  $("dashLines").innerHTML =
+    s.lines
+      .map((l, i) => {
+        const r = recipeOf(l);
+        return `<div class="plan-entry dash-lines-row"><span><strong>${escapeHTML(r ? recipeLabel(r) : "Ricetta non caricata")}</strong><small>${Number(l.count)} edifici · efficienza ${Number(l.eff)}%</small></span><button class="secondary" data-dash-remove="${i}">Rimuovi</button></div>`;
+      })
+      .join("") || '<div class="hint">Aggiungi una produzione per costruire il bilancio.</div>';
+
+  let revenue = 0;
+  let inputs = 0;
+  let valid = true;
+  const rows = [];
+  for (const l of s.lines) {
+    const r = recipeOf(l);
+    if (!r?.hours) {
+      valid = false;
+      continue;
+    }
+    const perDay = l.count * (24 / r.hours) * (l.eff / 100);
+    const cost = r.inputs.map((x) => ({ ...x, price: price(x.ticker, "ask") }));
+    const out = r.outputs.map((x) => ({ ...x, price: price(x.ticker, "bid") }));
+    const complete = cost.every((x) => x.price !== null) && out.length && out.every((x) => x.price !== null);
+    if (!complete) {
+      valid = false;
+      rows.push({ label: recipeLabel(r), perDay, revenue: null, cost: null, margin: null });
+      continue;
+    }
+    const c = perDay * cost.reduce((sum, x) => sum + x.amount * x.price, 0);
+    const v = perDay * out.reduce((sum, x) => sum + x.amount * x.price, 0);
+    revenue += v;
+    inputs += c;
+    rows.push({ label: recipeLabel(r), perDay, revenue: v, cost: c, margin: v - c });
+  }
+  const extras = Object.keys(EXPENSES).reduce((a, k) => a + (Number(s[k]) || 0), 0);
+  const full = valid && known && s.lines.length > 0;
+  const margin = revenue - inputs - extras;
+  const kpis = [["Ricavi potenziali", revenue], ["Costo materie prime", inputs], ["Spese aggiuntive", extras], ["Margine stimato", margin]];
+  $("dashSummary").innerHTML =
+    '<div class="dash-kpis">' +
+    kpis
+      .map(
+        ([label, n], i) =>
+          `<div class="dash-kpi ${i === 3 ? (margin < 0 ? "dash-loss" : "dash-total") : ""}"><small>${label}</small><strong class="${full ? "" : "dash-unknown"}">${full ? moneyOrDash(n * factor) + " " + currency : "—"}</strong></div>`,
+      )
+      .join("") +
+    "</div>";
+  const nd = (v) => (v === null ? "n.d." : moneyOrDash(v));
+  const table = s.lines.length
+    ? `<div class="dash-table"><table><thead><tr><th>Ricetta</th><th>Cicli/giorno</th><th>Ricavi/giorno</th><th>Input/giorno</th><th>Margine/giorno</th></tr></thead><tbody>${rows
+        .map((row) => `<tr><td>${escapeHTML(row.label)}</td><td>${moneyOrDash(row.perDay)}</td><td>${nd(row.revenue)}</td><td>${nd(row.cost)}</td><td>${nd(row.margin)}</td></tr>`)
+        .join("")}</tbody></table></div>`
+    : '<p class="micro-note">Non ci sono produzioni in questo scenario.</p>';
+  const note = full
+    ? `<p class="micro-note">Margine/ricavi: ${revenue > 0 ? money((margin / revenue) * 100) + "%" : "non calcolabile"}. Quantità giornaliere teoriche continue; il periodo selezionato è scalato linearmente. I costi inseriti sono per giorno.</p>`
+    : '<p class="micro-note dash-unknown">Bilancio non calcolabile: aggiungi produzioni e carica quotazioni Bid/Ask complete per tutti gli input e output. Le spese non vengono interpretate come zero se mancano dati di mercato.</p>';
+  $("dashBreakdown").innerHTML = "<b>Dettaglio e ipotesi</b>" + table + note;
+  renderCompanyContext();
+}
+
+function addLine() {
+  const r = findRecipe($("dashRecipe").value);
+  const count = Math.floor(Number($("dashCount").value));
+  const eff = Number($("dashEfficiency").value);
+  if (!r?.hours) return alert("Seleziona una ricetta con durata nota.");
+  if (!Number.isInteger(count) || count < 1 || count > 1000 || !Number.isFinite(eff) || eff <= 0 || eff > 500)
+    return alert("Controlla numero edifici ed efficienza.");
+  scenario().lines.push({ recipeId: r.id, count, eff });
+  save();
+  renderBalance();
+}
+
+// ---- Home overview ----
+
+function renderHome() {
+  const p = db.profiles.find((x) => x.name === db.activeProfile);
+  $("homeCompany").textContent = db.activeProfile || "Nessuna azienda selezionata";
+  $("homePlanet").textContent = p ? p.planet || "Pianeta non indicato" : "Apri Profili e crea o seleziona un’azienda.";
+  $("homeBuildings").textContent = p?.buildings ? "Edifici: " + p.buildings : "Edifici non configurati";
+  const stocks = Object.entries(db.stocks).filter(([, v]) => Number(v) > 0);
+  $("homeStocks").textContent = stocks.length
+    ? "Scorte salvate: " + stocks.slice(0, 10).map(([k, v]) => k + " " + v).join(" · ") + (stocks.length > 10 ? " · …" : "")
+    : "Nessuna scorta positiva registrata";
+  $("homeJobs").textContent = "Ordini nel Planner: " + db.jobs.length + " · " + db.jobs.slice(0, 3).map((j) => j.line || "Linea").join(", ");
+}
+
+export function initBalance() {
+  const saved = readJSON(KEYS.dashboard);
+  dash = { scenarios: isPlainObject(saved.scenarios) ? saved.scenarios : {}, selected: String(saved.selected || "") };
+
+  $("dashProfile").addEventListener("change", () => {
+    dash.selected = $("dashProfile").value;
+    save();
+    // Choosing a company here also makes it the active profile (Planner, Profili).
+    if (dash.selected && db.profiles.some((p) => p.name === dash.selected) && dash.selected !== db.activeProfile)
+      setActiveProfile(dash.selected);
+    else showScenario();
+  });
+  for (const [k, id] of Object.entries(EXPENSES))
+    $(id).addEventListener("input", () => {
+      const x = Number($(id).value);
+      scenario()[k] = Number.isFinite(x) ? Math.max(0, x) : 0;
+      save();
+      renderBalance();
+    });
+  $("dashPeriod").addEventListener("change", renderBalance);
+  $("dashAdd").addEventListener("click", addLine);
+  $("dashLines").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-dash-remove]");
+    if (!btn) return;
+    scenario().lines.splice(Number(btn.dataset.dashRemove), 1);
+    save();
+    renderBalance();
+  });
+  $("dashImportPlanner").addEventListener("click", importPlanner);
+  $("dashClearScenario").addEventListener("click", () => {
+    if (!confirm("Svuotare soltanto le produzioni della Dashboard? Le code del Planner non cambieranno.")) return;
+    scenario().lines = [];
+    save();
+    renderBalance();
+  });
+  for (const [id, view] of [["homeToPlanner", "plannerView"], ["homeToBalance", "bilancioView"], ["homeToProfiles", "profilesView"], ["companyOpenPlanner", "plannerView"], ["companyOpenProfiles", "profilesView"]])
+    $(id).addEventListener("click", () => showView(view));
+
+  on("profiles", () => {
+    dash.selected = db.activeProfile;
+    save();
+    syncProfiles();
+    renderHome();
+  });
+  on("company", () => {
+    renderCompanyContext();
+    renderHome();
+  });
+  on("recipes", syncRecipes);
+  on("market", renderBalance);
+  on("view", (name) => {
+    if (name === "bilancioView") renderBalance();
+    if (name === "dashboardView") renderHome();
+  });
+  syncRecipes();
+  syncProfiles();
+}

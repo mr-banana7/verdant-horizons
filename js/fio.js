@@ -1,0 +1,239 @@
+// Read-only FIO connection: verify the API key and import company bases/buildings.
+// The key lives only in this module's memory: never in storage, backups, URLs or the DOM.
+import { getPrivate } from "./api.js";
+import { db, activeProfile, setActiveProfile } from "./store.js";
+import { fillProfileForm } from "./profiles.js";
+import { $ } from "./util.js";
+
+const KEY_FORMAT = /^[a-fA-F0-9-]{32,36}$/;
+let sessionKey = "";
+let busy = false;
+
+function say(message, kind) {
+  const box = $("fioConnectionStatus");
+  box.textContent = message;
+  box.classList.toggle("fio-error", kind === "error");
+  box.classList.toggle("fio-ok", kind === "ok");
+}
+
+export function disconnectFio() {
+  sessionKey = "";
+  $("fioSessionKey").value = "";
+  $("fioConnectionResults").replaceChildren();
+  say("Scollegato. Nessuna chiave è conservata in questa app.");
+}
+
+function summary(data) {
+  if (data == null) return "Nessun dato disponibile";
+  if (Array.isArray(data)) return data.length + " elementi";
+  if (typeof data === "object") {
+    const arrays = Object.keys(data).filter((k) => Array.isArray(data[k])).map((k) => k + ": " + data[k].length);
+    return arrays.length ? arrays.slice(0, 5).join(" · ") : Object.keys(data).length + " campi";
+  }
+  return "Risposta ricevuta";
+}
+
+function shape(data) {
+  const sample = Array.isArray(data) ? data.find((x) => x !== null && typeof x === "object") : data;
+  if (sample && typeof sample === "object") return "Campi disponibili: " + Object.keys(sample).slice(0, 9).join(", ");
+  return Array.isArray(data) ? "Lista senza strutture da analizzare" : "Dati non strutturati";
+}
+
+function card(label, description, detail, good) {
+  const el = document.createElement("div");
+  el.className = "fio-result" + (good === false ? " fio-result-bad" : "");
+  const heading = document.createElement("strong");
+  heading.textContent = label;
+  const text = document.createElement("div");
+  text.textContent = description;
+  const small = document.createElement("small");
+  small.textContent = detail || "";
+  el.append(heading, text, small);
+  $("fioConnectionResults").append(el);
+}
+
+function resultCard(r) {
+  if (r.status === 200) card(r.label, summary(r.data), shape(r.data), true);
+  else if (r.status === 204) card(r.label, "Nessun dato inviato a FIO", "Probabilmente il client FIO non ha ancora raccolto questa schermata di gioco.", false);
+  else card(r.label, "Non disponibile", r.error || "HTTP " + r.status + " · dati non presenti o non autorizzati.", false);
+}
+
+/** Take the key from the field (then clear it) or reuse the session one. */
+function takeKey(message) {
+  const key = $("fioSessionKey").value.trim() || sessionKey;
+  if (!KEY_FORMAT.test(key)) {
+    say(message, "error");
+    return null;
+  }
+  sessionKey = key;
+  $("fioSessionKey").value = "";
+  return key;
+}
+
+async function readAll(user, key, withUser) {
+  const routes = [
+    ["Basi ed edifici", "/sites/"],
+    ["Magazzini", "/storage/"],
+    ["Produzioni e code", "/production/"],
+    ...(withUser ? [["Profilo utente", "/user/"]] : []),
+  ];
+  return Promise.all(
+    routes.map(async ([label, path]) => {
+      try {
+        return { label, ...(await getPrivate(path + encodeURIComponent(user), key)) };
+      } catch (e) {
+        return { label, status: 0, error: e.name === "AbortError" ? "Richiesta scaduta." : "Connessione fallita o limitazione CORS del browser." };
+      }
+    }),
+  );
+}
+
+async function withLock(fn) {
+  if (busy) return;
+  busy = true;
+  $("fioImportCompany").disabled = true;
+  $("fioTestConnection").disabled = true;
+  $("fioConnectionResults").replaceChildren();
+  try {
+    await fn();
+  } finally {
+    busy = false;
+    $("fioImportCompany").disabled = false;
+    $("fioTestConnection").disabled = false;
+  }
+}
+
+/** "Solo verifica FIO": check key and which private datasets exist. Changes nothing. */
+async function testConnection() {
+  const profile = activeProfile();
+  if (!profile) return say("Seleziona o crea prima un profilo in Profili e preferiti.", "error");
+  const user = String($("profileFioUser").value || profile.fioUser || "").trim();
+  if (!user) return say("Inserisci lo username FIO usato nel gioco e premi «Salva profilo».", "error");
+  if (user !== String(profile.fioUser || "")) return say("Prima salva lo username FIO nel profilo aziendale tramite «Salva profilo».", "error");
+  const key = takeKey("Chiave non valida nel formato. Incolla la chiave API FIO completa, senza condividerla in chat.");
+  if (!key) return;
+  await withLock(async () => {
+    say("Verifico la chiave API su FIO…");
+    try {
+      const auth = await getPrivate("/auth", key);
+      if (auth.status !== 200)
+        return say(`FIO non ha autenticato la chiave (HTTP ${auth.status}). Controlla la chiave nella pagina Settings FIO.`, "error");
+      say("Chiave riconosciuta. Leggo soltanto i dati del tuo account FIO…", "ok");
+      const results = await readAll(user, key, false);
+      results.forEach(resultCard);
+      const ready = results.filter((r) => r.status === 200).length;
+      say(`Collegamento riuscito · ${ready}/3 raccolte dati disponibili. La sola verifica non modifica il profilo, le scorte o le code. Dati consultati ${new Date().toLocaleTimeString("it-IT")}.`, "ok");
+    } catch (e) {
+      say((e.name === "AbortError" ? "La richiesta a FIO è scaduta." : "Connessione non riuscita. Possibili cause: assenza di rete, CORS o restrizioni del browser.") + " Prova la PWA pubblicata su HTTPS.", "error");
+    }
+  });
+}
+
+// ---- Company import ----
+
+function companyName(data) {
+  const candidates = [data?.CompanyName, data?.companyName, data?.Company?.CompanyName, data?.Company?.Name, data?.Company?.name, data?.Data?.CompanyName, data?.User?.CompanyName, data?.UserData?.CompanyName];
+  return candidates.find((x) => typeof x === "string" && x.trim() && x.length <= 60)?.trim() || "";
+}
+
+function readBuildings(raw) {
+  const count = new Map();
+  const add = (ticker, n) => {
+    const name = String(ticker || "").trim().toUpperCase();
+    const amount = Number(n);
+    if (/^[A-Z0-9]{2,12}$/.test(name) && Number.isFinite(amount) && amount > 0 && amount <= 9999) count.set(name, (count.get(name) || 0) + amount);
+  };
+  if (Array.isArray(raw)) {
+    for (const b of raw) {
+      if (typeof b === "string") add(b, 1);
+      else if (b && typeof b === "object")
+        add(b.BuildingTicker || b.Ticker || b.BuildingType || b.Type?.Ticker || b.Type || b.ticker, b.Count ?? b.BuildingCount ?? b.Quantity ?? b.Amount ?? 1);
+    }
+  } else if (raw && typeof raw === "object") {
+    for (const [key, value] of Object.entries(raw)) {
+      if (typeof value === "number") add(key, value);
+      else if (Array.isArray(value)) add(key, value.length);
+    }
+  }
+  return [...count].sort((a, b) => a[0].localeCompare(b[0])).map(([ticker, amount]) => ({ ticker, amount }));
+}
+
+const readSites = (data) =>
+  (Array.isArray(data) ? data : [])
+    .filter((x) => x && typeof x === "object")
+    .slice(0, 30)
+    .map((s) => ({
+      planet: String(s.PlanetName || s.PlanetIdentifier || s.PlanetNaturalId || "").slice(0, 80),
+      siteId: String(s.SiteId || "").slice(0, 90),
+      buildings: readBuildings(s.Buildings),
+    }));
+
+function buildingsText(sites) {
+  const counts = new Map();
+  for (const site of sites) for (const b of site.buildings) counts.set(b.ticker, (counts.get(b.ticker) || 0) + b.amount);
+  return [...counts].sort((a, b) => a[0].localeCompare(b[0])).map(([t, n]) => t + " x" + n).join(", ");
+}
+
+/** "Importa azienda da FIO": create or refresh a local profile from FIO bases. */
+async function importCompany() {
+  if (busy) return;
+  const username = String($("profileFioUser").value || activeProfile()?.fioUser || "").trim();
+  if (!username || username.length > 80) return say("Inserisci soltanto il tuo username di gioco nel campo Username. Non serve creare un profilo.", "error");
+  const key = takeKey("Inserisci la tua chiave API di sola lettura nel campo protetto. Non condividerla in chat.");
+  if (!key) return;
+  await withLock(async () => {
+    say("FIO: verifico la chiave e recupero i dati del tuo account…");
+    try {
+      const auth = await getPrivate("/auth", key);
+      if (auth.status !== 200) return say(`Chiave FIO non riconosciuta (HTTP ${auth.status}). Non è stato salvato nulla.`, "error");
+      const results = await readAll(username, key, true);
+      const get = (label) => results.find((x) => x.label === label);
+      const sitesResult = get("Basi ed edifici");
+      if (sitesResult.status !== 200 || !Array.isArray(sitesResult.data) || !sitesResult.data.length) {
+        say("Non risultano basi importabili. Nessun profilo creato: verifica username e caricamento delle schermate APEX con FIO Client.", "error");
+        results.forEach((x) => card(x.label, x.status === 200 ? summary(x.data) : "Non disponibile", "HTTP " + x.status, x.status === 200));
+        return;
+      }
+      const sites = readSites(sitesResult.data);
+      const guessed = companyName(get("Profilo utente").data) || companyName(auth.data);
+      const lower = username.toLowerCase();
+      const existing = db.profiles.find((p) => String(p.fioUser || "").toLowerCase() === lower);
+      let name = existing?.name || guessed || username;
+      if (!existing && db.profiles.some((p) => p.name.toLowerCase() === name.toLowerCase() && String(p.fioUser || "").toLowerCase() !== lower))
+        name = (name + " · " + username).slice(0, 60);
+      const buildings = buildingsText(sites);
+      const planet = sites.map((s) => s.planet).find(Boolean) || "";
+      const p = existing || { name, planet: "", buildings: "", fioUser: username, watch: [] };
+      p.fioUser = username;
+      // Manual values are kept when FIO has nothing; FIO-sourced values refresh on re-import.
+      if (planet && (!p.planet || p.fioSyncedAt)) p.planet = planet;
+      if (buildings && (!p.buildings || p.fioSyncedAt)) p.buildings = buildings;
+      p.fioSites = sites;
+      p.fioSyncedAt = new Date().toISOString();
+      if (!Array.isArray(p.watch)) p.watch = [];
+      if (!existing) db.profiles.push(p);
+      setActiveProfile(p.name);
+      fillProfileForm(p);
+
+      results.forEach((r) => (r.status === 200 ? card(r.label, summary(r.data), shape(r.data), true) : card(r.label, "Non disponibile", "HTTP " + r.status + (r.error ? " · " + r.error : ""), false)));
+      card("Profilo creato / aggiornato", p.name + " · " + sites.length + " basi", buildings || "Edifici presenti in FIO ma non ancora identificati per codice", true);
+      const prod = get("Produzioni e code");
+      const prodEmpty = prod.status === 200 && Array.isArray(prod.data) && prod.data.length === 0;
+      say(
+        `Profilo «${p.name}» ${existing ? "aggiornato" : "creato"} automaticamente · ${sites.length} basi importate.` +
+          (guessed ? "" : " Nome azienda non disponibile da FIO: usato lo username, modificabile nel profilo.") +
+          (prodEmpty ? " Le code FIO risultano vuote: apri PROD e PRODQ in APEX con FIO Client attivo per alimentare il database." : "") +
+          " Le scorte e le code manuali non sono state sovrascritte.",
+        "ok",
+      );
+    } catch (e) {
+      say(`Importazione non riuscita: ${e.name === "AbortError" ? "timeout" : "connessione o dati non validi"}. Nessuna chiave salvata.`, "error");
+    }
+  });
+}
+
+export function initFio() {
+  $("fioImportCompany").addEventListener("click", importCompany);
+  $("fioTestConnection").addEventListener("click", testConnection);
+  $("fioDisconnect").addEventListener("click", disconnectFio);
+}

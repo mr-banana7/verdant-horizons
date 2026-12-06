@@ -1,1 +1,58 @@
-const CACHE='verdant-market-apex-edition-v36';const STATIC=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(STATIC)).then(()=>self.skipWaiting()))});self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('verdant-market-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)))});
+// Network-first for the app's own files, with an offline fallback.
+// FIO requests (another origin) are never intercepted or cached.
+const CACHE = "verdant-horizons-v37";
+const STATIC = [
+  "./",
+  "./index.html",
+  "./manifest.webmanifest",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./css/style.css",
+  "./js/main.js",
+  "./js/api.js",
+  "./js/balance.js",
+  "./js/fio.js",
+  "./js/fx.js",
+  "./js/history.js",
+  "./js/markets.js",
+  "./js/nav.js",
+  "./js/planner.js",
+  "./js/production.js",
+  "./js/profiles.js",
+  "./js/state.js",
+  "./js/store.js",
+  "./js/util.js",
+];
+
+self.addEventListener("install", (e) => {
+  e.waitUntil(
+    caches
+      .open(CACHE)
+      .then((c) => c.addAll(STATIC))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k.startsWith("verdant-")).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener("fetch", (e) => {
+  if (e.request.method !== "GET" || new URL(e.request.url).origin !== self.location.origin) return;
+  e.respondWith(
+    fetch(e.request)
+      .then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then((c) => c.put(e.request, copy));
+        }
+        return response;
+      })
+      .catch(() => caches.match(e.request, { ignoreSearch: true })),
+  );
+});
