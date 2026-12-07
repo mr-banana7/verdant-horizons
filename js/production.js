@@ -2,7 +2,8 @@
 // Never fabricates missing prices or durations: incomplete data shows "—".
 import { getArray } from "./api.js";
 import { market, recipes, price, emit, on } from "./state.js";
-import { KEYS } from "./store.js";
+import { KEYS, activeProfile } from "./store.js";
+import { WORKER_INTERVAL_MS } from "./queues.js";
 import { showView } from "./nav.js";
 import { $, code, dateValue, escapeHTML, fillSelect, money, readJSON, validNum, writeJSON } from "./util.js";
 
@@ -67,14 +68,107 @@ export async function loadRecipes() {
     recipes.list = previous;
     recipes.error = e.message;
   }
+  await loadBuildings();
   renderProduction();
   emit("recipes");
+}
+
+// ---- Workers per building (FIO /building/allbuildings, public) ----
+// Real fields (checked on a response of 7 Dec 2026): Ticker, Pioneers, Settlers, Technicians,
+// Engineers, Scientists. Read as the workers of each type the building employs; a missing or
+// non-numeric field leaves that building without a net margin, never a guessed number.
+
+const STAFF_FIELDS = { PIONEER: "Pioneers", SETTLER: "Settlers", TECHNICIAN: "Technicians", ENGINEER: "Engineers", SCIENTIST: "Scientists" };
+const staffOf = new Map(); // building ticker -> {PIONEER: n, ...}
+
+function readStaff(list) {
+  const out = new Map();
+  for (const b of Array.isArray(list) ? list : []) {
+    const ticker = code(b?.Ticker);
+    if (!ticker) continue;
+    const staff = {};
+    for (const [type, field] of Object.entries(STAFF_FIELDS)) {
+      const n = validNum(b[field]);
+      if (n === null || n < 0) {
+        staff[type] = null;
+        break;
+      }
+      staff[type] = n;
+    }
+    if (Object.values(staff).every((n) => n !== null) && Object.keys(staff).length === 5) out.set(ticker, staff);
+  }
+  return out;
+}
+
+async function loadBuildings() {
+  try {
+    const raw = await getArray("/building/allbuildings", { timeout: 45000 });
+    const read = readStaff(raw);
+    if (!read.size) return;
+    staffOf.clear();
+    read.forEach((v, k) => staffOf.set(k, v));
+    writeJSON(KEYS.buildingCache, { savedAt: new Date().toISOString(), list: [...read] });
+  } catch {
+    // Saved data stays usable: the staff of a building changes only with game updates.
+  }
+}
+
+function restoreBuildings() {
+  const c = readJSON(KEYS.buildingCache, null);
+  if (!c || !Array.isArray(c.list) || !dateValue(c.savedAt)) return;
+  for (const e of c.list)
+    if (Array.isArray(e) && typeof e[0] === "string" && e[1] && Object.keys(STAFF_FIELDS).every((t) => Number.isFinite(e[1][t]) && e[1][t] >= 0)) staffOf.set(e[0], e[1]);
+}
+
+/** The needs of each worker type as FIO reported them for the company's bases (from M5), or null. */
+function workerNeeds() {
+  for (const b of activeProfile()?.fioSnapshot?.bases || []) {
+    if (!b.workers) continue;
+    const needs = {};
+    for (const t of b.workers.types) needs[t.type] = t.needs.filter((n) => n.per100 !== null && n.per100 > 0);
+    return needs;
+  }
+  return null;
+}
+
+/**
+ * What the workers of one building use per hour, at the Ask prices: workers of each type (from the
+ * building) x their ESSENTIAL needs per worker (UnitsPerOneHundred / 100 per interval). Estimate:
+ * the interval is taken as one day (see WORKER_INTERVAL_MS) and luxury goods are left out.
+ * {perHour} or {why: reason it cannot be computed}.
+ */
+function workerCost(building) {
+  const staff = staffOf.get(building);
+  if (!staff) return { why: "numero di lavoratori dell'edificio non disponibile da FIO" };
+  const needs = workerNeeds();
+  if (!needs) return { why: "servono i dati dei lavoratori: importa l'azienda da FIO" };
+  let perInterval = 0;
+  for (const [type, n] of Object.entries(staff)) {
+    if (!(n > 0)) continue;
+    if (!needs[type]) return { why: "FIO non ha ancora i bisogni dei " + type.toLowerCase() };
+    for (const need of needs[type].filter((x) => x.essential)) {
+      const p = price(need.ticker, "ask");
+      if (p === null) return { why: "manca il prezzo di " + need.ticker };
+      perInterval += n * (need.per100 / 100) * p;
+    }
+  }
+  return { perHour: perInterval / (WORKER_INTERVAL_MS / 3600e3) };
+}
+
+/** Efficiency FIO reports for the company's lines of a building (raw value), or null. */
+function fioEfficiency(building) {
+  const e = (activeProfile()?.fioSnapshot?.bases || [])
+    .flatMap((b) => b.lines || [])
+    .filter((l) => l.building === building && l.efficiency !== null && l.efficiency !== undefined)
+    .map((l) => l.efficiency);
+  return e.length ? e.reduce((a, b) => a + b, 0) / e.length : null;
 }
 
 const cleanPart = (p) => p && typeof p.ticker === "string" && Number.isFinite(p.amount);
 
 /** Recipes saved by the last successful download. */
 export function restoreRecipes() {
+  restoreBuildings();
   const c = readJSON(KEYS.recipeCache, null);
   if (!c || !Array.isArray(c.list) || !dateValue(c.savedAt)) return;
   recipes.list = c.list.filter(
@@ -96,13 +190,20 @@ function calcRecipe(r, settings) {
   const sum = (parts) => parts.reduce((s, x) => s + (x.price ?? 0) * x.amount, 0);
   const margin = complete ? sum(revParts) - sum(costParts) - settings.fee : null;
   const hours = r.hours ? r.hours / settings.efficiency : null;
+  // Net of the workers (M6): they use goods for as long as the cycle lasts.
+  const w = workerCost(r.building);
+  const perHour = margin !== null && hours ? margin / hours : null;
   return {
     ...r,
+    workerHour: w.perHour ?? null,
+    workerWhy: w.why || "",
+    net: margin !== null && hours && w.perHour !== undefined ? margin - w.perHour * hours : null,
+    netPerHour: perHour !== null && w.perHour !== undefined ? perHour - w.perHour : null,
     costParts,
     revParts,
     cost: complete ? sum(costParts) : null,
     margin,
-    perHour: margin !== null && hours ? margin / hours : null,
+    perHour,
     total: margin !== null ? margin * settings.count * settings.cycles : null,
     complete,
   };
@@ -126,16 +227,24 @@ function partLine(x) {
 
 const list = (parts) => parts.map((p) => p.amount + " " + p.ticker).join(" + ");
 
+/** FIO's own efficiency for the company's lines of a building: shown raw, not applied (its scale is not checked yet). */
+function fioEff(building) {
+  const e = fioEfficiency(building);
+  return e === null ? "" : ` Efficienza che FIO riporta per le tue linee ${escapeHTML(building)}: ${escapeHTML(String(Math.round(e * 1000) / 1000))} (valore grezzo, non applicato: la scala non è ancora verificata).`;
+}
+
 function card(r, s, sort) {
   const value = sort === "margin" ? r.margin : r.perHour;
   const cls = value === null ? "" : value >= 0 ? "pos" : "neg";
   const unit = sort === "margin" ? "/ciclo" : "/h";
   return `<details class="recipe-row"><summary><span class="rr-name"><b>${escapeHTML(r.building)}</b> ${escapeHTML(list(r.outputs) || r.name)} ← ${escapeHTML(list(r.inputs) || "—")}</span><b class="rr-value ${cls}">${value === null ? "—" : money(value) + unit}</b></summary>
 <div class="recipe-card"><div class="muted">${escapeHTML(r.name)} · Durata base: ${r.hours ? money(r.hours) + " h" : "non disponibile"}</div>
-<div class="stats"><span>Margine/ciclo<br><strong>${fmt(r.margin)}</strong></span><span>Margine/ora/edificio<br><strong>${fmt(r.perHour)}</strong></span><span>Costo input/ciclo<br><strong>${fmt(r.cost)}</strong></span><span>Margine simulato<br><strong>${fmt(r.total)}</strong></span></div>
+<div class="margins"><div><b>Lordo</b><span>per ciclo <strong>${fmt(r.margin)}</strong></span><span>per ora/edificio <strong>${fmt(r.perHour)}</strong></span></div><div><b>Netto dei lavoratori (stima)</b>${r.workerWhy ? `<span class="mini">non disponibile: ${escapeHTML(r.workerWhy)}</span>` : `<span>per ciclo <strong>${fmt(r.net)}</strong></span><span>per ora/edificio <strong>${fmt(r.netPerHour)}</strong></span>`}</div></div>
+<div class="stats"><span>Costo input/ciclo<br><strong>${fmt(r.cost)}</strong></span><span>Margine simulato (lordo)<br><strong>${fmt(r.total)}</strong></span></div>
 ${r.complete ? "" : '<div class="incomplete">Prezzi incompleti: margine non calcolabile.</div>'}
 <div class="row"><div><b>Input (Ask)</b><ul>${r.costParts.map(partLine).join("") || "<li>Nessuno</li>"}</ul></div><div><b>Output (Bid)</b><ul>${r.revParts.map(partLine).join("")}</ul></div></div>
-<div class="micro-note">${s.count} edifici × ${s.cycles} cicli; efficienza applicata solo alla durata. Commissione manuale: ${fmt(s.fee)} per ciclo. Nessuna conversione valutaria.</div></div></details>`;
+<div class="micro-note">${s.count} edifici × ${s.cycles} cicli; l'efficienza del campo qui sopra è applicata alla durata (e quindi al tempo in cui i lavoratori consumano). Commissione manuale: ${fmt(s.fee)} per ciclo. Nessuna conversione valutaria.</div>
+<div class="micro-note">Netto = lordo meno i beni usati dai lavoratori durante il ciclo (solo bisogni essenziali, prezzi Ask). Esclusi carburante, viaggi e riparazioni. È una stima: il consumo di FIO è preso per giorno e i lavoratori sono quelli dell'elenco edifici FIO.${fioEff(r.building)}</div></div></details>`;
 }
 
 function section(heading, subtitle, rows, s, sort) {

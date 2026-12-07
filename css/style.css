@@ -192,6 +192,8 @@ details.book[open] summary { color: var(--gold); }
 .home-queue { display: flex; justify-content: space-between; gap: 8px; }
 .home-queue + .home-queue { margin-top: 4px; }
 .home-queue-when { font-weight: 700; white-space: nowrap; }
+.margins { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+.margins > div { display: grid; gap: 3px; padding: 8px; border: 1px solid #2c4560; border-radius: 5px; font-size: 0.84rem; }
 .home-base + .home-base { margin-top: 12px; padding-top: 10px; border-top: 1px solid #2c4560; }
 .home-base .home-supply { margin-top: 5px; }
 .home-queue.soon .home-queue-when { color: var(--gold); }
