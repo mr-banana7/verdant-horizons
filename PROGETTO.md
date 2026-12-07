@@ -43,6 +43,7 @@ Utente unico per ora (italiano); possibile uso da parte di altri giocatori. Repo
 - `js/fio.js`: collegamento FIO, import azienda, chiave (in memoria nel browser, nel Keystore nell'app).
 - `js/notify.js`, `js/notifyView.js`: notifiche e anticipi; `js/alerts.js`: alert di prezzo; `js/background.js`: ponte verso il controllo ad app chiusa.
 - `js/fx.js`: cambi, tassi a mano. `js/updates.js`: aggiornamenti da GitHub. `service-worker.js`: cache (solo browser). `scripts/build-www.mjs`: prepara i file per Capacitor.
+- `tests/`: 30 controlli del browser (Playwright, finte risposte FIO in `fixtures.py`); `python3 tests/run.py`, vedi 4b.
 - `android/app/src/main/java/.../`: `MainActivity`, `VerdantNativePlugin` (ponte JS-Java), `SecureKeyStore` (chiave cifrata AES-256-GCM),
   `BackgroundCheckWorker` (WorkManager: code e prezzi ad app chiusa), `QueueLogic` e `PriceLogic` (logica pura, test JUnit in `src/test/`).
 
@@ -66,6 +67,7 @@ Utente unico per ora (italiano); possibile uso da parte di altri giocatori. Repo
 - I campi FIO nuovi (es. `/workforce`) vanno verificati su dati reali dell'utente, non assunti: il sandbox non raggiunge FIO.
 - Ogni versione nuova: alza il numero nei 4 punti (sezione 2), aggiungi «Novità della vN» nel README, aspetta la build verde.
 - Le modifiche passano da un ramo e da una pull request; la PR da GraphQL non funziona: usa `gh api repos/mr-banana7/verdant-horizons/pulls`.
+- Test del browser: `pip install playwright && playwright install chromium`, poi `python3 tests/run.py` (con `CHROME_PATH=...` se c'è già un Chrome). Si lanciano solo se l'utente lo chiede; prima di consegnare una versione, ricordargli di chiederli. Usano dati finti: non provano il FIO vero.
 - Niente compravendite o automazioni del gioco: rischio per l'account dell'utente. Solo comandi APEX da copiare.
 
 ## 5. Gestione risorse (i miei limiti d'uso sono stretti)
@@ -120,7 +122,7 @@ Stanno in `MODIFICHE.md`, con il motivo. Qui non si scrive niente.
 ## 8. Stato attuale
 - Funziona: Mercati, scheda materiale, alert, Produzione (margine lordo), Code reali da FIO con stima e conteggio ordini visti da FIO, notifiche code, aggiornamenti dall'app, chiave salvata (vista sul telefono).
 - In lavorazione: nulla.
-- Rotto o incompleto: riepilogo «In coda … finisce» sbaglia l'orario (M1); controllo ad app chiusa mai verificato su telefono con dati reali; Bilancio e Cambi manuali; test Playwright fuori dalla repo (M9).
+- Rotto o incompleto: riepilogo «In coda … finisce» sbaglia l'orario (M1); controllo ad app chiusa mai verificato su telefono con dati reali; Bilancio e Cambi manuali; i test coprono solo code, notifiche, chiave, controllo ad app chiusa e aggiornamenti (non Mercati, Produzione, Bilancio).
 
 ## 9. Prossimi passi
 Vedi `MODIFICHE.md`. Qui non si scrive niente.
