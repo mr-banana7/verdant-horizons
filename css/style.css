@@ -215,6 +215,7 @@ details.book[open] summary { color: var(--gold); }
 .fio-connection input[type="password"] { min-width: 0; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 1rem; letter-spacing: 0.05em; }
 .fio-buttons { display: flex; flex-wrap: wrap; align-items: stretch; gap: 9px; }
 .fio-buttons button { flex: 1 1 200px; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.fio-raw { width: 100%; margin-top: 8px; font: 0.72rem/1.35 monospace; }
 .fio-live-status { margin-top: 10px; line-height: 1.55; border-color: #44617c; }
 .fio-live-status.fio-ok { border-color: #3a927f; }
 .fio-live-status.fio-error { border-color: #be6460; }

@@ -95,6 +95,12 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
 
+## Novità della v47
+
+- **Diagnostica FIO:** in Profili e FIO, sotto «Diagnostica», il pulsante «Copia risposta /workforce» legge i dati dei
+  lavoratori e li copia (primo elemento se è una lista), così si controllano i campi veri prima di usarli. Sola lettura,
+  non salva niente. Nessun altro cambiamento: M5 e M6 arriveranno dopo.
+
 ## Novità della v46
 
 - **M1 · «finisce» corretto:** nel riepilogo di una linea l'orario «In coda … finisce» conta solo gli ordini in coda,
