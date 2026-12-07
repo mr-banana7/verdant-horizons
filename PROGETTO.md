@@ -17,7 +17,7 @@ Utente unico per ora (italiano); possibile uso da parte di altri giocatori. Repo
 - Compila: GitHub Actions `.github/workflows/android.yml` (Node 24, Java 21; esegue `testDebugUnitTest`). Su `main`
   pubblica la release `apk`: `.../releases/latest/download/verdant-horizons.apk`. In locale: `npm ci`, `npm run android`.
 - Versione: alzare insieme `js/version.js`, `package.json`, `android/app/build.gradle` (code e name), `service-worker.js`
-  (CACHE); se non coincidono la build si ferma. Attuale: **46**. Firma: keystore di debug fisso `android/app/verdant-debug.keystore`.
+  (CACHE); se non coincidono la build si ferma. Attuale: **47**. Firma: keystore di debug fisso `android/app/verdant-debug.keystore`.
 
 ## 2b. Documenti: dove stanno, chi li scrive, quando si leggono
 | File | Dove sta | Autore | Letto |
