@@ -121,6 +121,7 @@ async function readAll(user, key, withUser) {
     ["Basi ed edifici", "/sites/"],
     ["Magazzini", "/storage/"],
     ["Produzioni e code", "/production/"],
+    ["Lavoratori", "/workforce/"],
     ...(withUser ? [["Profilo utente", "/user/"]] : []),
   ];
   return Promise.all(
@@ -171,7 +172,7 @@ async function testConnection() {
       const results = await readAll(user, key, false);
       results.forEach(resultCard);
       const ready = results.filter((r) => r.status === 200).length;
-      say(`Collegamento riuscito · ${ready}/3 raccolte dati disponibili. La sola verifica non modifica il profilo, le scorte o le code. Dati consultati ${new Date().toLocaleTimeString("it-IT")}.`, "ok");
+      say(`Collegamento riuscito · ${ready}/${results.length} raccolte dati disponibili. La sola verifica non modifica il profilo, le scorte o le code. Dati consultati ${new Date().toLocaleTimeString("it-IT")}.`, "ok");
     } catch (e) {
       say((e.name === "AbortError" ? "La richiesta a FIO è scaduta." : "Connessione non riuscita. Possibili cause: assenza di rete, CORS o restrizioni del browser.") + " Prova la PWA pubblicata su HTTPS.", "error");
     }
@@ -301,7 +302,7 @@ export async function importCompany() {
       if (planet && (!p.planet || p.fioSyncedAt)) p.planet = planet;
       if (buildings && (!p.buildings || p.fioSyncedAt)) p.buildings = buildings;
       p.fioSites = sites;
-      p.fioSnapshot = buildSnapshot(sites, get("Magazzini"), get("Produzioni e code"));
+      p.fioSnapshot = buildSnapshot(sites, get("Magazzini"), get("Produzioni e code"), get("Lavoratori"));
       p.fioSyncedAt = p.fioSnapshot.syncedAt;
       if (!Array.isArray(p.watch)) p.watch = [];
       if (!existing) db.profiles.push(p);

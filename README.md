@@ -95,6 +95,17 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
 
+## Novità della v48
+
+- **M5 · Home per base:** un blocco per ogni base con le code in scadenza e le prime scorte dei lavoratori a finire.
+  Scorte e consumo sono dati FIO (`/workforce`); l'ora in cui finiscono è una stima, perché conta solo i lavoratori e
+  prende l'intervallo di consumo come un giorno. Se FIO non ha il dato, c'è scritto «non disponibile»: niente numeri
+  inventati. Mercati «I miei materiali» include ora anche i materiali che usano i lavoratori.
+- **M6 · Produzione, lordo e netto:** ogni ricetta mostra il margine lordo e, affiancato, quello netto dei lavoratori
+  (stima): i beni essenziali che i lavoratori dell'edificio usano durante il ciclo, ai prezzi Ask. Esclusi carburante,
+  viaggi e riparazioni. L'efficienza che FIO riporta per le tue linee è mostrata ma non applicata finché non ne
+  verifichiamo la scala; resta valido il campo «Efficienza» a mano.
+
 ## Novità della v47
 
 - **Diagnostica FIO:** in Profili e FIO, sotto «Diagnostica», il pulsante «Copia risposta /workforce» legge i dati dei
