@@ -107,7 +107,7 @@ async function importBackup(e) {
   if (file.size > MAX_BACKUP_BYTES) return alert("Backup troppo grande (limite 2 MB).");
   try {
     const data = parseBackup(JSON.parse(await file.text()));
-    if (!confirm("Sostituire i profili, le scorte, le code e gli scenari locali con quelli del backup?")) return;
+    if (!confirm("Sostituire i profili e gli scenari locali con quelli del backup?")) return;
     setDashboard(data.dashboard);
     applyBackup(data);
     alert("Backup importato. Controlla i dati del profilo.");

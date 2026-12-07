@@ -1,8 +1,8 @@
 # Verdant Horizons · APEX Edition
 
-Strumento non ufficiale per **Prosperous Universe**: quotazioni dei mercati, ricette, planner delle code di produzione e
+Strumento non ufficiale per **Prosperous Universe**: quotazioni dei mercati, ricette, code di produzione reali da FIO e
 bilancio di scenario, con i dati pubblici di [FIO](https://doc.fnar.net/). È una PWA statica: niente server, niente
-build e nessun dato inviato altrove. Profili e pianificazioni restano nel browser.
+build e nessun dato inviato altrove. Profili e scenari restano nel browser.
 
 ## Sezioni
 
@@ -11,10 +11,10 @@ Barra in basso con cinque schede; in alto, sempre visibili, l'Exchange scelto, �
 | Scheda | Cosa fa |
 | --- | --- |
 | **Home** | Azienda attiva, prossime scadenze delle code FIO, preferiti con il prezzo e la variazione |
-| **Mercati** | Lista dei materiali con Bid/Ask e variazione dall'ultimo download; ricerca; preferiti in cima |
+| **Mercati** | Preferiti e «I miei materiali» (quelli che le tue code FIO producono e consumano) con Bid/Ask e variazione dall'ultimo download; gli altri con la ricerca |
 | **Scheda materiale** | Si apre toccando qualsiasi codice: prezzi in tutti gli Exchange (ordinati in una valuta se imposti i cambi), ordini 5+5, storico e grafici CXPC, ricette che lo producono/usano, comandi APEX da copiare, ☆ preferito |
 | **Produzione** | Tutte le ricette FIO in righe compatte con il margine all'ora (input all'Ask, output al Bid) |
-| **Code** | Code reali da FIO con orari di fine; sotto, richiudibile, la simulazione del Planner |
+| **Code** | Code reali da FIO con orari di fine e avvisi (stima) quando un materiale sta per finire |
 | **Altro** | Bilancio, Profili e collegamento FIO, Cambi (tassi di riferimento), Aggiorna app |
 
 ## App Android (APK)
@@ -61,16 +61,15 @@ index.html            markup delle sezioni (nessuno script o stile inline)
 css/style.css         tema, un solo foglio organizzato per sezione
 js/main.js            avvio
 js/state.js           stato condiviso + piccolo bus di eventi (market, recipes, profiles, company, view)
-js/store.js           localStorage: profili, dati per azienda, backup (formati compatibili con v21–v36)
+js/store.js           localStorage: profili e backup (formati compatibili con v21–v36)
 js/api.js             chiamate FIO pubbliche e autenticate
 js/markets.js         Mercati, scheda materiale, preferiti, cache dei prezzi
 js/history.js         storico e grafici della scheda materiale
 js/production.js      PROD · Ricette
-js/queues.js          code reali da FIO (Planner e Home) e avvisi di scadenza
+js/queues.js          code reali da FIO (Code e Home) e avvisi di scadenza
 js/notify.js          notifiche: browser o plugin nativo Android
 js/notifyView.js      pagina Altro › Notifiche
 js/alerts.js          alert di prezzo
-js/planner.js         Planner
 js/balance.js         Bilancio e Dashboard
 js/profiles.js        Profili, watchlist, backup
 js/fio.js             collegamento FIO in sola lettura
@@ -95,6 +94,25 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
   backup. «Scollega» la cancella. Serve al controllo in background delle code.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
+
+## Novità della v47
+
+- **Diagnostica FIO:** in Profili e FIO, sotto «Diagnostica», il pulsante «Copia risposta /workforce» legge i dati dei
+  lavoratori e li copia (primo elemento se è una lista), così si controllano i campi veri prima di usarli. Sola lettura,
+  non salva niente. Nessun altro cambiamento: M5 e M6 arriveranno dopo.
+
+## Novità della v46
+
+- **M1 · «finisce» corretto:** nel riepilogo di una linea l'orario «In coda … finisce» conta solo gli ordini in coda,
+  non quelli già in corso.
+- **M2 · Mercati «I miei materiali»:** al posto della lista che si fermava a 80, i preferiti e i materiali prodotti e
+  consumati dalle tue code FIO; tutti gli altri con la ricerca. Senza FIO collegato restano preferiti e ricerca.
+  I materiali dati ai lavoratori arriveranno con M5.
+- **M3 · Via la simulazione manuale:** tolto il Planner (scorte e ordini a mano) e il pulsante «Copia ricette dal
+  Planner» di Bilancio: lo scenario si compila solo a mano. In Code, ogni linea avvisa (stima) quando un materiale
+  finisce prima che un ordine possa partire, partendo dalle scorte FIO e senza il consumo dei lavoratori.
+  I backup nuovi non contengono più scorte e ordini manuali; quelli vecchi si importano ancora (quei dati sono ignorati).
+- **M4 · Cambi:** i comandi APEX `FX` e `FXP <altra valuta>/<base>` da copiare, nel verso del tasso da inserire.
 
 ## Novità della v45
 

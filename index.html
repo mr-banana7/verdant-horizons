@@ -183,90 +183,9 @@
             <div id="fioQueuesMeta" class="hint">Importa l'azienda da FIO in Profili per vedere code e scorte reali.</div>
             <div id="fioQueues" class="plan-list"></div>
             <div class="row fio-queue-actions">
-              <label id="fioBasePickLabel" hidden>Base<select id="fioBasePick"></select></label>
-              <button id="fioQueuesToPlanner" class="secondary" type="button" disabled>Usa scorte e code FIO nel Planner</button>
               <button id="fioQueuesRefresh" type="button">Aggiorna da FIO</button>
             </div>
           </section>
-        <details id="plannerFold" class="panel fold">
-          <summary>Simulazione: scorte e code manuali</summary>
-          <details class="info"><summary>ⓘ Come funziona la simulazione</summary>
-            <p>Simula gli eventi in ordine temporale. Inserisci le scorte disponibili <strong>adesso</strong>; non sottrarre
-            nuovamente gli ingredienti degli ordini già avviati. Un ordine in lavorazione aggiunge soltanto i prodotti alla
-            fine. Con «Usa scorte e code FIO nel Planner» tutto questo viene compilato dai dati reali.</p>
-          </details>
-          <label for="planHours">Orizzonte
-            <select id="planHours">
-              <option value="24">24 ore</option>
-              <option value="48">48 ore</option>
-              <option value="72" selected>72 ore</option>
-            </select>
-          </label>
-          <div class="panel">
-            <b>Magazzino iniziale</b>
-            <div class="row">
-              <label>Materiale<input id="planStockTicker" placeholder="H2O" maxlength="16" autocapitalize="characters" /></label>
-              <label>Quantità<input id="planStockQty" type="number" step="any" min="0" value="0" /></label>
-            </div>
-            <button id="planAddStock" class="secondary" type="button">Imposta scorta</button>
-            <div id="plannerCompanyBanner" class="muted-box">Dati locali del profilo attivo.</div>
-            <div id="planStockList" class="plan-list"></div>
-          </div>
-          <div class="panel">
-            <b>Produzioni e code</b>
-            <div class="row">
-              <label>Linea / edificio<input id="planLine" placeholder="RIG 1, FRM 2…" maxlength="40" /></label>
-              <label>Ricerca ricetta / prodotto
-                <input id="planRecipeSearch" type="search" placeholder="Cerca RIG, H2O, BEA…" autocomplete="off" />
-                <select id="planRecipe"><option value="">Carica ricette con Aggiorna</option></select>
-                <small id="planRecipeCount" class="micro-note">Digita per filtrare le ricette.</small>
-              </label>
-            </div>
-            <div class="panel custom-recipe">
-              <label><input type="checkbox" id="planCustom" /> Produzione manuale (se la ricetta non è presente)</label>
-              <div id="planCustomFields" hidden>
-                <div class="row">
-                  <label>Input, es. 6 H2O<input id="planCustomInputs" placeholder="6 H2O, 1 BEA" /></label>
-                  <label>Output, es. 24 H2O<input id="planCustomOutputs" placeholder="24 H2O" /></label>
-                </div>
-                <details class="info"><summary>ⓘ Dettagli</summary><p>Quantità per ciclo. Formato: numero + codice materiale, separati da virgola. Per le produzioni già
-                  attive gli input sono stati consumati e non vengono sottratti nuovamente.</p></details>
-              </div>
-            </div>
-            <div class="row">
-              <label>Stato
-                <select id="planState">
-                  <option value="queued">In coda · materiali necessari all'avvio</option>
-                  <option value="active">Già in lavorazione · ingredienti già consumati</option>
-                </select>
-              </label>
-            </div>
-            <div class="row">
-              <label>Tempo di produzione (ore:minuti)
-                <input id="planDuration" type="text" placeholder="Es. 8:50" autocomplete="off" />
-                <small class="micro-note">Accetta 8:50, 8h 50m oppure ore decimali (8,83).</small>
-              </label>
-              <label>Numero di cicli consecutivi<input id="planRepeat" type="number" min="1" max="30" value="1" /></label>
-            </div>
-            <details class="info"><summary>ⓘ Dettagli</summary><p>Indica <strong>tempo di produzione</strong> e <strong>numero di cicli complessivi</strong>. Se la produzione
-              è già avviata, il Planner simula <strong>un ciclo completo a partire da ora</strong>. Scrivi i tempi come
-              ore:minuti, senza convertirli in decimali. Gli ordini in coda partono automaticamente dopo quelli
-              precedenti della stessa linea, se i materiali bastano. Ogni linea esegue le proprie produzioni nell’ordine
-              inserito; i cicli consecutivi sono una simulazione della tua pianificazione. Non vengono simulate
-              commissioni e salari.</p></details>
-            <button id="planAddJob" class="secondary">Aggiungi alla linea</button>
-            <div id="planJobList" class="plan-list"></div>
-          </div>
-          <div class="row">
-            <button id="planRun">Analizza le code</button>
-            <button id="planClear" class="secondary">Azzera pianificazione</button>
-          </div>
-          <div id="planSummary" class="muted-box" role="status">Inserisci le scorte e almeno una produzione, poi avvia l'analisi.</div>
-          <div id="planTimeline" class="plan-list"></div>
-          <details class="info"><summary>ⓘ Dettagli</summary><p>Simulazione prudenziale: quando eventi diversi dipendono dallo stesso materiale e avvengono nello stesso
-            istante, l’ordine reale di avvio può differire. I blocchi vengono riprovati ai completamenti successivi;
-            l'app non modifica code o magazzini nel gioco.</p></details>
-        </details>
       </div>
 
       <!-- Altro -->
@@ -309,22 +228,19 @@
           </div>
           <div id="companyContext" class="panel">
             <b>Profilo operativo</b>
-            <div id="companyContextInfo" class="micro-note">Seleziona un profilo per mostrare scorte, code e edifici.</div>
+            <div id="companyContextInfo" class="micro-note">Seleziona un profilo per mostrare gli edifici.</div>
             <div class="row">
-              <button id="companyOpenPlanner" class="secondary">Apri Planner</button>
+              <button id="companyOpenQueues" class="secondary">Apri Code</button>
               <button id="companyOpenProfiles" class="secondary">Gestisci profili</button>
             </div>
           </div>
           <div id="dashDataStatus" class="muted-box">Premi Aggiorna per caricare prezzi e ricette.</div>
           <div id="dashCompanySync" class="panel">
             <b>Collega il profilo aziendale</b>
-            <details class="info"><summary>ⓘ Dettagli</summary><p>Edifici dal profilo e produzioni del Planner sono due fonti distinte. Puoi importare una copia delle ricette
-              FIO e delle produzioni manuali del Planner nello scenario economico, senza modificare le code reali.
-              Verifica sempre durata ed efficienza: questa analisi è teorica.</p></details>
+            <details class="info"><summary>ⓘ Dettagli</summary><p>Gli edifici del profilo e lo scenario economico sono due cose distinte: le produzioni dello scenario
+              si aggiungono a mano e non toccano le code reali. Verifica sempre durata ed efficienza: questa analisi è teorica.</p></details>
             <div id="dashCompanyFacilities" class="muted-box">Seleziona un profilo con edifici registrati.</div>
-            <div id="dashPlannerReview" class="micro-note"></div>
             <div class="row">
-              <button id="dashImportPlanner" class="secondary">Copia ricette dal Planner</button>
               <button id="dashClearScenario" class="secondary">Svuota scenario</button>
             </div>
           </div>
@@ -387,7 +303,7 @@
           <div class="panel fio-connection">
             <b>Collegamento FIO · sola lettura</b>
             <details class="info"><summary>ⓘ Dettagli</summary><p>Verifica l'accesso alle tue informazioni FIO e controlla se sono disponibili dati su basi, magazzini e
-              produzioni. È un primo test: non modifica automaticamente il Planner e non invia ordini al gioco.</p></details>
+              produzioni. È un primo test: non invia ordini al gioco.</p></details>
             <label>Username di gioco / FIO
               <input id="profileFioUser" maxlength="80" placeholder="Il tuo username su APEX" autocomplete="off" />
               <small class="micro-note">Non occorre creare prima un profilo aziendale.</small>
@@ -410,6 +326,13 @@
               Non collegato. La chiave non viene salvata sul dispositivo e va reinserita quando riapri l'app.
             </div>
             <div id="fioConnectionResults" class="fio-data-status"></div>
+            <details class="info"><summary>Diagnostica: copia la risposta di FIO sui lavoratori</summary>
+              <p>Serve a controllare i campi veri di <code>/workforce</code> prima di usarli. Legge soltanto, non salva niente e non
+                cambia il profilo. Servono username salvato nel profilo e chiave API (la risposta non contiene la chiave).
+                Se è una lista, copia solo il primo elemento.</p>
+              <button id="fioCopyRaw" class="secondary" type="button">Copia risposta /workforce</button>
+              <textarea id="fioRawOut" class="fio-raw" readonly rows="8" hidden aria-label="Risposta di FIO"></textarea>
+            </details>
             <details class="info"><summary>ⓘ Dettagli</summary><p>La chiave è inviata soltanto a https://rest.fnar.net nell'header Authorization, tramite HTTPS. Non è
               inserita nell'URL, nei profili o nei backup. Usa questa funzione solo nella tua copia affidabile dell'app.
               Il browser e i dispositivi non sono un archivio di credenziali completamente isolato. In caso di dubbi puoi
@@ -422,8 +345,7 @@
           </div>
           <div id="profileList" class="plan-list"></div>
           <details class="info"><summary>ⓘ Dettagli</summary><p>Dati salvati esclusivamente nel browser di questo dispositivo: cancellando i dati del sito potrebbero andare
-            persi. L’importazione FIO crea il profilo e registra basi ed edifici disponibili. Le code FIO compaiono in «Code»;
-            il Planner cambia solo quando lo chiedi tu.</p></details>
+            persi. L’importazione FIO crea il profilo e registra basi ed edifici disponibili. Le code FIO compaiono in «Code».</p></details>
         </section>
       </div>
 
@@ -494,6 +416,11 @@
           </label>
           <div id="fxRates" class="row"></div>
           <div id="fxRatesInfo" class="hint"></div>
+        </section>
+        <section class="panel">
+          <b>In APEX</b>
+          <p class="micro-note">Comandi da copiare per leggere i tassi nel gioco. I tassi qui sopra restano da inserire a mano.</p>
+          <div id="fxCommands" class="command-list"></div>
         </section>
         <section class="panel">
           <b>Converti</b>

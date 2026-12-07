@@ -28,7 +28,7 @@ export function price(ticker, side) {
 //   market    selected Exchange rows changed (or were cleared)
 //   recipes   FIO recipes loaded
 //   profiles  profile list or active profile changed
-//   company   planner stocks/jobs of the active company changed
+//   company   the active company changed (profile switched or backup restored)
 //   view      a section was shown (name)
 const handlers = new Map();
 export function on(name, fn) {

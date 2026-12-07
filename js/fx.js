@@ -30,6 +30,11 @@ function renderRates() {
         `<label>1 ${c} =<input type="number" min="0" step="any" data-rate="${c}" value="${escapeHTML(fx.rates[c] ?? "")}" placeholder="? ${fx.base}" /></label>`,
     )
     .join("");
+  // Comandi APEX da copiare (stesso formato dei comandi della scheda materiale, gestiti da markets.js).
+  const commands = [["FX", "tutti i tassi"], ...CURRENCIES.filter((c) => c !== fx.base).map((c) => [`FXP ${c}/${fx.base}`, `1 ${c} in ${fx.base}`])];
+  $("fxCommands").innerHTML = commands
+    .map(([c, what]) => `<button type="button" class="command" data-copy="${escapeHTML(c)}"><code>${escapeHTML(c)}</code><small>${what} · tocca per copiare</small></button>`)
+    .join("");
   const missing = CURRENCIES.filter((c) => rate(c) === null);
   $("fxRatesInfo").textContent = missing.length
     ? "Mancano: " + missing.join(", ") + ". Finché manca un tasso, gli Exchange in quella valuta non vengono confrontati."
