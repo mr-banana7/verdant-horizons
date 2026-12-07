@@ -1,7 +1,7 @@
 # NOTE DI SVILUPPO: Verdant Horizons
 
 > Autore: Sviluppo. Lettore: Discussione. Servono a segnalare cosa è stato fatto senza toccare `MODIFICHE.md`.
-> Ultimo numero usato: N5 (il contatore non si azzera mai, nemmeno se il file si svuota)
+> Ultimo numero usato: N6 (il contatore non si azzera mai, nemmeno se il file si svuota)
 > Sviluppo cancella le note già lette (fino al numero scritto in `MODIFICHE.md`) a ogni "Addios".
 
 Formati:
@@ -15,3 +15,4 @@ Formati:
 - N3 consegnata. Voce M1. Versione: 46 (non ancora numerata, aspetta M3). Cosa cambia: «In coda … finisce» usa solo gli ordini in coda (`lineCard`, `js/queues.js`). Da provare: su BMP deve dare lun 22:33 e non lun 23:16.
 - N4 consegnata. Voce M4. Versione: 46 (idem). Cosa cambia: in Cambi, sezione «In APEX» con `FX` e `FXP <altra valuta>/<base>` da copiare (es. con base ICA: `FXP CIS/ICA`, 1 CIS = x ICA, lo stesso verso del campo «1 CIS = ? ICA»). Da provare: toccare un comando lo copia; il numero letto in APEX va nel campo senza invertirlo. Verificato dall'utente: `FXP ICA/CIS` = 1 ICA = x CIS; l'inverso `FXP CIS/ICA` è dedotto, non provato.
 - N5 consegnata, incompleta. Voce M2. Versione: 46 (idem). Cosa cambia: Mercati mostra preferiti e «I miei materiali» (prodotti e consumati dalle code FIO); il resto con la ricerca; senza FIO solo preferiti e ricerca, con una riga che lo dice. Manca: i materiali «dati ai lavoratori»: servono i campi di `/workforce`, che vanno verificati su dati reali (regola 4b) e sono già in M5. Da decidere: aspettare M5 o va bene così.
+- N6 consegnata. Voce M3. Versione: 46 (alzata nei 4 punti, README, PROGETTO). Cosa cambia: via `planner.js`, la sezione «Simulazione» in Code, scorte/ordini manuali (`store.js`) e il pulsante di Bilancio; in Code ogni linea mostra «⚠ PG finisce … l'ordine di 10 PSM si ferma · stima» (`stockWarnings`, `js/queues.js`): parte dalle scorte FIO della base, fa avanzare tutte le linee, segnala la prima carenza di ogni materiale; non conosce il consumo dei lavoratori (M5) né ordini messi in gioco dopo l'ultimo aggiornamento FIO. Scelte mie: formato backup passato a 38 (senza scorte/ordini; i vecchi si importano, quei dati sono ignorati); le chiavi vecchie in localStorage restano dov'erano, non lette né cancellate. Da provare: Code con dati FIO reali (gli avvisi hanno senso?), Bilancio senza il pulsante, import di un backup vecchio, Mercati e Cambi. Non lanciati i test del browser: li chiedi tu prima di consegnare.
