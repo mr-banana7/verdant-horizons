@@ -110,13 +110,16 @@ function rowHTML(row) {
   return `<button type="button" class="market-row" data-material="${escapeHTML(row.ticker)}"><span class="mr-name"><b>${escapeHTML(row.ticker)}</b><small>${escapeHTML(row.name || "")}</small></span><span class="mr-price"><span>${money(row.bid)} ${change(row)}</span><small>Ask ${money(row.ask)}</small></span></button>`;
 }
 
-/** Materials the company produces or consumes, read from the FIO production snapshot (M2). */
+/** Materials the company produces, consumes or gives to its workers, read from the FIO snapshot (M2, M5). */
 function myMaterials() {
   const snap = activeProfile()?.fioSnapshot;
   const out = new Set();
-  for (const b of snap?.bases || [])
+  for (const b of snap?.bases || []) {
     for (const l of b.lines || [])
       for (const o of l.orders || []) for (const p of [...(o.inputs || []), ...(o.outputs || [])]) out.add(p.ticker);
+    // Workers: only what they really use now (FIO UnitsPerInterval above zero).
+    for (const t of b.workers?.types || []) for (const n of t.needs || []) if (n.perInterval > 0) out.add(n.ticker);
+  }
   return out;
 }
 
@@ -146,7 +149,7 @@ function renderMarketList() {
     body =
       head(`I miei materiali · Bid su ${escapeHTML(market.loadedMarket)}`) +
       (rows.map(rowHTML).join("") || '<div class="hint">Nessun materiale delle tue code è quotato su questo Exchange.</div>') +
-      '<div class="hint">Prodotti e consumati dalle tue code FIO. Gli altri materiali: usa la ricerca.</div>';
+      '<div class="hint">Prodotti e consumati dalle tue code FIO e usati dai tuoi lavoratori. Gli altri materiali: usa la ricerca.</div>';
   } else {
     body = '<div class="hint">Importa l\'azienda da FIO in Profili per vedere qui i materiali che produci e consumi. Intanto: preferiti e ricerca.</div>';
   }

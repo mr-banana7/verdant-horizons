@@ -39,6 +39,31 @@ function readOrder(o) {
   };
 }
 
+/**
+ * Workers of one site from FIO /workforce (fields checked on a real response, 7 Dec 2026):
+ * Workforces[] {WorkforceTypeName, Population, WorkforceNeeds[] {MaterialTicker, Essential,
+ * UnitsPerInterval, UnitsPerOneHundred}}. UnitsPerInterval is what the whole population uses per
+ * interval (population / 100 x UnitsPerOneHundred). That the interval is one day is NOT in the
+ * data: it is an assumption (it matches the game's known values), so anything built on it is an estimate.
+ * A field that is missing or not a number is dropped, never replaced by a guess.
+ */
+export const WORKER_INTERVAL_MS = 86400e3;
+
+function readWorkers(site) {
+  const types = (Array.isArray(site?.Workforces) ? site.Workforces : [])
+    .slice(0, 10)
+    .map((w) => ({
+      type: String(w?.WorkforceTypeName || "").slice(0, 20),
+      population: num(w?.Population),
+      needs: (Array.isArray(w?.WorkforceNeeds) ? w.WorkforceNeeds : [])
+        .slice(0, 40)
+        .map((n) => ({ ticker: code(n?.MaterialTicker), perInterval: num(n?.UnitsPerInterval), per100: num(n?.UnitsPerOneHundred), essential: !!n?.Essential }))
+        .filter((n) => isTicker(n.ticker) && n.perInterval !== null && n.perInterval >= 0),
+    }))
+    .filter((t) => t.type && t.population !== null && t.population >= 0);
+  return types.length ? { seenAt: fioTime(site?.Timestamp), types } : null;
+}
+
 /** FIO "Timestamp" of a line (ISO, usually UTC without "Z") in ms, or null. */
 function fioTime(v) {
   if (typeof v === "number") return Number.isFinite(v) && v > 0 ? v : null;
@@ -62,11 +87,11 @@ const sameText = (a, b) => !!a && !!b && String(a).toLowerCase() === String(b).t
  * Bases with stocks and production lines from the raw FIO responses.
  * `sites` are the already-parsed /sites entries ({planet, siteId}).
  */
-export function buildSnapshot(sites, storage, production) {
-  const bases = sites.map((s) => ({ planet: s.planet, siteId: s.siteId, stocks: {}, stocksKnown: false, lines: [] }));
+export function buildSnapshot(sites, storage, production, workforce = { status: 0 }) {
+  const bases = sites.map((s) => ({ planet: s.planet, siteId: s.siteId, stocks: {}, stocksKnown: false, workers: null, lines: [] }));
   const baseFor = (siteId, ...names) => {
     let b = bases.find((x) => x.siteId && x.siteId === siteId) || bases.find((x) => names.some((n) => sameText(x.planet, n)));
-    if (!b) bases.push((b = { planet: String(names.find(Boolean) || "Base").slice(0, 80), siteId: String(siteId || ""), stocks: {}, stocksKnown: false, lines: [] }));
+    if (!b) bases.push((b = { planet: String(names.find(Boolean) || "Base").slice(0, 80), siteId: String(siteId || ""), stocks: {}, stocksKnown: false, workers: null, lines: [] }));
     return b;
   };
 
@@ -97,10 +122,19 @@ export function buildSnapshot(sites, storage, production) {
     }
   }
 
+  // Workers only enrich bases already known: an unmatched site is ignored, not turned into a base.
+  if (workforce.status === 200 && Array.isArray(workforce.data))
+    for (const w of workforce.data.slice(0, 30)) {
+      if (!w || typeof w !== "object") continue;
+      const b = bases.find((x) => x.siteId && x.siteId === w.SiteId) || bases.find((x) => sameText(x.planet, w.PlanetName) || sameText(x.planet, w.PlanetNaturalId));
+      if (b) b.workers = readWorkers(w);
+    }
+
   return {
     syncedAt: new Date().toISOString(),
     productionStatus: production.status,
     storageStatus: storage.status,
+    workforceStatus: workforce.status,
     bases: anyData ? bases.filter((b) => b.lines.length || b.stocksKnown) : [],
   };
 }
@@ -214,6 +248,31 @@ export function stockWarnings(base, now, since) {
     }
   }
   return warnings;
+}
+
+/**
+ * Per material the workers of a base use: FIO stock, FIO consumption per interval, and when the
+ * stock runs out. The time is an ESTIMATE: it takes the interval as one day (WORKER_INTERVAL_MS),
+ * counts only the workers and starts from the moment the stocks were read. null when the base has
+ * no workers data or no stock data.
+ */
+export function workerSupply(base, since) {
+  if (!base.workers || !base.stocksKnown) return null;
+  const use = new Map();
+  for (const t of base.workers.types)
+    for (const n of t.needs) {
+      if (!(n.perInterval > 0)) continue;
+      const cur = use.get(n.ticker) || { perInterval: 0, essential: false };
+      cur.perInterval += n.perInterval;
+      cur.essential ||= n.essential;
+      use.set(n.ticker, cur);
+    }
+  return [...use]
+    .map(([ticker, u]) => {
+      const stock = base.stocks[ticker] || 0;
+      return { ticker, stock, perInterval: u.perInterval, essential: u.essential, runsOut: since + (stock / u.perInterval) * WORKER_INTERVAL_MS };
+    })
+    .sort((a, b) => a.runsOut - b.runsOut);
 }
 
 // ---- Formatting ----
@@ -379,10 +438,10 @@ export function applyBackgroundProduction(raw, at) {
   const next = buildSnapshot(p.fioSites || [], { status: 0 }, { status: 200, data: raw });
   for (const b of next.bases) {
     const old = snap.bases.find((x) => (x.siteId && x.siteId === b.siteId) || x.planet === b.planet);
-    if (old) Object.assign(b, { stocks: old.stocks, stocksKnown: old.stocksKnown });
+    if (old) Object.assign(b, { stocks: old.stocks, stocksKnown: old.stocksKnown, workers: old.workers ?? null });
   }
   next.bases.push(...snap.bases.filter((o) => o.stocksKnown && !next.bases.some((b) => b.planet === o.planet)));
-  p.fioSnapshot = { ...next, syncedAt: new Date(at).toISOString(), storageStatus: snap.storageStatus };
+  p.fioSnapshot = { ...next, syncedAt: new Date(at).toISOString(), storageStatus: snap.storageStatus, workforceStatus: snap.workforceStatus };
   commitProfiles();
   return true;
 }
@@ -414,16 +473,41 @@ export function renderQueues() {
 
   syncNotifications();
 
-  // Home: the next lines to run out of work.
+  // Home: one block per base, with the next lines to run out of work and the workers' supplies.
   const home = $("homeQueues");
   if (!snap) home.textContent = "Importa l'azienda da FIO per vedere le code.";
   else {
-    const rows = lines.filter((l) => l.state.sortKey !== Infinity).slice(0, 5);
-    home.innerHTML = rows.length
-      ? rows.map((l) => `<div class="home-queue ${l.state.kind}"><span>${escapeHTML(l.title)}</span><span class="home-queue-when">${escapeHTML(l.state.label)}</span></div>`).join("") +
-        `<div class="mini">Dati FIO di ${escapeHTML(ago(snap.syncedAt, now))}.</div>`
-      : lines.length ? "Tutte le linee hanno ordini ricorrenti." : "Nessuna coda in FIO.";
+    const since = new Date(snap.syncedAt).getTime();
+    const blocks = snap.bases.map((b) => {
+      const rows = lines.filter((l) => l.base === b && l.state.sortKey !== Infinity).slice(0, 3);
+      const queueHtml = rows.length
+        ? rows.map((l) => `<div class="home-queue ${l.state.kind}"><span>${escapeHTML(l.line.building)}</span><span class="home-queue-when">${escapeHTML(l.state.label)}</span></div>`).join("")
+        : b.lines.length ? '<div class="hint">Tutte le linee hanno ordini ricorrenti.</div>' : '<div class="hint">Nessuna coda in FIO.</div>';
+      return `<div class="home-base"><b>${escapeHTML(b.planet || "Base")}</b>${queueHtml}${supplyHtml(b, snap, since, now)}</div>`;
+    });
+    home.innerHTML = (blocks.length ? blocks.join("") : "Nessuna coda in FIO.") + `<div class="mini">Dati FIO di ${escapeHTML(ago(snap.syncedAt, now))}. Scorte e consumo dei lavoratori sono dati FIO; l'ora in cui finiscono è una stima.</div>`;
   }
+}
+
+/** Workers' supplies of a base for the Home: FIO figures plus the estimated end, or why there is no figure. */
+function supplyHtml(b, snap, since, now) {
+  const note = (t) => `<div class="hint home-supply">${t}</div>`;
+  if (!b.workers) {
+    const st = snap.workforceStatus;
+    return note(
+      st === 204 ? "Lavoratori: FIO non ha ancora i dati (apri la schermata nel gioco con FIO Client attivo)." :
+      st === 200 ? "Lavoratori: FIO non ha dati per questa base." :
+      st > 0 ? `Lavoratori: dato non disponibile (HTTP ${st}).` : "Lavoratori: dato non disponibile, aggiorna da FIO.",
+    );
+  }
+  if (!b.stocksKnown) return note("Lavoratori: le scorte della base non sono disponibili da FIO.");
+  const supply = workerSupply(b, since);
+  if (!supply.length) return note("Lavoratori: nessun consumo (popolazione 0).");
+  const row = (s) => {
+    const left = s.runsOut - now;
+    return `<div class="home-queue home-supply${left <= 0 ? " idle" : left <= 2 * 86400e3 ? " soon" : ""}"><span><button type="button" class="tk" data-material="${escapeHTML(s.ticker)}">${escapeHTML(s.ticker)}</button> ${escapeHTML(money(s.stock).replace(/,00$/, ""))}${s.essential ? "" : " · lusso"}</span><span class="home-queue-when">${left <= 0 ? "finita (stima)" : escapeHTML("finisce " + clock(s.runsOut, now) + " · stima")}</span></div>`;
+  };
+  return `<div class="mini home-supply">Scorte per i lavoratori (le prime a finire)</div>${supply.slice(0, 3).map(row).join("")}`;
 }
 
 async function refresh() {
