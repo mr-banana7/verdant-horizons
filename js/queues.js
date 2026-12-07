@@ -236,7 +236,8 @@ function lineCard({ line, s, state, title }, now) {
   const current = sim.filter((p) => p.start <= now && p.end > now);
   // Future repeats of recurring orders are not listed: the ↻ on the order says it.
   const waiting = sim.filter((p) => p.start > now && !p.again).sort((a, b) => a.start - b.start);
-  const lastEnd = Math.max(...sim.filter((p) => !p.again).map((p) => p.end));
+  // «finisce» riguarda solo gli ordini in coda: quelli già in corso non contano (M1).
+  const lastEnd = waiting.length ? Math.max(...waiting.map((p) => p.end)) : null;
   const bar = (p) => {
     const pct = Math.max(0, Math.min(100, ((now - p.start) / (p.end - p.start)) * 100));
     return `<div class="queue-bar${p.fio ? "" : " sim"}"><div style="width:${pct.toFixed(1)}%"></div></div>`;
