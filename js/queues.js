@@ -4,12 +4,11 @@
 // StartedEpochMs, CompletionEpochMs, Recurring, IsHalted; stores with Type "STORE" and
 // StorageItems[{MaterialTicker, MaterialAmount}].
 import { emit, on } from "./state.js";
-import { db, activeProfile, commitPlanner, commitProfiles } from "./store.js";
-import { recipeLabel } from "./production.js";
+import { activeProfile, commitProfiles } from "./store.js";
 import { showView } from "./nav.js";
 import { hasFioSession, importCompany } from "./fio.js";
 import { GROUP, scheduleGroup, settings } from "./notify.js";
-import { $, code, escapeHTML, fillSelect, isTicker, money } from "./util.js";
+import { $, code, escapeHTML, isTicker, money } from "./util.js";
 
 const SOON_MS = 2 * 3600e3; // a line free within 2 h is highlighted
 const OLD_SNAPSHOT_MS = 6 * 3600e3;
@@ -110,8 +109,7 @@ export function buildSnapshot(sites, storage, production) {
 
 /**
  * Real timeline of one line: running orders end at CompletionEpochMs; queued orders take the
- * first building that frees up (as the game does). Inputs are not checked here: that is the
- * Planner's job.
+ * first building that frees up (as the game does). Inputs are not checked here: see stockWarnings.
  */
 export function scheduleLine(line, now) {
   const active = line.orders.filter((o) => !o.halted);
@@ -181,6 +179,43 @@ export function simulateLine(line, now) {
   return items.sort((a, b) => a.end - b.end || a.start - b.start);
 }
 
+/**
+ * Estimate: materials that run out before an order can start (M3). Starts from the FIO stocks of
+ * the base and moves all its lines on with simulateLine: orders already running have consumed
+ * their inputs, estimated orders consume them when they start, every order that ends adds its
+ * products (only those ending after the stocks were read: earlier ones are already in them).
+ * Reports the first shortage of each material. It does not know what the workers consume, nor
+ * orders added in the game after the last FIO update.
+ */
+export function stockWarnings(base, now, since) {
+  if (!base.stocksKnown) return [];
+  const events = [];
+  for (const line of base.lines)
+    for (const it of simulateLine(line, now)) {
+      if (it.end > since) events.push({ t: it.end, kind: 0, it, line });
+      if (!it.fio && it.start >= now) events.push({ t: it.start, kind: 1, it, line });
+    }
+  events.sort((a, b) => a.t - b.t || a.kind - b.kind); // at the same time products come in before inputs go out
+  const stocks = { ...base.stocks };
+  const seen = new Set();
+  const warnings = [];
+  for (const e of events) {
+    if (e.kind === 0) {
+      for (const p of e.it.order.outputs) stocks[p.ticker] = (stocks[p.ticker] || 0) + p.amount;
+      continue;
+    }
+    for (const p of e.it.order.inputs) {
+      const have = stocks[p.ticker] || 0;
+      if (have + 1e-8 < p.amount && !seen.has(p.ticker)) {
+        seen.add(p.ticker);
+        warnings.push({ line: e.line, order: e.it.order, ticker: p.ticker, at: e.t, missing: p.amount - have });
+      }
+      stocks[p.ticker] = Math.max(0, have - p.amount);
+    }
+  }
+  return warnings;
+}
+
 // ---- Formatting ----
 
 function span(ms) {
@@ -221,15 +256,17 @@ const snapshot = () => activeProfile()?.fioSnapshot;
 function allLines(now) {
   const snap = snapshot();
   if (!snap) return [];
-  return snap.bases.flatMap((b) =>
-    b.lines.map((line) => {
+  const since = new Date(snap.syncedAt).getTime();
+  return snap.bases.flatMap((b) => {
+    const warnings = stockWarnings(b, now, since);
+    return b.lines.map((line) => {
       const s = scheduleLine(line, now);
-      return { base: b, line, s, state: lineState(s, now), title: line.building + (b.planet ? " · " + b.planet : "") };
-    }),
-  );
+      return { base: b, line, s, state: lineState(s, now), title: line.building + (b.planet ? " · " + b.planet : ""), warnings: warnings.filter((w) => w.line === line) };
+    });
+  });
 }
 
-function lineCard({ line, s, state, title }, now) {
+function lineCard({ line, s, state, title, warnings }, now) {
   // Reality (FIO) vs estimate (the app moves the queue on from the FIO data).
   const sim = simulateLine(line, now);
   const done = sim.filter((p) => p.end <= now);
@@ -264,6 +301,12 @@ function lineCard({ line, s, state, title }, now) {
           `<div class="queue-order queued">⋯ ${productText(p.order)}${p.order.recurring ? " · ↻" : ""} · parte ${escapeHTML(clock(p.start, now))}, fine ${escapeHTML(clock(p.end, now))}</div>`,
       )
       .join("") + (waiting.length > SHOWN ? `<div class="queue-order queued">… e altri ${waiting.length - SHOWN}</div>` : "");
+  const warnHtml = (warnings || [])
+    .map(
+      (w) =>
+        `<div class="queue-order queue-warn">⚠ <button type="button" class="tk" data-material="${escapeHTML(w.ticker)}">${escapeHTML(w.ticker)}</button> finisce ${escapeHTML(clock(w.at, now))}: l'ordine di ${productText(w.order)} si ferma · stima, senza il consumo dei lavoratori</div>`,
+    )
+    .join("");
   const orders = doneHtml + currentHtml;
   const idleSlots = s.slots - s.running;
   const more = [
@@ -274,7 +317,7 @@ function lineCard({ line, s, state, title }, now) {
   ]
     .filter(Boolean)
     .join(" · ");
-  return `<div class="queue-line ${state.kind}"><div class="queue-head"><strong>${escapeHTML(title)}</strong><span class="queue-end">${escapeHTML(state.label)}</span></div>${orders}${queuedHtml}<div class="queue-more">${escapeHTML(more)}</div>${seenText(line, now)}</div>`;
+  return `<div class="queue-line ${state.kind}"><div class="queue-head"><strong>${escapeHTML(title)}</strong><span class="queue-end">${escapeHTML(state.label)}</span></div>${orders}${queuedHtml}${warnHtml}<div class="queue-more">${escapeHTML(more)}</div>${seenText(line, now)}</div>`;
 }
 
 /** When FIO saw the line: anything changed in the game after that is not here. */
@@ -293,7 +336,6 @@ function ago(iso, now) {
   return ms < 60000 ? "adesso" : span(ms) + " fa";
 }
 
-let hadSnapshot = null;
 let notifiedFor = "";
 let scheduledKeys = [];
 
@@ -348,18 +390,8 @@ export function applyBackgroundProduction(raw, at) {
 export function renderQueues() {
   const now = Date.now();
   const snap = snapshot();
-  // Without FIO data the manual simulation is the useful part: open it; with FIO data fold it away.
-  if (hadSnapshot !== !!snap) {
-    hadSnapshot = !!snap;
-    $("plannerFold").open = !snap;
-  }
   const meta = $("fioQueuesMeta");
   const list = $("fioQueues");
-  const toPlanner = $("fioQueuesToPlanner");
-  const basePick = $("fioBasePick");
-  toPlanner.disabled = !snap?.bases.length;
-  $("fioBasePickLabel").hidden = !(snap?.bases.length > 1);
-  if (snap?.bases.length) fillSelect(basePick, snap.bases.map((b, i) => [String(i), b.planet || "Base " + (i + 1)]));
 
   const lines = allLines(now).sort((a, b) => a.state.sortKey - b.state.sortKey);
   if (!snap) {
@@ -375,7 +407,7 @@ export function renderQueues() {
       (oldestSeen(snap) ? ` FIO li ha raccolti dal gioco ${ago(oldestSeen(snap), now)} (la linea meno recente): se dopo hai cambiato le code, qui non si vede.` : "") +
       (old ? " Sono vecchi: gli ordini messi in coda dopo non compaiono." : "") +
       missing +
-      " Gli orari tengono conto della durata reale; i materiali li verifica il Planner.";
+      " Gli orari tengono conto della durata reale; gli avvisi sui materiali sono stime dalle scorte FIO.";
     meta.className = old ? "hint warning" : "hint";
     list.innerHTML = (lines.length ? '<div class="queue-legend">▸ barra piena: dato FIO · ▹ barra a righe e corsivo: stima dell\'app</div>' : "") + lines.map((l) => lineCard(l, now)).join("") || (missing ? "" : '<div class="hint">Nessuna linea di produzione in FIO.</div>');
   }
@@ -392,54 +424,6 @@ export function renderQueues() {
         `<div class="mini">Dati FIO di ${escapeHTML(ago(snap.syncedAt, now))}.</div>`
       : lines.length ? "Tutte le linee hanno ordini ricorrenti." : "Nessuna coda in FIO.";
   }
-}
-
-// ---- FIO -> Planner ----
-
-function toPlanner() {
-  const snap = snapshot();
-  const base = snap?.bases[Number($("fioBasePick").value) || 0];
-  if (!base) return;
-  const now = Date.now();
-  const jobs = [];
-  let skipped = 0;
-  for (const line of base.lines) {
-    const s = scheduleLine(line, now);
-    for (let slot = 0; slot < s.slots; slot++)
-      for (const p of s.plan.filter((x) => x.slot === slot).sort((a, b) => a.start - b.start)) {
-        if (p.running && p.end <= now) {
-          skipped++; // finished after the snapshot: its output is (or will be) in the next sync
-          continue;
-        }
-        const o = p.order;
-        jobs.push({
-          line: `${line.building} ${slot + 1}`,
-          state: p.running ? "active" : "queued",
-          at: p.running ? Math.max(0.01, (p.end - now) / 3600e3) : 0,
-          duration: o.durationMs / 3600e3,
-          repeat: 1,
-          label: recipeLabel({ building: line.building, name: o.recipe, inputs: o.inputs, outputs: o.outputs }) + (o.recurring ? " · ricorrente" : ""),
-          inputs: o.inputs,
-          outputs: o.outputs,
-        });
-      }
-  }
-  const profile = activeProfile();
-  const stocksNote = base.stocksKnown ? `${Object.keys(base.stocks).length} materiali del magazzino` : "nessun dato di magazzino (le scorte attuali restano)";
-  const ok = confirm(
-    `Sostituire scorte e code del Planner di «${profile.name}» con i dati FIO di ${base.planet || "questa base"} (aggiornati ${ago(snap.syncedAt, now)})?\n\n` +
-      `• ${jobs.length} ordini, con l'orario di fine reale per quelli in corso\n• ${stocksNote}\n` +
-      (skipped ? `• ${skipped} ordini già finiti dopo l'ultimo aggiornamento sono esclusi\n` : "") +
-      "• Gli ordini ricorrenti sono inclusi una sola volta.",
-  );
-  if (!ok) return;
-  if (base.stocksKnown) db.stocks = { ...base.stocks };
-  db.jobs = jobs;
-  commitPlanner();
-  $("planSummary").textContent = `Planner caricato da FIO: ${jobs.length} ordini${base.stocksKnown ? " e magazzino" : ""} di ${base.planet}. Premi «Analizza le code» per la simulazione.`;
-  $("planTimeline").replaceChildren();
-  $("plannerFold").open = true;
-  $("planSummary").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 async function refresh() {
@@ -461,7 +445,6 @@ async function refresh() {
 }
 
 export function initQueues() {
-  $("fioQueuesToPlanner").addEventListener("click", toPlanner);
   $("fioQueuesRefresh").addEventListener("click", refresh);
   $("homeFioRefresh").addEventListener("click", refresh);
   on("profiles", renderQueues);

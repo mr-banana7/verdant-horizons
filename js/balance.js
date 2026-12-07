@@ -1,6 +1,6 @@
 // Bilancio: price-based scenario ledger per company, plus home overview tiles.
 import { market, recipes, price, CURRENCY, on } from "./state.js";
-import { KEYS, db, companyData, setActiveProfile } from "./store.js";
+import { KEYS, db, setActiveProfile } from "./store.js";
 import { showView } from "./nav.js";
 import { recipeLabel, findRecipe } from "./production.js";
 import { $, escapeHTML, fillSelect, isPlainObject, isTicker, money, moneyOrDash, readJSON, writeJSON } from "./util.js";
@@ -72,7 +72,7 @@ function syncRecipes() {
   renderBalance();
 }
 
-// ---- Planner -> scenario ----
+// ---- Company context ----
 
 /** "FRM x2, RIG 3" -> {FRM: 2, RIG: 3} */
 function parseBuildings(raw) {
@@ -84,72 +84,21 @@ function parseBuildings(raw) {
   return out;
 }
 
-const sameParts = (a, b) => {
-  const canonical = (x) => (Array.isArray(x) ? x : []).map((z) => String(z.ticker || "") + ":" + Number(z.amount)).sort().join("|");
-  return canonical(a) === canonical(b);
-};
-
-/** The unique FIO recipe matching a Planner job, or null. */
-function matchRecipe(j) {
-  if (!j || !Array.isArray(j.inputs) || !Array.isArray(j.outputs) || String(j.label || "").startsWith("MAN ·")) return null;
-  const found = recipes.list.filter((r) => r.valid && r.hours > 0 && sameParts(r.inputs, j.inputs) && sameParts(r.outputs, j.outputs));
-  return found.length === 1 ? found[0] : null;
-}
-
-const isManualCandidate = (j) => Number(j.duration) > 0 && Array.isArray(j.outputs) && j.outputs.length && Array.isArray(j.inputs);
-
 function renderCompanyContext() {
   const p = db.profiles.find((x) => x.name === $("dashProfile").value);
   const facilities = $("dashCompanyFacilities");
-  const review = $("dashPlannerReview");
   const active = db.profiles.find((x) => x.name === db.activeProfile);
   const units = Object.entries(parseBuildings(active?.buildings)).map(([k, n]) => k + " ×" + n);
   const where = (active?.planet ? active.planet + " · " : "") + (units.length ? units.join(" · ") : active?.buildings || "Edifici non configurati");
-  $("companyContextInfo").textContent = `${active?.name || "Senza profilo"} · ${where} · ${Object.keys(db.stocks).length} materiali nelle scorte · ${db.jobs.length} ordini Planner.`;
+  $("companyContextInfo").textContent = `${active?.name || "Senza profilo"} · ${where}.`;
   if (!p) {
     facilities.textContent = "Nessun profilo aziendale selezionato. Le simulazioni restano disponibili senza profilo.";
-    review.textContent = "";
     return;
   }
   const buildings = Object.entries(parseBuildings(p.buildings));
   facilities.textContent = buildings.length
     ? "Edifici registrati: " + buildings.map(([k, n]) => k + " ×" + n).join(" · ")
     : "Non riesco a leggere gli edifici dal profilo. Formato suggerito: FRM x2, RIG x2, FP x1.";
-  const st = companyData(p.name) || { jobs: [], stocks: {} };
-  const jobs = st.jobs || [];
-  const recognized = jobs.filter(matchRecipe).length;
-  const manual = jobs.filter((j) => !matchRecipe(j) && isManualCandidate(j)).length;
-  review.textContent = `Planner: ${jobs.length} ordini · ${Object.keys(st.stocks || {}).length} materiali · ${recognized} ordini FIO e ${manual} ordini manuali importabili. Gli ordini senza durata non vengono importati.`;
-}
-
-function importPlanner() {
-  const name = $("dashProfile").value;
-  if (!name) return alert("Seleziona prima un profilo aziendale.");
-  if (!db.profiles.some((x) => x.name === name)) return alert("Profilo aziendale non trovato.");
-  const grouped = new Map();
-  let ignored = 0;
-  for (const j of companyData(name)?.jobs || []) {
-    let r = matchRecipe(j);
-    const manual = !r && isManualCandidate(j);
-    if (manual) r = { id: null, building: "MAN", name: "Manuale · " + String(j.line || "Linea"), hours: Number(j.duration), inputs: j.inputs, outputs: j.outputs };
-    if (!r?.hours) {
-      ignored++;
-      continue;
-    }
-    // One row per Planner line and recipe: a line is one productive unit, not every building of its type.
-    const line = String(j.line || "Linea");
-    const id = String(j.line || "Linea senza nome") + "::" + (manual ? "MAN:" + JSON.stringify([r.inputs, r.outputs]) : r.id);
-    if (!grouped.has(id))
-      grouped.set(id, { recipeId: r.id, count: 1, eff: 100, origin: manual ? "planner-manual" : "planner", line, ...(manual ? { manualRecipe: r } : {}) });
-  }
-  const lines = [...grouped.values()];
-  if (!lines.length) return alert("Nessuna produzione con ingredienti, output e durata valida da copiare dal Planner.");
-  const warning = `Importare ${lines.length} produzioni di linea nello scenario di ${name}? Saranno considerate produzioni teoriche continue (1 edificio e 100% efficienza per riga), NON la quantità delle code. ${ignored} ordini senza dati sufficienti saranno ignorati. Le produzioni MAN sono ipotesi manuali. Lo scenario precedente verrà sostituito, ma il Planner resterà invariato.`;
-  if (!confirm(warning)) return;
-  scenario().lines = lines;
-  save();
-  renderBalance();
-  alert("Scenario copiato. Le produzioni MAN sono stime manuali: controlla durata, output, efficienza e prezzi prima di interpretare i margini.");
 }
 
 // ---- Ledger ----
@@ -252,7 +201,7 @@ export function initBalance() {
   $("dashProfile").addEventListener("change", () => {
     dash.selected = $("dashProfile").value;
     save();
-    // Choosing a company here also makes it the active profile (Planner, Profili).
+    // Choosing a company here also makes it the active profile (Code, Profili).
     if (dash.selected && db.profiles.some((p) => p.name === dash.selected) && dash.selected !== db.activeProfile)
       setActiveProfile(dash.selected);
     else showScenario();
@@ -273,14 +222,13 @@ export function initBalance() {
     save();
     renderBalance();
   });
-  $("dashImportPlanner").addEventListener("click", importPlanner);
   $("dashClearScenario").addEventListener("click", () => {
-    if (!confirm("Svuotare soltanto le produzioni della Dashboard? Le code del Planner non cambieranno.")) return;
+    if (!confirm("Svuotare soltanto le produzioni della Dashboard? Le code reali non cambieranno.")) return;
     scenario().lines = [];
     save();
     renderBalance();
   });
-  for (const [id, view] of [["companyOpenPlanner", "plannerView"], ["companyOpenProfiles", "profilesView"]])
+  for (const [id, view] of [["companyOpenQueues", "plannerView"], ["companyOpenProfiles", "profilesView"]])
     $(id).addEventListener("click", () => showView(view));
 
   on("renamed", (oldName, newName) => {

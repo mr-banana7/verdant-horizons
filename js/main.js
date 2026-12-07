@@ -5,7 +5,6 @@ import { initNav, showView } from "./nav.js";
 import { initMarkets, restoreCache, autoUpdate } from "./markets.js";
 import { initHistory } from "./history.js";
 import { initProduction, restoreRecipes } from "./production.js";
-import { initPlanner } from "./planner.js";
 import { initBalance } from "./balance.js";
 import { initProfiles } from "./profiles.js";
 import { initFio } from "./fio.js";
@@ -21,7 +20,6 @@ initNav(); // restores saved field values before the sections render
 initMarkets();
 initHistory();
 initProduction();
-initPlanner();
 initBalance();
 initProfiles();
 initFio();

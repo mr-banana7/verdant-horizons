@@ -273,8 +273,7 @@ export async function importCompany() {
           (guessed ? "" : " Nome azienda non disponibile da FIO: usato lo username, modificabile nel profilo.") +
           (prodEmpty
             ? " Le code FIO risultano vuote: apri PROD e PRODQ in APEX con FIO Client attivo per alimentare il database."
-            : ` ${lineCount} linee di produzione lette: le trovi in Planner · Code.`) +
-          " Il Planner non viene modificato finché non premi «Usa scorte e code FIO nel Planner».",
+            : ` ${lineCount} linee di produzione lette: le trovi in Code.`),
         "ok",
       );
       done = true;
