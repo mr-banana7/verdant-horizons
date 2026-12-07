@@ -17,7 +17,7 @@ Utente unico per ora (italiano); possibile uso da parte di altri giocatori. Repo
 - Compila: GitHub Actions `.github/workflows/android.yml` (Node 24, Java 21; esegue `testDebugUnitTest`). Su `main`
   pubblica la release `apk`: `.../releases/latest/download/verdant-horizons.apk`. In locale: `npm ci`, `npm run android`.
 - Versione: alzare insieme `js/version.js`, `package.json`, `android/app/build.gradle` (code e name), `service-worker.js`
-  (CACHE); se non coincidono la build si ferma. Attuale: **47**. Firma: keystore di debug fisso `android/app/verdant-debug.keystore`.
+  (CACHE); se non coincidono la build si ferma. Attuale: **48**. Firma: keystore di debug fisso `android/app/verdant-debug.keystore`.
 
 ## 2b. Documenti: dove stanno, chi li scrive, quando si leggono
 | File | Dove sta | Autore | Letto |
@@ -37,8 +37,8 @@ Utente unico per ora (italiano); possibile uso da parte di altri giocatori. Repo
 - `index.html`: markup di tutte le viste (nessuno script o stile inline): Home, Mercati, Materiale, Produzione, Code, Altro, Bilancio, Profili, Notifiche, Cambi.
 - `js/main.js` avvio; `js/state.js` bus eventi `on`/`emit`; `js/nav.js` navigazione; `js/store.js` dati utente in localStorage; `js/util.js`; `js/api.js` dati pubblici FIO.
 - `js/markets.js`: lista materiali, scheda materiale, preferiti, Home (preferiti). `js/history.js`: storico e grafici CXPC.
-- `js/production.js`: ricette e margine teorico all'ora (input Ask, output Bid).
-- `js/queues.js`: code reali da FIO, `scheduleLine`, `simulateLine` (stima tra una lettura FIO e l'altra), `stockWarnings` (avvisi materiali, stima), notifiche code.
+- `js/production.js`: ricette, margine lordo e netto dei lavoratori all'ora (input Ask, output Bid; lavoratori per edificio da `/building/allbuildings`, bisogni da `/workforce`).
+- `js/queues.js`: code reali da FIO, `scheduleLine`, `simulateLine` (stima tra una lettura FIO e l'altra), `stockWarnings` (avvisi materiali, stima), `workerSupply` (scorte dei lavoratori, stima), notifiche code.
 - `js/balance.js`: Bilancio (scenario a mano) e riepilogo azienda in Home. `js/profiles.js`.
 - `js/fio.js`: collegamento FIO, import azienda, chiave (in memoria nel browser, nel Keystore nell'app).
 - `js/notify.js`, `js/notifyView.js`: notifiche e anticipi; `js/alerts.js`: alert di prezzo; `js/background.js`: ponte verso il controllo ad app chiusa.
@@ -122,12 +122,13 @@ Stanno in `MODIFICHE.md`, con il motivo. Qui non si scrive niente.
 ## 8. Stato attuale
 - Funziona: Mercati («I miei materiali»), scheda materiale, alert, Produzione (margine lordo), Code reali da FIO con stima, conteggio ordini visti da FIO e avvisi materiali mancanti (stima), notifiche code, Cambi con comandi APEX, aggiornamenti dall'app, chiave salvata (vista sul telefono).
 - In lavorazione: nulla.
-- Rotto o incompleto: Mercati senza i materiali dati ai lavoratori (M5); controllo ad app chiusa mai verificato su telefono con dati reali; Bilancio e Cambi manuali; i test coprono solo code, notifiche, chiave, controllo ad app chiusa e aggiornamenti (non Mercati, Produzione, Bilancio).
+- Rotto o incompleto: efficienza di `/production` mostrata ma non applicata (scala da verificare); controllo ad app chiusa mai verificato su telefono con dati reali; Bilancio e Cambi manuali; i test coprono solo code, notifiche, chiave, controllo ad app chiusa e aggiornamenti (non Mercati, Produzione, Bilancio).
 
 ## 9. Prossimi passi
 Vedi `MODIFICHE.md`. Qui non si scrive niente.
 
 ## 10. Problemi noti / cose da non rifare
+- Campi FIO verificati su risposte vere (7/12/2026): `/workforce/{utente}` è una lista per base con `SiteId`, `PlanetName`, `Timestamp` e `Workforces[]` (`WorkforceTypeName`, `Population`, `WorkforceNeeds[]` con `MaterialTicker`, `Essential`, `UnitsPerInterval` = popolazione/100 × `UnitsPerOneHundred`). `/building/allbuildings` (pubblico): `Ticker`, `Pioneers`, `Settlers`, `Technicians`, `Engineers`, `Scientists`. NON verificati: che l'intervallo sia un giorno (ipotesi, vale «stima»), il significato e la scala di `Efficiency` di `/production`.
 - FIO riceve i dati solo quando l'utente apre la scheda nel gioco (FIO Client attivo): dati vecchi = code incomplete e notifiche sbagliate. Non è un bug: mostrarlo, non nasconderlo.
 - Il sandbox non raggiunge FIO, Google Maven, Maven Central né Gradle: l'APK si compila solo su GitHub.
 - L'app aperta nell'anteprima di Claude non ha rete: provarla da Pages o dall'APK.
