@@ -110,7 +110,17 @@ function rowHTML(row) {
   return `<button type="button" class="market-row" data-material="${escapeHTML(row.ticker)}"><span class="mr-name"><b>${escapeHTML(row.ticker)}</b><small>${escapeHTML(row.name || "")}</small></span><span class="mr-price"><span>${money(row.bid)} ${change(row)}</span><small>Ask ${money(row.ask)}</small></span></button>`;
 }
 
-/** Mercati: favourites first, then every material matching the search. */
+/** Materials the company produces or consumes, read from the FIO production snapshot (M2). */
+function myMaterials() {
+  const snap = activeProfile()?.fioSnapshot;
+  const out = new Set();
+  for (const b of snap?.bases || [])
+    for (const l of b.lines || [])
+      for (const o of l.orders || []) for (const p of [...(o.inputs || []), ...(o.outputs || [])]) out.add(p.ticker);
+  return out;
+}
+
+/** Mercati: favourites, then "I miei materiali"; every other material is found with the search. */
 function renderMarketList() {
   const target = $("marketList");
   if (!market.current.length) {
@@ -120,14 +130,27 @@ function renderMarketList() {
   const q = $("filter").value.trim().toLowerCase();
   const fav = favourites();
   const match = (r) => !q || (r.ticker + " " + r.name).toLowerCase().includes(q);
-  const favRows = market.current.filter((r) => fav.includes(r.ticker) && match(r));
-  const rest = market.current.filter((r) => !fav.includes(r.ticker) && match(r));
   const head = (t) => `<div class="list-head">${t}</div>`;
-  target.innerHTML =
-    (favRows.length ? head("★ Preferiti") + favRows.map(rowHTML).join("") : "") +
-    head(q ? `Risultati (${rest.length})` : `Tutti i materiali · Bid su ${escapeHTML(market.loadedMarket)}`) +
-    (rest.slice(0, LIST_LIMIT).map(rowHTML).join("") || '<div class="hint">Nessun materiale trovato.</div>') +
-    (rest.length > LIST_LIMIT ? `<div class="hint">Altri ${rest.length - LIST_LIMIT}: usa la ricerca.</div>` : "");
+  const favRows = market.current.filter((r) => fav.includes(r.ticker) && match(r));
+  let body;
+  if (q) {
+    // Search: every material of the Exchange, as before.
+    const rest = market.current.filter((r) => !fav.includes(r.ticker) && match(r));
+    body =
+      head(`Risultati (${rest.length})`) +
+      (rest.slice(0, LIST_LIMIT).map(rowHTML).join("") || '<div class="hint">Nessun materiale trovato.</div>') +
+      (rest.length > LIST_LIMIT ? `<div class="hint">Altri ${rest.length - LIST_LIMIT}: restringi la ricerca.</div>` : "");
+  } else if (activeProfile()?.fioSnapshot) {
+    const mine = myMaterials();
+    const rows = market.current.filter((r) => mine.has(r.ticker) && !fav.includes(r.ticker));
+    body =
+      head(`I miei materiali · Bid su ${escapeHTML(market.loadedMarket)}`) +
+      (rows.map(rowHTML).join("") || '<div class="hint">Nessun materiale delle tue code è quotato su questo Exchange.</div>') +
+      '<div class="hint">Prodotti e consumati dalle tue code FIO. Gli altri materiali: usa la ricerca.</div>';
+  } else {
+    body = '<div class="hint">Importa l\'azienda da FIO in Profili per vedere qui i materiali che produci e consumi. Intanto: preferiti e ricerca.</div>';
+  }
+  target.innerHTML = (favRows.length ? head("★ Preferiti") + favRows.map(rowHTML).join("") : "") + body;
 }
 
 /** Home: favourites with their Bid on the selected Exchange. */
