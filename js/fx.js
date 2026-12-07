@@ -31,7 +31,7 @@ function renderRates() {
     )
     .join("");
   // Comandi APEX da copiare (stesso formato dei comandi della scheda materiale, gestiti da markets.js).
-  const commands = [["FX", "tutti i tassi"], ...CURRENCIES.filter((c) => c !== fx.base).map((c) => [`FXP ${fx.base}/${c}`, `${fx.base} contro ${c}`])];
+  const commands = [["FX", "tutti i tassi"], ...CURRENCIES.filter((c) => c !== fx.base).map((c) => [`FXP ${c}/${fx.base}`, `1 ${c} in ${fx.base}`])];
   $("fxCommands").innerHTML = commands
     .map(([c, what]) => `<button type="button" class="command" data-copy="${escapeHTML(c)}"><code>${escapeHTML(c)}</code><small>${what} · tocca per copiare</small></button>`)
     .join("");
