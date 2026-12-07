@@ -57,6 +57,8 @@ export async function disconnectFio(forget = false) {
   sessionKey = "";
   $("fioSessionKey").value = "";
   $("fioConnectionResults").replaceChildren();
+  $("fioRawOut").value = "";
+  $("fioRawOut").hidden = true;
   if (forget && saved.key) {
     try {
       await callNative("deleteKey");
@@ -137,6 +139,7 @@ async function withLock(fn) {
   busy = true;
   $("fioImportCompany").disabled = true;
   $("fioTestConnection").disabled = true;
+  $("fioCopyRaw").disabled = true;
   $("fioConnectionResults").replaceChildren();
   try {
     await fn();
@@ -144,6 +147,7 @@ async function withLock(fn) {
     busy = false;
     $("fioImportCompany").disabled = false;
     $("fioTestConnection").disabled = false;
+    $("fioCopyRaw").disabled = false;
   }
 }
 
@@ -170,6 +174,47 @@ async function testConnection() {
       say(`Collegamento riuscito · ${ready}/3 raccolte dati disponibili. La sola verifica non modifica il profilo, le scorte o le code. Dati consultati ${new Date().toLocaleTimeString("it-IT")}.`, "ok");
     } catch (e) {
       say((e.name === "AbortError" ? "La richiesta a FIO è scaduta." : "Connessione non riuscita. Possibili cause: assenza di rete, CORS o restrizioni del browser.") + " Prova la PWA pubblicata su HTTPS.", "error");
+    }
+  });
+}
+
+/**
+ * "Copia risposta /workforce" (diagnostica): reads one FIO route and puts the raw JSON in the
+ * clipboard and in a text box, to check real field names before the app uses them (rule 4b).
+ * Read-only, nothing is stored. A list is cut to its first element and the text to 12000 characters.
+ */
+async function copyRaw() {
+  const profile = activeProfile();
+  if (!profile) return say("Seleziona o crea prima un profilo in Profili e preferiti.", "error");
+  const user = String($("profileFioUser").value || profile.fioUser || "").trim();
+  if (!user) return say("Inserisci lo username FIO usato nel gioco e premi «Salva profilo».", "error");
+  if (user !== String(profile.fioUser || "")) return say("Prima salva lo username FIO nel profilo aziendale tramite «Salva profilo».", "error");
+  const key = takeKey("Chiave non valida nel formato. Incolla la chiave API FIO completa, senza condividerla in chat.");
+  if (!key) return;
+  await withLock(async () => {
+    const out = $("fioRawOut");
+    say("Leggo /workforce da FIO…");
+    try {
+      const r = await getPrivate("/workforce/" + encodeURIComponent(user), key);
+      if (r.status === 204) return say("FIO non ha ancora i dati dei lavoratori: apri la schermata nel gioco con FIO Client attivo e riprova.", "error");
+      if (r.status !== 200) return say(`FIO ha risposto HTTP ${r.status}: dati non presenti o non autorizzati.`, "error");
+      const list = Array.isArray(r.data);
+      const full = JSON.stringify(list ? r.data.slice(0, 1) : r.data, null, 1);
+      const text = full.slice(0, 12000);
+      out.value = text;
+      out.hidden = false;
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      } catch {}
+      say(
+        `Risposta ricevuta${list ? ` (${r.data.length} elementi, copiato il primo)` : ""}${full.length > text.length ? ", tagliata a 12000 caratteri" : ""}. ` +
+          (copied ? "Copiata negli appunti: incollala in chat." : "Non riesco a copiare da sola: tieni premuto sul testo qui sotto, seleziona tutto e copia."),
+        "ok",
+      );
+    } catch (e) {
+      say(e.name === "AbortError" ? "La richiesta a FIO è scaduta." : "Connessione non riuscita. Possibili cause: assenza di rete, CORS o restrizioni del browser.", "error");
     }
   });
 }
@@ -287,6 +332,7 @@ export async function importCompany() {
 export async function initFio() {
   $("fioImportCompany").addEventListener("click", importCompany);
   $("fioTestConnection").addEventListener("click", testConnection);
+  $("fioCopyRaw").addEventListener("click", copyRaw);
   $("fioDisconnect").addEventListener("click", () => disconnectFio(true));
   $("fioRememberRow").hidden = !keystore;
   if (!keystore) return;
