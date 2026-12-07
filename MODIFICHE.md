@@ -3,7 +3,7 @@
 > Coda di cosa fare, a che punto è, e decisioni con il motivo. Autore: Discussione. Sviluppo lo legge, non lo modifica.
 > Numeri fissi, mai rinumerati. Prefisso libero (M, D...): se il progetto ne usa già uno, tienilo.
 > Tetto: 30.000 caratteri (da tarare), esclusa la sezione "Specifiche in corso", che ha un tetto suo di circa 15.000. Una voce fuori dalle specifiche: al massimo circa 300 caratteri. Il testo lungo (ricerche, fonti, ragionamenti) sta in `STORIA.md` e la voce lo richiama con "dettagli: STORIA.md, [numero]".
-> Note di Sviluppo lette fino a: N5
+> Note di Sviluppo lette fino a: N6
 > Archivio (`STORIA.md`): radice della repo
 
 ## Regole
@@ -25,8 +25,8 @@ Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...].
 ## In corso
 - M1 [A] Riepilogo coda: «finisce» sull'ultimo ordine in coda. File: `js/queues.js` (`lineCard`). Decisione: calcolarlo solo sugli ordini in coda, non su quelli in corso. Motivo: BMP mostrava lun 23:16 invece di lun 22:33. Stato: consegnata v46 (N3), da provare: su BMP «finisce» lun 22:33, non lun 23:16.
 - M2 [B] Mercati: «I miei materiali». File: `js/markets.js`, `index.html`. Decisione: al posto della lista che si ferma a 80, i materiali prodotti, consumati e dati ai lavoratori, più i preferiti; il resto con la ricerca. Motivo: la lista tronca non serve. Stato: consegnata v46 senza la parte «dati ai lavoratori» (N5), che passa a M5; da provare: preferiti, «I miei materiali», ricerca; senza FIO la riga che lo spiega.
-- M3 [B] Togliere la simulazione manuale; avvisi di materiali mancanti nelle code. File: `js/planner.js`, `js/queues.js`, `js/store.js`, `index.html`. Decisione: scorte e ordini da FIO. Motivo: il modulo manuale è superato. Dettagli: STORIA.md, M3. Stato: sbloccata il 7/12 con la decisione (a): via anche il pulsante «Copia ricette dal Planner» di Bilancio (N2). Specifica in fondo.
-- M4 [C] Cambi: comando APEX accanto ai tassi. File: `js/fx.js`, `index.html`. Decisione: mostrare `FX` e `FXP coppia`, tassi sempre a mano. Motivo: FIO non li fornisce e le stime non sono verificabili. Stato: consegnata v46 (N4), da provare: toccare un comando lo copia. Da verificare nel gioco il verso di `FXP`.
+- M3 [B] Togliere la simulazione manuale; avvisi di materiali mancanti nelle code. File: `js/planner.js`, `js/queues.js`, `js/store.js`, `index.html`. Decisione: scorte e ordini da FIO. Motivo: il modulo manuale è superato. Dettagli: STORIA.md, M3. Stato: consegnata v46 (N6), da provare: avvisi in Code con dati FIO reali (sono una stima, ignorano il consumo dei lavoratori), Bilancio senza pulsante, import di un backup vecchio (formato 38), Mercati e Cambi.
+- M4 [C] Cambi: comando APEX accanto ai tassi. File: `js/fx.js`, `index.html`. Decisione: mostrare `FX` e `FXP coppia`, tassi sempre a mano. Motivo: FIO non li fornisce e le stime non sono verificabili. Stato: consegnata v46 (N4), da provare: toccare un comando lo copia. Sintassi `FXP ICA/CIS` verificata dall'utente il 7/12 (1 ICA = x CIS); resta da controllare che il verso del tasso in app coincida.
 - M9 [A] Salvare i test nella repo. File: `tests/` (nuova). Decisione: copiare i test Playwright attuali e le finte risposte FIO, con le istruzioni in PROGETTO.md. Motivo: oggi stanno solo nel sandbox di sviluppo. Dettagli: STORIA.md, M9. Stato: consegnata (N1, senza versione), da provare dall'utente: `python3 tests/run.py` → «30 ok, 0 falliti».
 
 ## Accettate (decise, in coda)
@@ -73,3 +73,4 @@ Aggiunta del 7/12/2026 (N2, N5), rileggere:
 - M2: esce senza i materiali dati ai lavoratori; passano a M5. Niente altro da fare in v46.
 - M4: prima di chiudere, l'utente verifica nel gioco il verso della coppia di `FXP`; se è invertito, nota «problema» e si corregge.
 - v46 esce quando M3 è chiusa: alzare la versione nei 4 punti, «Novità della v46» nel README, PR con `gh api`.
+- Scelte di Sviluppo su M3 (N6), da me ritenute ok: backup passato a formato 38 senza scorte/ordini (i vecchi si importano, quei dati sono ignorati); chiavi vecchie in localStorage lasciate dov'erano, non lette né cancellate.
