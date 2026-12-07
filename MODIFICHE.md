@@ -23,13 +23,13 @@
 Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...]. Decisione: [una riga]. Motivo: [una riga]`
 
 ## In corso
+- M1 [A] Riepilogo coda: «finisce» sull'ultimo ordine in coda. File: `js/queues.js` (`lineCard`). Decisione: calcolarlo solo sugli ordini in coda, non su quelli in corso. Motivo: BMP mostrava lun 23:16 invece di lun 22:33. Gruppo 1 (M22): una sola versione. Specifica in fondo.
+- M2 [B] Mercati: «I miei materiali». File: `js/markets.js`, `index.html`. Decisione: al posto della lista che si ferma a 80, i materiali prodotti, consumati e dati ai lavoratori, più i preferiti; il resto con la ricerca. Motivo: la lista tronca non serve. Gruppo 1 (M22): una sola versione. Specifica in fondo.
+- M3 [B] Togliere la simulazione manuale; avvisi di materiali mancanti nelle code. File: `js/planner.js`, `js/queues.js`, `js/store.js`, `index.html`. Decisione: scorte e ordini da FIO. Motivo: il modulo manuale è superato. Dettagli: STORIA.md, M3. Gruppo 1 (M22): una sola versione. Specifica in fondo.
+- M4 [C] Cambi: comando APEX accanto ai tassi. File: `js/fx.js`, `index.html`. Decisione: mostrare `FX` e `FXP coppia`, tassi sempre a mano. Motivo: FIO non li fornisce e le stime non sono verificabili. Gruppo 1 (M22): una sola versione. Specifica in fondo.
 - M9 [A] Salvare i test nella repo. File: `tests/` (nuova). Decisione: copiare i test Playwright attuali e le finte risposte FIO, con le istruzioni in PROGETTO.md. Motivo: oggi stanno solo nel sandbox di sviluppo. Dettagli: STORIA.md, M9. Stato: consegnata (N1, senza versione), da provare dall'utente: `python3 tests/run.py` → «30 ok, 0 falliti».
 
 ## Accettate (decise, in coda)
-- M1 [A] Riepilogo coda: «finisce» sull'ultimo ordine in coda. File: `js/queues.js` (`lineCard`). Decisione: calcolarlo solo sugli ordini in coda, non su quelli in corso. Motivo: BMP mostrava lun 23:16 invece di lun 22:33.
-- M2 [B] Mercati: «I miei materiali». File: `js/markets.js`, `index.html`. Decisione: al posto della lista che si ferma a 80, i materiali prodotti, consumati e dati ai lavoratori, più i preferiti; il resto con la ricerca. Motivo: la lista tronca non serve.
-- M3 [B] Togliere la simulazione manuale; avvisi di materiali mancanti nelle code. File: `js/planner.js`, `js/queues.js`, `js/store.js`, `index.html`. Decisione: scorte e ordini da FIO. Motivo: il modulo manuale è superato. Dettagli: STORIA.md, M3.
-- M4 [C] Cambi: comando APEX accanto ai tassi. File: `js/fx.js`, `index.html`. Decisione: mostrare `FX` e `FXP coppia`, tassi sempre a mano. Motivo: FIO non li fornisce e le stime non sono verificabili.
 - M5 [B] Home per base con scorte dei lavoratori. File: `js/queues.js`, `js/fio.js`, `js/balance.js`, `index.html`. Decisione: un blocco per base, con code in scadenza e giorni di scorte (da `/storage` e `/workforce`). Motivo: con più basi la Home mista confonde. Dettagli: STORIA.md, M5.
 - M6 [B] Produzione: margine lordo e netto affiancati. File: `js/production.js`. Decisione: netto = meno consumo dei lavoratori nel ciclo, efficienza reale da FIO; esclusi carburante e riparazioni, scritto. Motivo: il margine attuale è ottimistico. Dettagli: STORIA.md, M6.
 - M22 [B] Uscite in 2 versioni. Decisione: gruppo 1 = M1-M4; gruppo 2 = M5-M6, poi M7. Motivo: meno aggiornamenti; M5-M6 leggono campi FIO non verificati e non devono bloccare il resto. M9 uscita a parte (N1). Approvata il 7/12/2026.
@@ -58,4 +58,12 @@ Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...].
 - M21 Aggiornamento FIO in automatico: FIO riceve i dati solo quando si apre la scheda nel gioco.
 
 ## Specifiche in corso (fuori dal tetto)
-- (vuoto)
+Gruppo 1 (M22): M1-M4 escono insieme in UNA versione (46). Ordine: M1, M3, M2, M4. Un commit per voce, una nota «consegnata» per voce.
+
+**M1 Riepilogo coda: «finisce» corretto.** In `js/queues.js` (`lineCard`) l'orario «In coda … finisce» va calcolato solo sugli ordini in coda, non su quelli in corso. Caso noto: BMP mostrava lun 23:16, giusto lun 22:33. Se il caso è più sottile di così (es. ordini in corso che finiscono dopo l'ultimo in coda), nota «proposta» prima di decidere.
+
+**M3 Via la simulazione manuale; avvisi di materiali mancanti in Code.** Togliere `js/planner.js` e la sua vista/dati (`store.js`, `index.html`). Dentro Code, con scorte e ordini da FIO, l'app avvisa quando un ordine si fermerà per mancanza di materiale (es. «PG finisce mar 04:35: l'ordine di 10 PSM si ferma»). L'avviso è una stima: va mostrato come tale (regola 4b). Prima di togliere, verificare che Bilancio non dipenda da `planner.js`; se dipende, nota «problema».
+
+**M2 Mercati: «I miei materiali».** In `js/markets.js` e `index.html`, al posto della lista che si ferma a 80: materiali prodotti, consumati e dati ai lavoratori (da FIO), più i preferiti. Tutti gli altri si trovano con la ricerca. Senza FIO collegato: solo preferiti e ricerca, con una riga che spiega perché.
+
+**M4 Cambi: comando APEX accanto ai tassi.** In `js/fx.js` e `index.html`, accanto ai tassi mostrare i comandi da copiare `FX` e `FXP coppia` (es. `FXP ICA/CIS`). I tassi restano a mano: nessuna stima automatica (M20 scartata).
