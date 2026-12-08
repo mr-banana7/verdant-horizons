@@ -40,7 +40,7 @@ Utente unico per ora (italiano); possibile uso da parte di altri giocatori. Repo
 - `js/production.js`: ricette, margine lordo e netto dei lavoratori all'ora (input Ask, output Bid; lavoratori per edificio da `/building/allbuildings`, bisogni da `/workforce`).
 - `js/queues.js`: code reali da FIO, `scheduleLine`, `simulateLine` (stima tra una lettura FIO e l'altra), `stockWarnings` (avvisi materiali, stima), `workerSupply` (scorte dei lavoratori, stima), notifiche code.
 - `js/balance.js`: Bilancio (scenario a mano) e riepilogo azienda in Home. `js/profiles.js`.
-- `js/fio.js`: collegamento FIO, import azienda, chiave (in memoria nel browser, nel Keystore nell'app).
+- `js/fio.js`: collegamento FIO, import azienda (sites, storage, production, workforce), chiave (in memoria nel browser, nel Keystore nell'app), pulsante temporaneo «Copia risposta /workforce».
 - `js/notify.js`, `js/notifyView.js`: notifiche e anticipi; `js/alerts.js`: alert di prezzo; `js/background.js`: ponte verso il controllo ad app chiusa.
 - `js/fx.js`: cambi, tassi a mano. `js/updates.js`: aggiornamenti da GitHub. `service-worker.js`: cache (solo browser). `scripts/build-www.mjs`: prepara i file per Capacitor.
 - `tests/`: 30 controlli del browser (Playwright, finte risposte FIO in `fixtures.py`); `python3 tests/run.py`, vedi 4b.
@@ -120,15 +120,16 @@ All'inizio ti dico quale sei ("discussione" o "sviluppo"). Se non lo dico, chied
 Stanno in `MODIFICHE.md`, con il motivo. Qui non si scrive niente.
 
 ## 8. Stato attuale
-- Funziona: Mercati («I miei materiali»), scheda materiale, alert, Produzione (margine lordo), Code reali da FIO con stima, conteggio ordini visti da FIO e avvisi materiali mancanti (stima), notifiche code, Cambi con comandi APEX, aggiornamenti dall'app, chiave salvata (vista sul telefono).
+- Funziona: Home per base (code in scadenza e scorte dei lavoratori, stima), Mercati («I miei materiali», con i materiali dei lavoratori), scheda materiale, alert, Produzione (margine lordo e netto dei lavoratori, stima), Code reali da FIO con stima, conteggio ordini visti da FIO e avvisi materiali mancanti (stima), notifiche code, Cambi con comandi APEX, aggiornamenti dall'app, chiave salvata (vista sul telefono).
 - In lavorazione: nulla.
-- Rotto o incompleto: efficienza di `/production` mostrata ma non applicata (scala da verificare); controllo ad app chiusa mai verificato su telefono con dati reali; Bilancio e Cambi manuali; i test coprono solo code, notifiche, chiave, controllo ad app chiusa e aggiornamenti (non Mercati, Produzione, Bilancio).
+- Rotto o incompleto: efficienza di `/production` mostrata ma non applicata (scala da verificare); controllo ad app chiusa mai verificato su telefono con dati reali; Bilancio e Cambi manuali; i test coprono solo code, notifiche, chiave, controllo ad app chiusa e aggiornamenti (non Home, Mercati, Produzione, Bilancio).
 
 ## 9. Prossimi passi
 Vedi `MODIFICHE.md`. Qui non si scrive niente.
 
 ## 10. Problemi noti / cose da non rifare
 - Campi FIO verificati su risposte vere (7/12/2026): `/workforce/{utente}` è una lista per base con `SiteId`, `PlanetName`, `Timestamp` e `Workforces[]` (`WorkforceTypeName`, `Population`, `WorkforceNeeds[]` con `MaterialTicker`, `Essential`, `UnitsPerInterval` = popolazione/100 × `UnitsPerOneHundred`). `/building/allbuildings` (pubblico): `Ticker`, `Pioneers`, `Settlers`, `Technicians`, `Engineers`, `Scientists`. NON verificati: che l'intervallo sia un giorno (ipotesi, vale «stima»), il significato e la scala di `Efficiency` di `/production`.
+- Il pulsante «Copia risposta /workforce» (Profili e FIO) è temporaneo: si toglie con una voce dedicata quando i campi FIO sono verificati.
 - FIO riceve i dati solo quando l'utente apre la scheda nel gioco (FIO Client attivo): dati vecchi = code incomplete e notifiche sbagliate. Non è un bug: mostrarlo, non nasconderlo.
 - Il sandbox non raggiunge FIO, Google Maven, Maven Central né Gradle: l'APK si compila solo su GitHub.
 - L'app aperta nell'anteprima di Claude non ha rete: provarla da Pages o dall'APK.
