@@ -23,6 +23,8 @@
 Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...]. Decisione: [una riga]. Motivo: [una riga]`
 
 ## In corso
+- M26 [C] Produzione: elenco ricette nascosto, con tasto «mostra elenco completo». File: `js/production.js`, `index.html`. Motivo: c'è già la ricerca (appunto dell'utente, 8/12). Stato: in corso, v49 (con M32).
+- M32 [B] Diagnostica estesa: copiare la risposta grezza di `/sites`, delle navi e dei voli di FIO. File: `js/fio.js`, `index.html`. Decisione: stesso pulsante di v47, più risposte; serve a verificare M27 e M28 su dati reali (regola 4b). Motivo: non si sa quali campi dia FIO. Temporanea, come M23. Stato: in corso, v49 (con M26).
 - M1 [A] Riepilogo coda: «finisce» sull'ultimo ordine in coda. File: `js/queues.js` (`lineCard`). Decisione: calcolarlo solo sugli ordini in coda, non su quelli in corso. Motivo: BMP mostrava lun 23:16 invece di lun 22:33. Stato: consegnata v46 (N3), da provare: su BMP «finisce» lun 22:33, non lun 23:16.
 - M2 [B] Mercati: «I miei materiali». File: `js/markets.js`, `index.html`. Decisione: al posto della lista che si ferma a 80, i materiali prodotti, consumati e dati ai lavoratori, più i preferiti; il resto con la ricerca. Motivo: la lista tronca non serve. Stato: consegnata v46 senza la parte «dati ai lavoratori» (N5), che passa a M5; da provare: preferiti, «I miei materiali», ricerca; senza FIO la riga che lo spiega.
 - M3 [B] Togliere la simulazione manuale; avvisi di materiali mancanti nelle code. File: `js/planner.js`, `js/queues.js`, `js/store.js`, `index.html`. Decisione: scorte e ordini da FIO. Motivo: il modulo manuale è superato. Dettagli: STORIA.md, M3. Stato: consegnata v46 (N6), da provare: avvisi in Code con dati FIO reali (sono una stima, ignorano il consumo dei lavoratori), Bilancio senza pulsante, import di un backup vecchio (formato 38), Mercati e Cambi.
@@ -44,7 +46,6 @@ Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...].
 - M23 [C] Togliere il pulsante diagnostico «Copia risposta /workforce» (v47). File: `js/fio.js`, `index.html`. Motivo: era temporaneo, serviva a verificare i campi (fatto per `/workforce`). Quando: dopo la prova di M5-M6 e se `/building` non serve più.
 - M24 [B] Consumo dei lavoratori negli avvisi di materiale mancante di Code. File: `js/queues.js`. Idea di Sviluppo (N11): oggi gli avvisi di M3 lo ignorano e possono tacere su una carenza vera. Non approvata.
 - M25 [B] Beni di lusso a spunte nel margine netto. File: `js/production.js`. Proposta: l'utente sceglie quali bisogni dei lavoratori contare (oggi solo gli essenziali, N11). Dopo la v48.
-- M26 [C] Produzione: elenco ricette nascosto, con tasto «mostra elenco completo». File: `js/production.js`, `index.html`. Motivo: c'è già la ricerca (appunto dell'utente, 8/12).
 - M27 [B] Condizioni delle strutture (usura, come la «Condition» di APEX). File: da vedere. Prima va verificato se FIO la fornisce (`/sites`?), su dati reali: regola 4b.
 - M28 [B] Navi: carico in stiva, stato (in viaggio, tempo di volo, condizione), alert quando si avvicina il rientro. File: nuova vista. Prima va verificato cosa dà FIO sulle navi, su dati reali.
 - M29 [C] Notifiche code con anticipo scelto a mano, oltre ai preimpostati. File: `js/notifyView.js`. Appunto dell'utente, 8/12.
@@ -96,3 +97,8 @@ Aggiunta dell'8/12/2026 (approvata dall'utente), rileggere: pulsante temporaneo 
 - È temporaneo: va nella v47 solo se serve a sbloccare M5/M6 e si toglie con una voce dedicata quando i campi sono verificati. Se esce prima della v47 come versione a sé, l'utente lo decide.
 - Dopo la prova dell'utente: Sviluppo scrive M5/M6 sui campi reali. Se un campo non c'è, «dato non disponibile».
 - N11, scelta provvisoria di Sviluppo (da confermare dall'utente): il margine netto di M6 conta solo i bisogni essenziali dei lavoratori, non i beni di lusso (facoltativi, cambiano da base a base); scritto nella scheda. È un solo filtro in `workerCost`, `js/production.js`.
+
+Aggiunta del 9/12/2026: v49 = M26 + M32, un'unica versione piccola, su ramo nuovo da `main`.
+- M26: in Produzione l'elenco di ricette non si mostra da solo; c'è la ricerca e un tasto «Mostra elenco completo». Con ricerca attiva si vede come oggi.
+- M32: il pulsante diagnostico di v47 copia anche la risposta grezza di `/sites` e delle navi e dei voli. Non conosco i nomi esatti degli endpoint delle navi: Sviluppo li verifica dalla documentazione FIO o lo dice (regola 9). Nessun campo viene interpretato. La chiave non finisce mai negli appunti né nei log.
+- Dopo la prova dell'utente, M27 e M28 si scrivono sui campi veri. Il pulsante resta finché servono (M23).
