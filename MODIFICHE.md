@@ -34,15 +34,21 @@ Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...].
 - M22 [B] Uscite in 2 versioni. Decisione: gruppo 1 = M1-M4; gruppo 2 = M5-M6 (v48; la v47 è solo il pulsante diagnostico, N7-N8), poi M7. Motivo: meno aggiornamenti; M5-M6 leggono campi FIO non verificati e non devono bloccare il resto. M9 uscita a parte (N1). Approvata il 7/12/2026.
 
 ## In pausa (con motivo e cosa la sblocca)
-- (vuoto)
+- M31 [C] Progettazione di base (strutture, guadagno possibile, materiali e costo di costruzione). Fuori per ora: è un planner e va contro M16 (esiste PrUn Planner). Si riapre solo se l'utente lo chiede, magari ridotta al costo di costruzione.
 
 ## In attesa (proposte, da approvare)
 - M7 [B] Bilancio automatico da FIO. File: `js/balance.js`. Proposta: conto giornaliero per base (ricavi, materiali, lavoratori, netto), esclusi carburante, viaggi, riparazioni. Motivo: oggi è tutto a mano. Dipende da M5 e M6; non ancora approvato.
 - M8 [A] Verificare se la chiave FIO salvata resta dopo aver chiuso l'app. File: `js/fio.js`. Decisione: prima la prova dell'utente, poi eventuale correzione. Motivo: l'ha dovuta reinserire una volta.
-- M10 [B] Tutorial mobile dei comandi del gioco, dai base agli avanzati (navi, nuova base). File: nuova vista. Motivo: richiesta iniziale dell'utente. Servono le sue indicazioni d'uso da telefono; comandi da verificare sul manuale APEX.
+- M10 [B] Tutorial mobile dei comandi del gioco, dai base agli avanzati (navi, nuova base). File: nuova vista. Motivo: richiesta iniziale dell'utente. Servono le sue indicazioni d'uso da telefono; comandi da verificare sul manuale APEX. Include spiegare le voci dell'app e che per usare FIO si devono aprire certe schermate (appunto dell'utente, 8/12).
 - M11 [C] Analisi delle sezioni non ancora riviste: Profili e FIO, Notifiche, Home. Motivo: stessa discussione fatta per le altre (a cosa serve, sistemare o togliere).
 - M23 [C] Togliere il pulsante diagnostico «Copia risposta /workforce» (v47). File: `js/fio.js`, `index.html`. Motivo: era temporaneo, serviva a verificare i campi (fatto per `/workforce`). Quando: dopo la prova di M5-M6 e se `/building` non serve più.
 - M24 [B] Consumo dei lavoratori negli avvisi di materiale mancante di Code. File: `js/queues.js`. Idea di Sviluppo (N11): oggi gli avvisi di M3 lo ignorano e possono tacere su una carenza vera. Non approvata.
+- M25 [B] Beni di lusso a spunte nel margine netto. File: `js/production.js`. Proposta: l'utente sceglie quali bisogni dei lavoratori contare (oggi solo gli essenziali, N11). Dopo la v48.
+- M26 [C] Produzione: elenco ricette nascosto, con tasto «mostra elenco completo». File: `js/production.js`, `index.html`. Motivo: c'è già la ricerca (appunto dell'utente, 8/12).
+- M27 [B] Condizioni delle strutture (usura, come la «Condition» di APEX). File: da vedere. Prima va verificato se FIO la fornisce (`/sites`?), su dati reali: regola 4b.
+- M28 [B] Navi: carico in stiva, stato (in viaggio, tempo di volo, condizione), alert quando si avvicina il rientro. File: nuova vista. Prima va verificato cosa dà FIO sulle navi, su dati reali.
+- M29 [C] Notifiche code con anticipo scelto a mano, oltre ai preimpostati. File: `js/notifyView.js`. Appunto dell'utente, 8/12.
+- M30 [B] Scadenze dei materiali seguendo la produzione impostata dall'utente, in Home o altrove. Si appoggia a M5 e M24: da rivedere dopo la prova della v48.
 - M12 [C] Licenza per la repo (MIT proposta). File: `LICENSE`.
 
 ## Fatte
