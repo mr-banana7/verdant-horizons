@@ -95,6 +95,10 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
 
+## Novità della v49
+- **Produzione (M26):** l'elenco delle ricette non si mostra più da solo. Si vede cercando un materiale o scegliendo un edificio, oppure con il tasto «Mostra elenco completo» (poi «Nascondi elenco»).
+- **Diagnostica estesa (M32, temporanea):** in Profili e FIO il pulsante «Copia risposta» ora permette di scegliere tra lavoratori, basi (`/sites`), navi e voli. Copia solo la risposta grezza di FIO, mai la chiave, senza interpretare nessun campo.
+
 ## Novità della v48
 
 - **M5 · Home per base:** un blocco per ogni base con le code in scadenza e le prime scorte dei lavoratori a finire.
