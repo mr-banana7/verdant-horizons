@@ -180,10 +180,21 @@ async function testConnection() {
 }
 
 /**
- * "Copia risposta /workforce" (diagnostica): reads one FIO route and puts the raw JSON in the
- * clipboard and in a text box, to check real field names before the app uses them (rule 4b).
- * Read-only, nothing is stored. A list is cut to its first element and the text to 12000 characters.
+ * "Copia risposta" (diagnostica): reads one FIO route chosen from a fixed list and puts the raw
+ * JSON in the clipboard and in a text box, to check real field names before the app uses them
+ * (rule 4b). Read-only, nothing is stored, no field is interpreted. Only the response body is
+ * copied: the key stays in the Authorization header and in no message. A list is cut to its first
+ * element and the text to RAW_LIMIT characters.
+ * Routes: /workforce, /sites (as the import already uses), /ship/ships and /ship/flights
+ * (paths from the FIO documentation, doc.fnar.net, 8 Dec 2026; flights may need a permission).
  */
+const RAW_LIMIT = 16000;
+const RAW_ROUTES = {
+  workforce: { path: "/workforce/", what: "i lavoratori" },
+  sites: { path: "/sites/", what: "le basi" },
+  ships: { path: "/ship/ships/", what: "le navi" },
+  flights: { path: "/ship/flights/", what: "i voli" },
+};
 async function copyRaw() {
   const profile = activeProfile();
   if (!profile) return say("Seleziona o crea prima un profilo in Profili e preferiti.", "error");
@@ -192,16 +203,19 @@ async function copyRaw() {
   if (user !== String(profile.fioUser || "")) return say("Prima salva lo username FIO nel profilo aziendale tramite «Salva profilo».", "error");
   const key = takeKey("Chiave non valida nel formato. Incolla la chiave API FIO completa, senza condividerla in chat.");
   if (!key) return;
+  const route = RAW_ROUTES[$("fioRawRoute").value];
+  if (!route) return say("Scegli cosa copiare.", "error");
   await withLock(async () => {
     const out = $("fioRawOut");
-    say("Leggo /workforce da FIO…");
+    say(`Leggo ${route.what} da FIO…`);
     try {
-      const r = await getPrivate("/workforce/" + encodeURIComponent(user), key);
-      if (r.status === 204) return say("FIO non ha ancora i dati dei lavoratori: apri la schermata nel gioco con FIO Client attivo e riprova.", "error");
+      const r = await getPrivate(route.path + encodeURIComponent(user), key);
+      if (r.status === 204) return say(`FIO non ha ancora ${route.what}: apri la schermata nel gioco con FIO Client attivo e riprova.`, "error");
+      if (r.status === 401 || r.status === 403) return say(`FIO ha rifiutato la richiesta (HTTP ${r.status}): la chiave non ha il permesso per ${route.what}.`, "error");
       if (r.status !== 200) return say(`FIO ha risposto HTTP ${r.status}: dati non presenti o non autorizzati.`, "error");
       const list = Array.isArray(r.data);
       const full = JSON.stringify(list ? r.data.slice(0, 1) : r.data, null, 1);
-      const text = full.slice(0, 12000);
+      const text = full.slice(0, RAW_LIMIT);
       out.value = text;
       out.hidden = false;
       let copied = false;
@@ -210,7 +224,7 @@ async function copyRaw() {
         copied = true;
       } catch {}
       say(
-        `Risposta ricevuta${list ? ` (${r.data.length} elementi, copiato il primo)` : ""}${full.length > text.length ? ", tagliata a 12000 caratteri" : ""}. ` +
+        `Risposta su ${route.what} ricevuta${list ? ` (${r.data.length} elementi, copiato il primo)` : ""}${full.length > text.length ? `, tagliata a ${RAW_LIMIT} caratteri` : ""}. ` +
           (copied ? "Copiata negli appunti: incollala in chat." : "Non riesco a copiare da sola: tieni premuto sul testo qui sotto, seleziona tutto e copia."),
         "ok",
       );
