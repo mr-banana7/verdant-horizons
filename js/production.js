@@ -9,6 +9,10 @@ import { $, code, dateValue, escapeHTML, fillSelect, money, readJSON, validNum, 
 
 const MAX_PER_SECTION = 120;
 
+// M26: the recipe list is not shown by itself. A search text or a chosen building shows it as before;
+// the "Mostra elenco completo" button shows all of it (until "Nascondi elenco").
+let showAll = false;
+
 function firstValue(o, keys) {
   for (const k of keys) if (o && o[k] !== undefined && o[k] !== null) return o[k];
   return null;
@@ -269,6 +273,12 @@ export function renderProduction() {
   const search = $("prodSearch").value.toLowerCase().trim();
   const building = $("prodBuilding").value;
   const sort = $("prodSort").value;
+  if (!search && !building && !showAll) {
+    status.textContent = `${recipes.list.length} ricette FIO caricate. Cerca un materiale o una ricetta, oppure scegli un edificio.`;
+    summary.innerHTML = "";
+    target.innerHTML = '<div class="muted-box">L\'elenco completo è nascosto.<br><button type="button" class="secondary" data-prod-toggle="show">Mostra elenco completo</button></div>';
+    return;
+  }
   const base = recipes.list.filter((r) => !building || r.building === building);
   const label = (t) => (t + " " + String(market.materials.get(t) || "")).toLowerCase();
 
@@ -302,7 +312,9 @@ export function renderProduction() {
     `<div class="quote"><div class="mini">Ricette che producono</div><strong>${producers.length}</strong></div>` +
     `<div class="quote"><div class="mini">Ricette che consumano</div><strong>${consumers.length}</strong></div>`;
   const what = search ? " " + escapeHTML(search.toUpperCase()) : " materiali";
+  const hideButton = !search && !building ? '<button type="button" class="secondary" data-prod-toggle="hide">Nascondi elenco</button>' : "";
   target.innerHTML =
+    hideButton +
     section("Ricette per produrre" + what, "Il materiale cercato compare tra i prodotti finali.", producers, s, sort) +
     section("Ricette che utilizzano" + what, "Il materiale cercato compare tra gli ingredienti.", consumers, s, sort) +
     (other.length ? section("Altre ricette corrispondenti", "Corrispondenze nel nome della ricetta o dell’edificio.", other, s, sort) : "");
@@ -321,6 +333,12 @@ export function recipesFor(ticker) {
 
 export function initProduction() {
   document.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-prod-toggle]");
+    if (t) {
+      showAll = t.dataset.prodToggle === "show";
+      renderProduction();
+      return;
+    }
     const b = e.target.closest("[data-prod-search]");
     if (!b) return;
     $("prodSearch").value = b.dataset.prodSearch;
