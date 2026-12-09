@@ -360,7 +360,7 @@ export async function importCompany() {
       p.fioSites = sites;
       p.fioSnapshot = buildSnapshot(sites, get("Magazzini"), get("Produzioni e code"), get("Lavoratori"));
       p.fioSyncedAt = p.fioSnapshot.syncedAt;
-      p.fioShips = buildShips(get("Navi"), get("Voli")); // M28: not required for the import, a failing route only says so in the view
+      p.fioShips = buildShips(get("Navi"), get("Voli"), get("Magazzini")); // M28: not required for the import, a failing route only says so in the view
       if (!Array.isArray(p.watch)) p.watch = [];
       if (!existing) db.profiles.push(p);
       setActiveProfile(p.name);
