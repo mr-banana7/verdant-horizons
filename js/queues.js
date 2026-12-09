@@ -34,7 +34,8 @@ function readOrder(o) {
     durationMs,
     started: num(o.StartedEpochMs),
     completion: num(o.CompletionEpochMs),
-    recurring: !!o.Recurring,
+    recurring: o.Recurring === true,
+    recurringKnown: typeof o.Recurring === "boolean",
     halted: !!o.IsHalted,
   };
 }
@@ -55,13 +56,14 @@ function readWorkers(site) {
     .map((w) => ({
       type: String(w?.WorkforceTypeName || "").slice(0, 20),
       population: num(w?.Population),
+      needsIncomplete: !Array.isArray(w?.WorkforceNeeds) || w.WorkforceNeeds.length > 40 || w.WorkforceNeeds.some((n) => !isTicker(code(n?.MaterialTicker))),
       needs: (Array.isArray(w?.WorkforceNeeds) ? w.WorkforceNeeds : [])
         .slice(0, 40)
         .map((n) => ({ ticker: code(n?.MaterialTicker), perInterval: num(n?.UnitsPerInterval), per100: num(n?.UnitsPerOneHundred), essential: !!n?.Essential }))
-        .filter((n) => isTicker(n.ticker) && n.perInterval !== null && n.perInterval >= 0),
+        .filter((n) => isTicker(n.ticker)),
     }))
     .filter((t) => t.type && t.population !== null && t.population >= 0);
-  return types.length ? { seenAt: fioTime(site?.Timestamp), types } : null;
+  return types.length ? { seenAt: fioTime(site?.Timestamp), types, incomplete: types.length !== site.Workforces.length } : null;
 }
 
 /** FIO "Timestamp" of a line (ISO, usually UTC without "Z") in ms, or null. */

@@ -17,7 +17,7 @@ Utente unico per ora (italiano); possibile uso da parte di altri giocatori. Repo
 - Compila: GitHub Actions `.github/workflows/android.yml` (Node 24, Java 21; esegue `testDebugUnitTest`). Su `main`
   pubblica la release `apk`: `.../releases/latest/download/verdant-horizons.apk`. In locale: `npm ci`, `npm run android`.
 - Versione: alzare insieme `js/version.js`, `package.json`, `android/app/build.gradle` (code e name), `service-worker.js`
-  (CACHE); se non coincidono la build si ferma. Attuale: **52**. Firma: keystore di debug fisso `android/app/verdant-debug.keystore`.
+  (CACHE); se non coincidono la build si ferma. Attuale: **53**. Firma: keystore di debug fisso `android/app/verdant-debug.keystore`.
 
 ## 2b. Documenti: dove stanno, chi li scrive, quando si leggono
 | File | Dove sta | Autore | Letto |
@@ -43,7 +43,7 @@ Controllo all'avvio legge solo quello che serve alla verifica.
 - `js/queues.js`: code reali da FIO, `scheduleLine`, `simulateLine` (stima tra una lettura FIO e l'altra), `stockWarnings` (avvisi materiali con il consumo dei lavoratori, stima), `workerSupply` (scorte dei lavoratori, stima), notifiche code.
 - `js/balance.js`: Bilancio (automatico da FIO in cima, scenario a mano) e riepilogo azienda in Home. `js/ledger.js`: calcolo del bilancio automatico (M7). `js/profiles.js`.
 - `js/fio.js`: collegamento FIO, import azienda (sites, storage, production, workforce, navi, voli), chiave (in memoria nel browser, nel Keystore nell'app), pulsante temporaneo «Copia risposta» (lavoratori, `/sites`, magazzini, navi, voli).
-- `js/structures.js`: Strutture (`/sites`). `js/ships.js`: Navi e avviso d'arrivo (`/ship/*`). `js/notify.js`, `js/notifyView.js`: notifiche e anticipi (anche a mano); `js/alerts.js`: alert di prezzo; `js/background.js`: controllo ad app chiusa.
+- `js/structures.js`: Strutture (`/sites`). `js/ships.js`: Navi, carico e carburante (`/ship/*`, `/storage`), avviso d'arrivo. `js/notify.js`, `js/notifyView.js`: notifiche e anticipi (anche a mano); `js/alerts.js`: alert di prezzo; `js/background.js`: controllo ad app chiusa.
 - `js/fx.js`: cambi, tassi a mano. `js/updates.js`: aggiornamenti da GitHub. `service-worker.js`: cache (solo browser). `scripts/build-www.mjs`: prepara i file per Capacitor.
 - `tests/`: 30 controlli del browser (Playwright, finte risposte FIO in `fixtures.py`); `python3 tests/run.py`, vedi 4b.
 - `android/app/src/main/java/.../`: `MainActivity`, `VerdantNativePlugin` (ponte JS-Java), `SecureKeyStore` (chiave cifrata AES-256-GCM),
@@ -135,7 +135,7 @@ Stanno in `MODIFICHE.md`, con il motivo. Qui non si scrive niente.
 
 ## 8. Stato attuale
 - Funziona: Home per base (code in scadenza e scorte dei lavoratori, stima), Mercati («I miei materiali»), scheda materiale, alert, Produzione (lordo e netto, stima), Code da FIO con stima e avvisi materiali (stima), notifiche code, Bilancio automatico, Strutture, Navi con avviso d'arrivo, Cambi con comandi APEX, aggiornamenti dall'app, chiave salvata.
-- In lavorazione: nulla. Carico e carburante delle navi non si mostrano (`/storage` e le stive non verificati).
+- In lavorazione: M25, M7 e M28 (v53, correzioni e barre delle stive; da provare sul telefono con dati FIO reali dopo re-import).
 - Rotto o incompleto: controllo ad app chiusa mai verificato su telefono; Bilancio e Cambi manuali; i test non coprono Home, Mercati, Produzione, Strutture, Navi, Bilancio.
 
 ## 9. Prossimi passi

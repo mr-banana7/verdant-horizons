@@ -95,6 +95,11 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
 
+## Novità della v53
+- **Produzione (M25):** bisogni dei lavoratori selezionabili nella ricetta aperta, con aggiornamento immediato del Netto e segnalazione dei prezzi o consumi mancanti.
+- **Bilancio (M7):** riepilogo automatico a righe, bisogni dei lavoratori conteggiati, costo e Netto non disponibili se i dati sono incompleti; dettaglio di `Recurring` per linea.
+- **Navi (M28):** peso, volume, SF e FF in quattro barre con dati delle stive FIO, elenco carico espandibile e data del dato. Re-importare l'azienda da FIO.
+
 ## Novità della v52
 - **Bilancio automatico (M7):** in cima a Bilancio, per base e totale, ricavi, materiali, lavoratori e netto al giorno, dalle code reali di FIO (stima). Esclusi carburante, viaggi, riparazioni e commissioni. Lo scenario manuale non cambia.
 

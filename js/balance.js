@@ -134,23 +134,31 @@ function renderAuto() {
   const block = (title, b) => {
     const warnings = [];
     for (const l of b.lines || []) for (const e of l.excluded) warnings.push(`manca il prezzo di ${e.missing.join(", ")}: un ordine ${l.building} (${e.recipe || "ricetta ignota"}) è fuori dal totale`);
-    for (const t of b.workersMissing || []) warnings.push(`manca il prezzo di ${t}: non contato nei lavoratori`);
+    for (const t of b.workersMissing || []) warnings.push(`manca il prezzo di ${t}: costo dei lavoratori non calcolabile`);
+    for (const t of b.workersInvalid || []) warnings.push(`consumo FIO mancante o incoerente per ${t}`);
+    if (b.workersIncomplete) warnings.push("Dati dei lavoratori incompleti: re-importa l'azienda da FIO.");
+    const counted = b.workersCounted || [];
+    const workerNote = b.workersNoneSelected ? "nessuno (nessun bisogno selezionato)" : counted.join(", ") || (b.workers === null ? "dato non disponibile" : "nessuno");
+    const flags = (l) => {
+      const f = l.recurringFlags;
+      return f ? ` · FIO Recurring: ${f.yes} sì, ${f.no} no${f.unknown ? `, ${f.unknown} non disponibile (re-importa)` : ""}` : "";
+    };
     const lineRows = (b.lines || [])
       .map((l) =>
         l.state === "ferma"
           ? `<div class="mini">${escapeHTML(l.building)} · ferma (nessun ordine in corso o in coda): conta zero</div>`
-          : `<div class="mini">${escapeHTML(l.building)} · ${escapeHTML(l.state)}${l.mixed ? " · misto: stima" : ""}, periodo ${escapeHTML(hoursText(l.period))} · ricavi ${m(l.revenue)}, materiali ${m(l.materials)} · ${l.orders} ordini${l.running ? ` (${l.running} in corso, contati interi)` : ""}</div>`,
+          : `<div class="mini">${escapeHTML(l.building)} · ${escapeHTML(l.state)}${l.mixed ? " · misto: stima" : ""}, periodo ${escapeHTML(hoursText(l.period))} · ricavi ${m(l.revenue)}, materiali ${m(l.materials)} · ${l.orders} ordini${l.running ? ` (${l.running} in corso, contati interi)` : ""}${flags(l)}</div>`,
       )
       .join("");
     return `<div class="home-base"><b>${escapeHTML(title)}</b>
-<div class="stats"><span>Ricavi<br><strong>${m(b.revenue)}</strong></span><span>Materiali<br><strong>${m(b.materials)}</strong></span><span>Lavoratori<br><strong>${b.workers === null ? "dato non disponibile" : m(b.workers)}</strong></span><span>Netto<br><strong class="${b.net === null ? "" : b.net >= 0 ? "pos" : "neg"}">${b.net === null ? "—" : m(b.net)}</strong></span></div>
+<div class="dash-auto-stats"><div><span>Ricavi</span><strong>${m(b.revenue)}</strong></div><div><span>Materiali</span><strong>${m(b.materials)}</strong></div><div><span>Lavoratori</span><strong>${m(b.workers)}</strong></div><p class="micro-note">Contati: ${escapeHTML(workerNote)}.</p><div><span>Netto</span><strong class="${b.net === null ? "" : b.net >= 0 ? "pos" : "neg"}">${m(b.net)}</strong></div></div>
 ${warnings.map((w) => `<div class="incomplete">${escapeHTML(w)}</div>`).join("")}${b.lines ? `<details class="info"><summary>Linee (${b.lines.length})</summary>${lineRows}</details>` : ""}</div>`;
   };
   const t = r.total;
   target.innerHTML =
     r.bases.map((b) => block(b.planet || "Base", b)).join("") +
-    block("Totale azienda", { ...t, workers: r.bases.some((b) => b.workers !== null) ? t.workers : null, net: r.bases.some((b) => b.net !== null) ? t.net : null }) +
-    (t.basesWithoutWorkers ? `<div class="incomplete">${t.basesWithoutWorkers} basi senza dati dei lavoratori: il loro netto non c'è e non è nel totale.</div>` : "") +
+    block("Totale azienda", t) +
+    (t.basesWithoutWorkers ? `<div class="incomplete">${t.basesWithoutWorkers} basi con costo dei lavoratori non calcolabile: il netto aziendale non è disponibile.</div>` : "") +
     (cur ? `<div class="micro-note">Valori in ${escapeHTML(cur)}.</div>` : "");
 }
 
@@ -304,6 +312,7 @@ export function initBalance() {
   });
   on("recipes", syncRecipes);
   on("market", renderBalance);
+  on("worker-needs", renderAuto);
   on("view", (name) => {
     if (name === "bilancioView") renderBalance();
     if (name === "dashboardView") renderHome();
