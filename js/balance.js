@@ -139,7 +139,7 @@ function renderAuto() {
       .map((l) =>
         l.state === "ferma"
           ? `<div class="mini">${escapeHTML(l.building)} · ferma (nessun ordine in corso o in coda): conta zero</div>`
-          : `<div class="mini">${escapeHTML(l.building)} · ${escapeHTML(l.state)}, periodo ${escapeHTML(hoursText(l.period))}${l.short ? " (breve: il «al giorno» è un'estrapolazione)" : ""} · ricavi ${m(l.revenue)}, materiali ${m(l.materials)} · ${l.orders} ordini</div>`,
+          : `<div class="mini">${escapeHTML(l.building)} · ${escapeHTML(l.state)}, periodo ${escapeHTML(hoursText(l.period))} · ricavi ${m(l.revenue)}, materiali ${m(l.materials)} · ${l.orders} ordini</div>`,
       )
       .join("");
     return `<div class="home-base"><b>${escapeHTML(title)}</b>

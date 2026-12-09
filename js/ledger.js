@@ -6,7 +6,7 @@
 import { scheduleLine, WORKER_INTERVAL_MS } from "./queues.js";
 
 const DAY = 86400e3;
-export const SHORT_PERIOD_MS = 6 * 3600e3; // under this the "per day" figure is a stretch of a short period
+export const MIN_PERIOD_MS = DAY; // lines without recurring orders: shorter periods are diluted over 24 h, not stretched
 
 /** Revenue and materials of one order (one run), or {missing: [tickers]} when a price is missing. */
 function orderValue(order, price) {
@@ -28,8 +28,9 @@ function orderValue(order, price) {
 /**
  * One line. With recurring orders the line never ends: the period is one full round of its orders
  * (sum of durations / buildings, never shorter than the longest order) and the figures are those of
- * one round. Without recurring orders the period goes from now to the end of the last order, and
- * every order, running or queued, counts whole. Per day = total / days of the period.
+ * one round. Without recurring orders the period goes from now to the end of the last order (at
+ * least 24 h: a line ending in 30 minutes is worth its revenue / 24 h) and every order, running or
+ * queued, counts whole. Per day = total / days of the period.
  */
 export function lineLedger(line, now, price) {
   const active = line.orders.filter((o) => !o.halted);
@@ -37,7 +38,7 @@ export function lineLedger(line, now, price) {
   const s = scheduleLine(line, now);
   const recurring = active.some((o) => o.recurring);
   const sum = active.reduce((a, o) => a + o.durationMs, 0);
-  const period = recurring ? Math.max(sum / s.slots, ...active.map((o) => o.durationMs)) : s.lastEnd - now;
+  const period = recurring ? Math.max(sum / s.slots, ...active.map((o) => o.durationMs)) : Math.max(s.lastEnd - now, MIN_PERIOD_MS);
   if (!(period > 0)) return { building: line.building, state: "ferma", revenue: 0, materials: 0, orders: 0, excluded: [] };
   let revenue = 0, materials = 0, counted = 0;
   const excluded = [];
@@ -56,7 +57,6 @@ export function lineLedger(line, now, price) {
     state: recurring ? "giro" : "fino alla fine degli ordini",
     recurring,
     period,
-    short: !recurring && period < SHORT_PERIOD_MS,
     revenue: revenue * k,
     materials: materials * k,
     orders: counted,
