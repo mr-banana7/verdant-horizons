@@ -431,6 +431,10 @@ details.fold[open] > summary { margin-bottom: 10px; }
 .alert-row { border-color: #dba032; }
 .check-row { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; font-weight: 600; }
 .check-row input { width: auto; min-height: 0; margin: 0; }
+.need-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 5px; margin: 6px 0; }
+.need-grid .need-option { margin: 0; min-height: 40px; padding: 5px 8px; border: 1px solid #3b5a75; border-radius: 5px; background: var(--tile); font-size: 0.79rem; cursor: pointer; }
+.need-grid .need-option input { flex: 0 0 auto; }
+.recipe-needs { margin: 8px 0; }
 .notify-actions { margin-top: 10px; }
 .exact-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
 

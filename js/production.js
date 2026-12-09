@@ -137,20 +137,34 @@ const needChoice = () => {
 export const countsNeed = (need) => counts(need);
 const counts = (need, choice = needChoice()) => (typeof choice[need.ticker] === "boolean" ? choice[need.ticker] : need.essential);
 
+function needControls(lists) {
+  const byTicker = new Map();
+  for (const list of lists) for (const n of list) {
+    const previous = byTicker.get(n.ticker);
+    byTicker.set(n.ticker, { ...n, essential: !!(n.essential || previous?.essential) });
+  }
+  const choice = needChoice();
+  return [...byTicker.values()]
+    .sort((a, b) => Number(b.essential) - Number(a.essential) || a.ticker.localeCompare(b.ticker))
+    .map((n) => `<label class="check-row need-option"><input type="checkbox" data-need="${escapeHTML(n.ticker)}" data-essential="${n.essential ? "true" : "false"}"${counts(n, choice) ? " checked" : ""} /> <span>${escapeHTML(n.ticker)}${n.essential ? "" : " · lusso"}</span></label>`)
+    .join("");
+}
+
 function renderNeeds() {
   const box = $("prodNeeds");
   const needs = workerNeeds();
-  if (!needs) {
-    box.innerHTML = '<span class="micro-note">Servono i dati dei lavoratori: importa l\'azienda da FIO.</span>';
-    return;
-  }
-  const byTicker = new Map();
-  for (const list of Object.values(needs)) for (const n of list) byTicker.set(n.ticker, byTicker.get(n.ticker) || n);
-  const choice = needChoice();
-  box.innerHTML = [...byTicker.values()]
-    .sort((a, b) => Number(b.essential) - Number(a.essential) || a.ticker.localeCompare(b.ticker))
-    .map((n) => `<label class="check-row"><input type="checkbox" data-need="${escapeHTML(n.ticker)}"${counts(n, choice) ? " checked" : ""} /> ${escapeHTML(n.ticker)}${n.essential ? "" : " · lusso"}</label>`)
-    .join("");
+  box.innerHTML = needs
+    ? needControls(Object.values(needs)) || '<span class="micro-note">Nessun bisogno disponibile da FIO.</span>'
+    : '<span class="micro-note">Servono i dati dei lavoratori: importa l&#39;azienda da FIO.</span>';
+}
+
+function recipeNeedControls(building) {
+  const staff = staffOf.get(building);
+  const needs = workerNeeds();
+  if (!staff || !needs) return "";
+  const relevant = Object.keys(staff).filter((t) => staff[t] > 0).map((t) => needs[t] || []);
+  const controls = needControls(relevant);
+  return controls ? `<div class="micro-note">Bisogni dei lavoratori · scelta comune a tutte le ricette e al Bilancio</div><div class="need-grid">${controls}</div>` : "";
 }
 
 /** The needs of each worker type as FIO reported them for the company's bases (from M5), or null. */
@@ -158,7 +172,7 @@ function workerNeeds() {
   for (const b of activeProfile()?.fioSnapshot?.bases || []) {
     if (!b.workers) continue;
     const needs = {};
-    for (const t of b.workers.types) needs[t.type] = t.needs.filter((n) => n.per100 !== null && n.per100 > 0);
+    for (const t of b.workers.types) needs[t.type] = t.needs.filter((n) => n.per100 === null || n.per100 === undefined || n.per100 > 0);
     return needs;
   }
   return null;
@@ -177,18 +191,34 @@ function workerCost(building) {
   if (!needs) return { why: "servono i dati dei lavoratori: importa l'azienda da FIO" };
   const choice = needChoice();
   let perInterval = 0;
-  const counted = new Set();
+  const counted = new Set(), selected = new Set(), missing = new Set(), invalid = new Set(), missingTypes = [];
   for (const [type, n] of Object.entries(staff)) {
     if (!(n > 0)) continue;
-    if (!needs[type]) return { why: "FIO non ha ancora i bisogni dei " + type.toLowerCase() };
+    if (!needs[type]?.length) {
+      missingTypes.push(type.toLowerCase());
+      continue;
+    }
     for (const need of needs[type].filter((x) => counts(x, choice))) {
+      selected.add(need.ticker);
+      if (!Number.isFinite(need.per100) || need.per100 <= 0) {
+        invalid.add(need.ticker);
+        continue;
+      }
       const p = price(need.ticker, "ask");
-      if (p === null) return { why: "manca il prezzo di " + need.ticker };
+      if (p === null || p === undefined || !Number.isFinite(p)) {
+        missing.add(need.ticker);
+        continue;
+      }
       perInterval += n * (need.per100 / 100) * p;
       counted.add(need.ticker);
     }
   }
-  return { perHour: perInterval / (WORKER_INTERVAL_MS / 3600e3), counted: [...counted].sort() };
+  const problems = [];
+  if (missingTypes.length) problems.push("FIO non ha ancora i bisogni dei " + missingTypes.join(", "));
+  if (invalid.size) problems.push("consumo FIO non disponibile per " + [...invalid].sort().join(", "));
+  if (missing.size) problems.push("manca il prezzo di " + [...missing].sort().join(", "));
+  const result = { counted: [...counted].sort(), selected: [...selected].sort() };
+  return problems.length ? { ...result, why: problems.join("; ") } : { ...result, perHour: perInterval / (WORKER_INTERVAL_MS / 3600e3) };
 }
 
 /** Efficiency FIO reports for the company's lines of a building (raw value), or null. */
@@ -240,6 +270,7 @@ function calcRecipe(r, settings) {
     effSource,
     workerHour: w.perHour ?? null,
     workerCounted: w.counted || [],
+    workerSelected: w.selected || [],
     workerWhy: w.why || "",
     net: margin !== null && hours && w.perHour !== undefined ? margin - w.perHour * hours : null,
     netPerHour: perHour !== null && w.perHour !== undefined ? perHour - w.perHour : null,
@@ -281,18 +312,48 @@ function fioEff(r) {
   return ` Efficienza applicata: ${pct(r.eff)} (${escapeHTML(r.effSource)}).${e !== null ? ` FIO riporta ${escapeHTML(String(Math.round(e * 1000) / 1000))} per le tue linee ${escapeHTML(r.building)} (media se sono più di una).` : ""}`;
 }
 
+function netHtml(r) {
+  return `<b>Netto dei lavoratori (stima)</b>${r.workerWhy ? `<span class="mini">non disponibile: ${escapeHTML(r.workerWhy)}</span>` : `<span>per ciclo <strong>${fmt(r.net)}</strong></span><span>per ora/edificio <strong>${fmt(r.netPerHour)}</strong></span>`}`;
+}
+
+function countedHtml(r) {
+  const notCounted = r.workerSelected.filter((t) => !r.workerCounted.includes(t));
+  return `Contati ora: ${r.workerCounted.join(", ") || "nessuno"}.${notCounted.length ? ` Selezionati ma non calcolabili: ${notCounted.join(", ")}.` : ""}`;
+}
+
+function refreshWorkerMargins() {
+  const s = readSettings();
+  const choice = needChoice();
+  document.querySelectorAll("#productionView [data-need]").forEach((el) => {
+    el.checked = counts({ ticker: el.dataset.need, essential: el.dataset.essential === "true" }, choice);
+  });
+  const calculated = new Map();
+  for (const row of $("prodResults").querySelectorAll(".recipe-row")) {
+    const id = row.dataset.recipeId;
+    if (!calculated.has(id)) {
+      const recipe = findRecipe(id);
+      if (recipe) calculated.set(id, calcRecipe(recipe, s));
+    }
+    const r = calculated.get(id);
+    if (!r) continue;
+    row.querySelector("[data-worker-net]").innerHTML = netHtml(r);
+    row.querySelector("[data-worker-counted]").textContent = countedHtml(r);
+  }
+}
+
 function card(r, s, sort) {
   const value = sort === "margin" ? r.margin : r.perHour;
   const cls = value === null ? "" : value >= 0 ? "pos" : "neg";
   const unit = sort === "margin" ? "/ciclo" : "/h";
   return `<details class="recipe-row" data-recipe-id="${r.id}"><summary><span class="rr-name"><b>${escapeHTML(r.building)}</b> ${escapeHTML(list(r.outputs) || r.name)} ← ${escapeHTML(list(r.inputs) || "—")}</span><b class="rr-value ${cls}">${value === null ? "—" : money(value) + unit}</b></summary>
 <div class="recipe-card"><div class="muted">${escapeHTML(r.name)} · Durata base: ${r.hours ? money(r.hours) + " h" : "non disponibile"}</div>
-<div class="margins"><div><b>Lordo</b><span>per ciclo <strong>${fmt(r.margin)}</strong></span><span>per ora/edificio <strong>${fmt(r.perHour)}</strong></span></div><div><b>Netto dei lavoratori (stima)</b>${r.workerWhy ? `<span class="mini">non disponibile: ${escapeHTML(r.workerWhy)}</span>` : `<span>per ciclo <strong>${fmt(r.net)}</strong></span><span>per ora/edificio <strong>${fmt(r.netPerHour)}</strong></span>`}</div></div>
+<div class="margins"><div><b>Lordo</b><span>per ciclo <strong>${fmt(r.margin)}</strong></span><span>per ora/edificio <strong>${fmt(r.perHour)}</strong></span></div><div data-worker-net>${netHtml(r)}</div></div>
+<div class="recipe-needs">${recipeNeedControls(r.building)}<div class="micro-note" data-worker-counted>${escapeHTML(countedHtml(r))}</div></div>
 <div class="stats"><span>Costo input/ciclo<br><strong>${fmt(r.cost)}</strong></span><span>Margine simulato (lordo)<br><strong>${fmt(r.total)}</strong></span></div>
 ${r.complete ? "" : '<div class="incomplete">Prezzi incompleti: margine non calcolabile.</div>'}
 <div class="row"><div><b>Input (Ask)</b><ul>${r.costParts.map(partLine).join("") || "<li>Nessuno</li>"}</ul></div><div><b>Output (Bid)</b><ul>${r.revParts.map(partLine).join("")}</ul></div></div>
 <div class="micro-note">${s.count} edifici × ${s.cycles} cicli; l'efficienza (quella di FIO, o quella scritta a mano nel campo) accorcia la durata, e quindi anche il tempo in cui i lavoratori consumano. Commissione manuale: ${fmt(s.fee)} per ciclo. Nessuna conversione valutaria.</div>
-<div class="micro-note">Netto = lordo meno i beni usati dai lavoratori durante il ciclo (i bisogni spuntati in «Bisogni dei lavoratori da contare nel netto», di partenza gli essenziali; prezzi Ask)${` Contati ora: ${escapeHTML(r.workerCounted.join(", ") || "nessuno")}.`}. Esclusi carburante, viaggi e riparazioni. È una stima: il consumo di FIO è preso per giorno e i lavoratori sono quelli dell'elenco edifici FIO.${fioEff(r)}</div></div></details>`;
+<div class="micro-note">Netto = lordo meno i beni usati dai lavoratori durante il ciclo (i bisogni spuntati in «Bisogni dei lavoratori da contare nel netto», di partenza gli essenziali; prezzi Ask). Esclusi carburante, viaggi e riparazioni. È una stima: il consumo di FIO è preso per giorno e i lavoratori sono quelli dell'elenco edifici FIO.${fioEff(r)}</div></div></details>`;
 }
 
 function section(heading, subtitle, rows, s, sort) {
@@ -395,11 +456,11 @@ export function initProduction() {
     $("prodSearch").value = b.dataset.prodSearch;
     showView("productionView");
   });
-  $("prodNeeds").addEventListener("change", (e) => {
+  $("productionView").addEventListener("change", (e) => {
     const t = e.target.closest("[data-need]");
     if (!t) return;
     const saved = writeJSON(KEYS.prefs, { ...readJSON(KEYS.prefs), workerNeeds: { ...needChoice(), [t.dataset.need]: t.checked } });
-    renderProduction(true);
+    refreshWorkerMargins();
     emit("worker-needs");
     if (!saved) $("prodStatus").textContent = "Scelta non salvata: la memoria del dispositivo non risponde. Il Netto usa l'ultima scelta salvata.";
   });
