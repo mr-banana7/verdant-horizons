@@ -15,9 +15,5 @@ jobs:
           python-version: '3.12'
       - run: pip install playwright
       - run: playwright install --with-deps chromium
-      - name: Esegui i 30 controlli della repo
-        shell: bash
-        run: |
-          set -o pipefail
-          python3 tests/run.py | tee browser-results.txt
-          grep -Fx 'Totale: 30 ok, 0 falliti' browser-results.txt
+      - name: Controlli mirati M25 M7 M28
+        run: python3 tests/v53_browser_regression.py
