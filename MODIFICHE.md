@@ -3,7 +3,7 @@
 > Coda di cosa fare, a che punto è, e decisioni con il motivo. Autore: Discussione. Sviluppo lo legge, non lo modifica.
 > Numeri fissi, mai rinumerati. Prefisso libero (M, D...): se il progetto ne usa già uno, tienilo.
 > Tetto: 30.000 caratteri (da tarare), esclusa la sezione "Specifiche in corso", che ha un tetto suo di circa 15.000. Una voce fuori dalle specifiche: al massimo circa 300 caratteri. Il testo lungo (ricerche, fonti, ragionamenti) sta in `STORIA.md` e la voce lo richiama con "dettagli: STORIA.md, [numero]".
-> Note di Sviluppo lette fino a: N21
+> Note di Sviluppo lette fino a: N30
 > Archivio (`STORIA.md`): radice della repo
 
 ## Regole
@@ -18,14 +18,15 @@ Ruoli, passaggi di stato (In attesa → Accettate → In corso → Fatte), conse
 Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...]. Decisione: [una riga]. Motivo: [una riga]`
 
 ## In corso
-- M39 [A] Applicare l'efficienza di FIO ai calcoli di Produzione. File: `js/production.js`. Decisione: usare `Efficiency` di FIO come valore di partenza (1.588 = 158,8%, verificato in gioco il 9/12); il campo manuale resta e vince se lo cambi; con più linee dello stesso edificio, media, scritto. Motivo: M6 prevedeva l'efficienza reale. Stato: in corso, v51.
-- M40 [C] Mercati: icone dei materiali più piccole. File: `css/style.css`. Motivo: richiesta dell'utente, 9/12. Stato: in corso, v51.
-- M36 [A] Bug: ore di fine scorta dei lavoratori sbagliate in Home e negli avvisi. File: `js/queues.js` (o dove sta il calcolo). Decisione: correggere. Motivo: RAT 162 con consumo 22/giorno dura 7,4 giorni in gioco (verificato dall'utente il 9/12), l'app dice circa 9 ore. Stato: in corso, v51.
-- M37 [C] Navi: danno delle tappe in percentuale. File: `js/queues.js`/vista Navi. Motivo: 0,0029 si vede come 0,00. Stato: in corso, v51.
-- M38 [B] Pulsante diagnostico: aggiungere «Magazzini» (`/storage`). File: `js/fio.js`, `index.html`. Decisione: approvata dall'utente il 9/12 (N20). Motivo: verificare carico e carburante delle navi. Temporanea, come M23. Stato: in corso, v51.
-- M24 [B] Consumo dei lavoratori negli avvisi di materiale mancante di Code. File: `js/queues.js`. Decisione: gli avvisi di M3 contano anche il consumo dei lavoratori (stima). Motivo: oggi possono tacere su una carenza vera (N11). Stato: consegnata v50; gli avvisi compaiono in Code (9/12). Da correggere in v51: la dicitura «con il consumo dei lavoratori» compare anche per AL e MFK, che non sono bisogni dei lavoratori.
-- M25 [B] Beni di lusso a spunte nel margine netto. File: `js/production.js`. Decisione: l'utente sceglie quali bisogni dei lavoratori contare (oggi solo gli essenziali, N11). Stato: consegnata v50; provata il 9/12: togliendo la spunta a DW sulla ricetta MCG il Netto non cambia. Da correggere in v51.
-- M27 [B] Condizioni delle strutture. File: `js/fio.js`, `js/queues.js`, `index.html`. Decisione: vista con condizione, età e materiali di riparazione per edificio, da `/sites` (campi verificati il 9/12, STORIA.md). Motivo: appunto dell'utente. Stato: consegnata v50, da provare.
+- M7 [B] Bilancio automatico da FIO. File: `js/balance.js`, `index.html`. Decisione: approvata dall'utente il 9/12: riepilogo per base, ricavi, materiali, lavoratori e netto al giorno, calcolati dalle code reali; esclusi carburante, viaggi e riparazioni (scritto). Motivo: oggi Bilancio è tutto a mano. Dipende da M36 e M39. Stato: in corso, v52 (N30: la specifica è qui sotto).
+- M39 [A] Applicare l'efficienza di FIO ai calcoli di Produzione. File: `js/production.js`. Decisione: usare `Efficiency` di FIO come valore di partenza (1.588 = 158,8%, verificato in gioco il 9/12); il campo manuale resta e vince se lo cambi; con più linee dello stesso edificio, media, scritto. Motivo: M6 prevedeva l'efficienza reale. Stato: consegnata v51 (N23), da provare: «Efficienza (%)» vuoto usa quella di FIO (BMP per MCG circa 283/h); un valore scritto a mano vince.
+- M40 [C] Mercati: icone dei materiali più piccole. File: `css/style.css`. Motivo: richiesta dell'utente, 9/12. Stato: consegnata v51 (N28): Sviluppo ha ridotto le righe dei materiali in Mercati (non ci sono icone). Da provare: è quello che intendevi?
+- M36 [A] Ore di fine scorta dei lavoratori: leggibilità. File: `js/queues.js`. Decisione: mostrare data e tempo rimasto. Motivo: il calcolo era giusto (RAT 162 / 22 = 7,4 giorni, come il gioco); «gio 03:04» era giovedì della settimana dopo e sembrava domani (errore di lettura mio, non dell'app). Stato: consegnata v51 (N22), da provare: la Home dice circa 7 g 8 h.
+- M37 [C] Navi: danno delle tappe in percentuale. File: `js/queues.js`/vista Navi. Motivo: 0,0029 si vede come 0,00. Stato: consegnata v51 (N26), da provare: il danno di una tappa non si vede più come 0,00.
+- M38 [B] Pulsante diagnostico: aggiungere «Magazzini» (`/storage`). File: `js/fio.js`, `index.html`. Decisione: approvata dall'utente il 9/12 (N20). Motivo: verificare carico e carburante delle navi. Temporanea, come M23. Stato: consegnata v51 (N27), da provare: copiare «Magazzini» e incollarlo in chat, senza chiave. Serve a decidere carico e carburante delle navi (M28).
+- M24 [B] Consumo dei lavoratori negli avvisi di materiale mancante di Code. File: `js/queues.js`. Decisione: gli avvisi di M3 contano anche il consumo dei lavoratori (stima). Motivo: oggi possono tacere su una carenza vera (N11). Stato: consegnata v51 (N25), da provare: in Code l'avviso su AL non cita più i lavoratori.
+- M25 [B] Beni di lusso a spunte nel margine netto. File: `js/production.js`. Decisione: l'utente sceglie quali bisogni dei lavoratori contare (oggi solo gli essenziali, N11). Stato: consegnata v51 (N24): Sviluppo non ha riprodotto il difetto; la scheda ora scrive «Contati ora: …». Da provare: togli DW, deve sparire da «Contati ora» e il Netto salire. Se non cambia, mandare cosa dice «Contati ora».
+- M27 [B] Condizioni delle strutture. File: `js/fio.js`, `js/queues.js`, `index.html`. Decisione: vista con condizione, età e materiali di riparazione per edificio, da `/sites` (campi verificati il 9/12, STORIA.md). Motivo: appunto dell'utente. Stato: consegnata v51 (N18, N29), da provare: ri-importare l'azienda e guardare un HB1: il testo dice se FIO manda l'elenco vuoto o se l'app non lo legge.
 - M28 [B] Navi: stato, condizione, volo in corso e alert prima dell'arrivo. File: nuova vista, `js/fio.js`, `js/notify.js`. Decisione: da `/ship/ships` e `/ship/flights` (campi verificati il 9/12, STORIA.md); carico e carburante solo se `/storage` li contiene. Motivo: appunto dell'utente. Stato: consegnata v50, da provare (arrivi verificati dall'utente col gioco il 9/12; carico e carburante: vedi M38).
 - M29 [C] Notifiche code con anticipo scelto a mano, oltre ai preimpostati. File: `js/notifyView.js`. Appunto dell'utente, 8/12. Stato: consegnata v50, da provare.
 - M34 [C] `paths-ignore` per i `*.md` nel workflow. File: `.github/workflows/android.yml`. Motivo: i commit di soli documenti non devono rifare la build. Stato: consegnata v50, da provare.
@@ -41,7 +42,6 @@ Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...].
 - M31 [C] Progettazione di base (strutture, guadagno possibile, materiali e costo di costruzione). Fuori per ora: è un planner e va contro M16 (esiste PrUn Planner). Si riapre solo se l'utente lo chiede, magari ridotta al costo di costruzione.
 
 ## In attesa (proposte, da approvare)
-- M7 [B] Bilancio automatico da FIO. File: `js/balance.js`. Proposta: conto giornaliero per base (ricavi, materiali, lavoratori, netto), esclusi carburante, viaggi, riparazioni. Motivo: oggi è tutto a mano. Dipende da M5 e M6; non ancora approvato.
 - M10 [B] Tutorial mobile dei comandi del gioco, dai base agli avanzati (navi, nuova base). File: nuova vista. Motivo: richiesta iniziale dell'utente. Servono le sue indicazioni d'uso da telefono; comandi da verificare sul manuale APEX. Include spiegare le voci dell'app e che per usare FIO si devono aprire certe schermate (appunto dell'utente, 8/12).
 - M11 [C] Analisi delle sezioni non ancora riviste: Profili e FIO, Notifiche, Home. Motivo: stessa discussione fatta per le altre (a cosa serve, sistemare o togliere).
 - M23 [C] Togliere il pulsante diagnostico «Copia risposta /workforce» (v47). File: `js/fio.js`, `index.html`. Motivo: era temporaneo, serviva a verificare i campi (fatto per `/workforce`). Quando: dopo la prova di M5-M6 e se `/building` non serve più.
@@ -86,7 +86,7 @@ Prima di tutto: i test del browser (si chiedono a Sviluppo) devono dare 30 ok.
 - **M28:** vista delle navi: registrazione, condizione, posizione. Se `FlightId` non è vuoto: destinazione, partenza, arrivo, tempo rimasto, tappa corrente, carburante e danno dei segmenti, `IsAborted`. Alert prima dell'arrivo, con gli stessi anticipi delle code, da notifica programmata, ricalcolata a ogni aggiornamento FIO; con dati vecchi lo dice. Carico e carburante: solo se `/storage` ha le stive `StoreId` e `StlFuelStoreId`: controllare sui dati già scaricati; se no, nota «problema» e non indovinare. Fatta quando: l'orario di arrivo coincide col gioco.
 - **M34:** `paths-ignore` per i `*.md` nel workflow, senza impedire la build quando cambia altro.
 
-**v51 (9/12/2026).** Voci: M36, M39, M25, M24, M37, M38, M40, più il punto su M27. Un commit e una nota per voce. Prima di consegnare: test del browser (30 ok).
+**v51 (9/12/2026).** Voci, in quest'ordine: M36, M39, M25, M24, M37, M38, M40, il punto su M27, e per ultima M7. M7 slitta a v52 (N30). Un commit e una nota per voce. Prima di consegnare: test del browser (30 ok).
 - **M36:** Home, RAT 162 con consumo 22 al giorno deve dare circa 7,4 giorni, non 9 ore (DW 152: stesso problema). Spiegare nella nota cosa sbagliava. Fatta quando: il RAT della Home coincide con il gioco.
 - **M37:** in Navi il danno di ogni tappa si legge in percentuale (0,0029 = 0,29%).
 - **M38:** il menu del pulsante diagnostico ha anche «Magazzini» (`/storage`), stessa regola: solo il corpo della risposta, senza chiave.
@@ -95,3 +95,10 @@ Prima di tutto: i test del browser (si chiedono a Sviluppo) devono dare 30 ok.
 - **M40:** icone dei materiali in Mercati più piccole.
 - **M25:** nella ricetta MCG/BMP, togliendo la spunta a DW il Netto per ciclo deve salire; oggi non cambia (provato dall'utente). Riprodurre, trovare la causa e dirla nella nota.
 - **M24:** la dicitura «con il consumo dei lavoratori (intervallo = 1 giorno, ipotesi)» compare solo se il materiale mancante è un bisogno dei lavoratori (non per AL o MFK).
+- **M7 (v52):** in Bilancio, in cima, riepilogo automatico per base e totale, al giorno.
+  - Ordini: quelli visti da FIO (in corso e in coda). Per ogni ordine, con la sua ricetta, come in Produzione: uscite al Bid, ingressi all'Ask, efficienza di M39.
+  - Periodo: dall'ora attuale alla fine dell'ultimo ordine di ogni linea. Al giorno = totale ÷ giorni di quel periodo, per linea, poi somma per base. Una linea senza ordini conta zero e si scrive «ferma».
+  - Lavoratori: costo giornaliero di tutti i lavoratori della base (bisogni spuntati in M25, Ask), sempre, anche con le linee ferme. Netto = ricavi − materiali − lavoratori.
+  - Stima dichiarata. Carburante, viaggi, riparazioni e commissioni esclusi, e scritto. Mostrare la data dell'ultimo aggiornamento FIO.
+  - Dove manca un prezzo: «manca il prezzo di X», quell'ordine resta fuori dal totale, e lo dice.
+  - Lo scenario manuale non si tocca. Fatta quando: per una base con una sola linea e un solo tipo di ordine, ricavi − materiali al giorno coincide col margine all'ora di Produzione × 24, a parità di prezzi ed efficienza.
