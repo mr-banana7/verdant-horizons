@@ -11,6 +11,7 @@ const STATIC = [
   "./js/main.js",
   "./js/api.js",
   "./js/balance.js",
+  "./js/ledger.js",
   "./js/fio.js",
   "./js/fx.js",
   "./js/history.js",
