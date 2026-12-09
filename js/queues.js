@@ -34,7 +34,7 @@ function readOrder(o) {
     durationMs,
     started: num(o.StartedEpochMs),
     completion: num(o.CompletionEpochMs),
-    recurring: o.Recurring === true,
+    recurring: typeof o.Recurring === "boolean" ? o.Recurring : null,
     recurringKnown: typeof o.Recurring === "boolean",
     halted: !!o.IsHalted,
   };

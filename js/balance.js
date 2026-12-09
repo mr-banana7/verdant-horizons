@@ -130,7 +130,10 @@ function renderAuto() {
     `. Prezzi ${ex}${hasPrices ? "" : ": premi Aggiorna per scaricarli, senza prezzi nessun ordine è calcolabile"}.`;
   const r = autoBalance(snap, now, price, countsNeed);
   const cur = CURRENCY[ex] || "";
-  const m = (x) => escapeHTML(moneyOrDash(x));
+  // Italian grouping defaults to "min2" in some engines; force the thousands separator even at 4 digits.
+  const m = (x) => Number.isFinite(x)
+    ? escapeHTML(x.toLocaleString("it-IT", { useGrouping: "always", minimumFractionDigits: 2, maximumFractionDigits: 2 }))
+    : "—";
   const block = (title, b) => {
     const warnings = [];
     for (const l of b.lines || []) for (const e of l.excluded) warnings.push(`manca il prezzo di ${e.missing.join(", ")}: un ordine ${l.building} (${e.recipe || "ricetta ignota"}) è fuori dal totale`);
@@ -141,7 +144,7 @@ function renderAuto() {
     const workerNote = b.workersNoneSelected ? "nessuno (nessun bisogno selezionato)" : counted.join(", ") || (b.workers === null ? "dato non disponibile" : "nessuno");
     const flags = (l) => {
       const f = l.recurringFlags;
-      return f ? ` · FIO Recurring: ${f.yes} sì, ${f.no} no${f.unknown ? `, ${f.unknown} non disponibile (re-importa)` : ""}` : "";
+      return f ? ` · FIO Recurring: ${f.yes} sì, ${f.no} no${f.unknown ? `, ${f.unknown} non disponibile (re-importa; se persiste, serve la risposta FIO di produzione)` : ""}` : "";
     };
     const lineRows = (b.lines || [])
       .map((l) =>

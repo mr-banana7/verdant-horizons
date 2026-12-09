@@ -1,7 +1,7 @@
 # NOTE DI SVILUPPO: Verdant Horizons
 
 > Autore: Sviluppo. Lettore: Discussione. Servono a segnalare cosa è stato fatto senza toccare `MODIFICHE.md`.
-> Ultimo numero usato: N38 (il contatore non si azzera mai, nemmeno se il file si svuota)
+> Ultimo numero usato: N39 (il contatore non si azzera mai, nemmeno se il file si svuota)
 > Sviluppo cancella le note già lette (fino al numero scritto in `MODIFICHE.md`) a ogni "Addios".
 
 Formati:
@@ -37,3 +37,4 @@ Formati:
 - N36 consegnata. Voce M28. Versione: 53. Cosa cambia: quattro barre, carico espandibile, data per stiva, join per StorageId/tipo e AddressableId, capacità dal limite unitario più restrittivo; diagnostica invariata. 9 controlli logici e prova browser con valori di STORIA.md ok per AVI-07ND9 e AVI-07ND8. MaterialWeight/MaterialVolume confermati anche da https://pkg.go.dev/github.com/koo04/fnar-go@v0.0.16/fnar/inventory. Da provare re-importando FIO.
 - N37 consegnata. Verifiche v53: suite Playwright 30 ok, 0 falliti; 7 controlli mirati browser (M25/M7/M28 e assenza errori pagina) ok; build APK e test Java verdi sul codice 2409bda. Test isolati: ramo test-v53-browser, nessuna modifica al workflow ufficiale. Prova FIO reale ancora a carico dell'utente.
 - N38 problema. M25 v54: implementato dettaglio per tipo di lavoratore, quantità e costo per ciclo/edificio, anche per beni non pertinenti o esclusi; manca il collaudo browser. I dati reali di COF e degli altri beni non sono disponibili nel sandbox: la prova usa dati finti, non conferma il caso reale.
+- N39 problema. M7 v54: formato italiano uniforme anche a quattro cifre; Recurring assente/non booleano resta sconosciuto e, se presente in almeno un ordine, il Bilancio usa il periodo non ricorrente come stima dichiarata. In attesa dei test browser. Il riconoscimento del BMP reale non è verificato: serve reimport e, se persiste, risposta grezza /production senza chiave.
