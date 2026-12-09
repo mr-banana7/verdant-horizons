@@ -295,6 +295,10 @@ function readStructures(raw) {
         condition: unit(b.Condition),
         created: Number.isFinite(created) && created > 0 && created <= now + 864e5 ? created : null,
         repair: readRepair(b.RepairMaterials),
+        // M27: why the list may be empty. missing = FIO sent no RepairMaterials field; empty = FIO sent an empty list;
+        // unreadable = FIO sent n entries and the app read none of them; ok = at least one read.
+        repairState: !Array.isArray(b.RepairMaterials) ? "missing" : !b.RepairMaterials.length ? "empty" : readRepair(b.RepairMaterials).length ? "ok" : "unreadable",
+        repairSent: Array.isArray(b.RepairMaterials) ? b.RepairMaterials.length : 0,
       };
     })
     .filter((b) => b.ticker);
