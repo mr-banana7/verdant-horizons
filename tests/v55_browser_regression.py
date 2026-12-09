@@ -92,6 +92,9 @@ with sync_playwright() as p:
     assert page.locator("#productionView [data-need]").evaluate_all("(els) => els.every(e => !!e.closest('.recipe-row'))")
     expect(row.locator(".worker-legend")).to_contain_text("Pionieri")
     expect(row.locator(".worker-legend")).to_contain_text("Coloni")
+    expect(row.locator(".worker-legend > span")).to_have_count(5)
+    for name in ("Tecnici","Ingegneri","Scienziati"):
+        expect(row.locator(".worker-legend")).to_contain_text(name)
     cof_label = row.locator(".need-option").filter(has=row.locator('[data-need="COF"]'))
     expect(cof_label).to_have_count(1)
     expect(cof_label.locator(".worker-dot")).to_have_count(2)
