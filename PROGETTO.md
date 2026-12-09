@@ -69,7 +69,7 @@ Controllo all'avvio legge solo quello che serve alla verifica.
 - I campi FIO nuovi (es. `/workforce`) vanno verificati su dati reali dell'utente, non assunti: il sandbox non raggiunge FIO.
 - Ogni versione nuova: alza il numero nei 4 punti (sezione 2), aggiungi «Novità della vN» nel README, aspetta la build verde.
 - Le modifiche passano da un ramo e da una pull request; la PR da GraphQL non funziona: usa `gh api repos/mr-banana7/verdant-horizons/pulls`.
-- Test del browser: `pip install playwright && playwright install chromium`, poi `python3 tests/run.py` (con `CHROME_PATH=...` se c'è già un Chrome). Si lanciano solo se l'utente lo chiede; prima di consegnare una versione, ricordargli di chiederli. Usano dati finti: non provano il FIO vero.
+- Test del browser: `pip install playwright && playwright install chromium`, poi `python3 tests/run.py` (con `CHROME_PATH=...` se c'è già un Chrome). Si lanciano solo se l'utente lo chiede, salvo per il merge autonomo di Sviluppo (5b), per cui sono obbligatori e già autorizzati. Usano dati finti: non provano il FIO vero.
 - Dati salvati (chiavi di localStorage, formato del backup, profili): prima di cambiarli verifica l'impatto sui dati esistenti e prevedi una migrazione esplicita; i backup vecchi devono continuare a importarsi.
 - Prima del commit rileggi il diff (niente cancellazioni o riscritture accidentali). Non dire che un test è passato se non l'hai lanciato.
 - Niente compravendite o automazioni del gioco: rischio per l'account dell'utente. Solo comandi APEX da copiare.
@@ -87,7 +87,7 @@ All'inizio ti dico quale sei ("discussione", "sviluppo" o "controllo"). Se non l
 **Discussione** (design, idee, scelte di fondo):
 - Non legge il codice. Legge i file di contenuto (testi, livelli, dati) solo per controllarli.
 - Scrive `MODIFICHE.md` e `STORIA.md`. Non scrive questo file né il codice.
-- Può unire autonomamente le proprie PR contenenti esclusivamente `MODIFICHE.md` e `STORIA.md`, previa verifica del diff e dell'assenza di conflitti. Tutte le altre PR restano a merge manuale.
+- Può unire autonomamente le proprie PR contenenti esclusivamente `MODIFICHE.md` e `STORIA.md`, previa verifica del diff e dell'assenza di conflitti.
 - Sposta in "Accettate" solo dopo il mio ok esplicito, e in "In corso" solo quando le dico di passare la voce a Sviluppo.
 - Specifiche magre: in "Specifiche in corso" solo cosa fare e quando è fatta. Diagnosi, osservazioni e cronaca vanno subito in `STORIA.md`.
 - Aggiunte a una voce già "In corso": datate, in fondo alla specifica, e mi ricorda di scrivere una riga per Sviluppo nel prompt ("D-57: aggiunti i punti 4 e 5, rileggi"). Senza, non è detto che le veda.
@@ -99,6 +99,7 @@ All'inizio ti dico quale sei ("discussione", "sviluppo" o "controllo"). Se non l
 - Lavora SOLO sulle voci "In corso", per priorità, saltando quelle che hanno già una nota "consegnata". Se non ce ne sono, lo dice e aspetta, anche se ci sono "Accettate".
 - Finita una voce scrive una nota "consegnata" (1-2 righe: voce, versione, cosa cambia, problemi) e non ne cambia lo stato. Resta "In corso" finché non confermo la prova; se segnalo problemi, si riprende.
 - Prima di consegnare o pubblicare, e prima di ogni "Addios", rilegge la specifica in `MODIFICHE.md`: in fondo possono esserci aggiunte datate.
+- Unisce autonomamente le proprie PR senza ulteriore conferma solo a lavoro completo, dopo verifica del diff, assenza di conflitti e superamento dei test del browser e della build GitHub della PR sull'ultima revisione (build non richiesta per soli `*.md`). Se un controllo manca o fallisce, non unisce e riferisce il motivo concreto. Può usare il connettore GitHub per il merge.
 - Scelte di design nuove: nota "proposta" (fino a circa 10 righe: opzioni, raccomandazione, motivo) e mi avvisa. Non decide da sola.
 - Voce rapida (eccezione alla regola 11): un difetto piccolo l'utente lo scrive in una riga direttamente a Sviluppo, senza specifica. Piccolo = qualcosa di già deciso che non funziona; niente regole, design, testi nuovi, dati salvati o campi FIO non verificati. Se non è piccolo, Sviluppo si ferma e scrive una nota "proposta". A lavoro fatto: nota "consegnata" con "Voce rapida: [riga dell'utente]"; Discussione la registra in coda con un numero quando legge la nota.
 - Il contatore delle note (N1, N2...) non si azzera mai: l'ultimo numero sta in `NOTE-SVILUPPO.md`. A ogni "Addios" cancella le note già lette.
@@ -106,7 +107,7 @@ All'inizio ti dico quale sei ("discussione", "sviluppo" o "controllo"). Se non l
 **Controllo** (verifiche, quando l'utente lo chiama):
 - Legge, misura e propone: coerenza tra coda, note, documenti e codice; i test solo se l'utente li chiede. Distingue ciò che ha misurato da ciò che stima.
 - Non scrive la coda né il codice. Eccezione dichiarata alla regola dell'autore unico: solo su richiesta esplicita dell'utente modifica i documenti di progetto e fa commit di soli documenti, su un ramo suo, dicendo cosa ha cambiato.
-- Lavora su un ramo suo. Commit di soli `*.md`: nessuna build (M34), il ramo lo unisce l'utente. Se il commit tocca altro, mai su `main`.
+- Lavora su un ramo suo. Commit di soli `*.md`: nessuna build (M34), il ramo lo unisce l'utente, salvo sua autorizzazione esplicita al merge di Controllo. Se il commit tocca altro, mai su `main`.
 - Prima di scrivere rilegge il file dalla repo e controlla la data dell'ultima modifica. L'autore di un file toccato da Controllo lo rilegge prima di riscriverlo.
 
 **Tutte:** se serve un cambio in un file non tuo, scrivilo in nota, non nel file (eccezione: Controllo, sopra).
