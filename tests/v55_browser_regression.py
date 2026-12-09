@@ -95,14 +95,28 @@ with sync_playwright() as p:
     expect(row.locator(".worker-legend > span")).to_have_count(5)
     for name in ("Tecnici","Ingegneri","Scienziati"):
         expect(row.locator(".worker-legend")).to_contain_text(name)
-    cof_label = row.locator(".need-option").filter(has=row.locator('[data-need="COF"]'))
+    # The inner locator of filter(has=...) must be relative to each candidate label.
+    # A row-scoped inner locator looks for a recipe row INSIDE the label.
+    expect(row.locator('input[data-need="COF"]')).to_have_count(1)
+    cof_label = row.locator(".need-option").filter(has=page.locator('input[data-need="COF"]'))
     expect(cof_label).to_have_count(1)
+    expect(cof_label.locator('input[data-need="COF"]')).to_have_count(1)
+    print("OK diagnosi: COF presente nel DOM; selettore relativo individua una sola etichetta")
     expect(cof_label.locator(".worker-dot")).to_have_count(2)
     expect(cof_label.locator(".worker-dots")).to_have_attribute("aria-label","Pionieri, Coloni")
     expect(cof_label.locator(".worker-dot-pioneer")).to_have_count(1)
     expect(cof_label.locator(".worker-dot-settler")).to_have_count(1)
     assert cof_label.locator(".worker-dot-pioneer").evaluate("(e) => getComputedStyle(e).backgroundColor") != cof_label.locator(".worker-dot-settler").evaluate("(e) => getComputedStyle(e).backgroundColor")
-    expect(row.locator(".need-option").filter(has=row.locator('[data-need="DW"]')).locator(".worker-dots")).to_have_attribute("aria-label","Pionieri")
+    dw_label = row.locator(".need-option").filter(has=page.locator('input[data-need="DW"]'))
+    expect(dw_label).to_have_count(1)
+    expect(dw_label.locator(".worker-dots")).to_have_attribute("aria-label","Pionieri")
+    expect(dw_label.locator(".worker-dot")).to_have_count(1)
+    for worker_type in ("pioneer","settler"):
+        legend_dot = row.locator(f".worker-legend .worker-dot-{worker_type}")
+        expect(legend_dot).to_have_count(1)
+        assert legend_dot.evaluate("(e) => getComputedStyle(e).backgroundColor") == cof_label.locator(f".worker-dot-{worker_type}").evaluate("(e) => getComputedStyle(e).backgroundColor")
+    colors = row.locator(".worker-legend .worker-dot").evaluate_all("(els) => els.map(e => getComputedStyle(e).backgroundColor)")
+    assert len(set(colors)) == 5, colors
     print("OK M25 v55: sola lista nella ricetta, legenda e due pallini COF distinti")
     dw = row.locator('[data-need="DW"]')
     expect(dw).to_be_checked()
@@ -113,6 +127,7 @@ with sync_playwright() as p:
     assert after > before, (before,after)
     assert "DW" not in row.locator("[data-worker-counted]").inner_text()
     expect(row.locator('[data-need="DW"]')).not_to_be_checked()
+    assert page.locator('#productionView input[data-need="DW"]').evaluate_all("(els) => els.length > 0 && els.every(e => !e.checked)")
     print("OK M25: ricetta aperta, DW modifica netto, spunte sincronizzate")
     detail = row.locator("[data-worker-detail]")
     row.locator("details.info > summary").click()
