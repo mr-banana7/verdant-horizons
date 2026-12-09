@@ -218,36 +218,54 @@ export function simulateLine(line, now) {
  * the base and moves all its lines on with simulateLine: orders already running have consumed
  * their inputs, estimated orders consume them when they start, every order that ends adds its
  * products (only those ending after the stocks were read: earlier ones are already in them).
- * Reports the first shortage of each material. It does not know what the workers consume, nor
- * orders added in the game after the last FIO update.
+ * M24: the workers (FIO /workforce) use their materials continuously from the moment the stocks
+ * were read, at UnitsPerInterval per WORKER_INTERVAL_MS. That the interval is one day is an
+ * assumption, so the whole result stays an estimate. A warning that only appears because of the
+ * workers has byWorkers = true. Without workers data nothing is subtracted (and the card says so).
+ * Reports the first shortage of each material. It does not know about orders added in the game
+ * after the last FIO update.
  */
 export function stockWarnings(base, now, since) {
   if (!base.stocksKnown) return [];
-  const events = [];
-  for (const line of base.lines)
-    for (const it of simulateLine(line, now)) {
-      if (it.end > since) events.push({ t: it.end, kind: 0, it, line });
-      if (!it.fio && it.start >= now) events.push({ t: it.start, kind: 1, it, line });
-    }
-  events.sort((a, b) => a.t - b.t || a.kind - b.kind); // at the same time products come in before inputs go out
-  const stocks = { ...base.stocks };
-  const seen = new Set();
-  const warnings = [];
-  for (const e of events) {
-    if (e.kind === 0) {
-      for (const p of e.it.order.outputs) stocks[p.ticker] = (stocks[p.ticker] || 0) + p.amount;
-      continue;
-    }
-    for (const p of e.it.order.inputs) {
-      const have = stocks[p.ticker] || 0;
-      if (have + 1e-8 < p.amount && !seen.has(p.ticker)) {
-        seen.add(p.ticker);
-        warnings.push({ line: e.line, order: e.it.order, ticker: p.ticker, at: e.t, missing: p.amount - have });
+  const drain = new Map(); // ticker -> units per ms used by the workers
+  for (const t of base.workers?.types || [])
+    for (const n of t.needs) if (n.perInterval > 0) drain.set(n.ticker, (drain.get(n.ticker) || 0) + n.perInterval / WORKER_INTERVAL_MS);
+  const run = (withWorkers) => {
+    const events = [];
+    for (const line of base.lines)
+      for (const it of simulateLine(line, now)) {
+        if (it.end > since) events.push({ t: it.end, kind: 0, it, line });
+        if (!it.fio && it.start >= now) events.push({ t: it.start, kind: 1, it, line });
       }
-      stocks[p.ticker] = Math.max(0, have - p.amount);
+    events.sort((a, b) => a.t - b.t || a.kind - b.kind); // at the same time products come in before inputs go out
+    const stocks = { ...base.stocks };
+    const seen = new Set();
+    const warnings = [];
+    let last = since;
+    for (const e of events) {
+      if (withWorkers && e.t > last) {
+        for (const [ticker, rate] of drain) if (stocks[ticker] > 0) stocks[ticker] = Math.max(0, stocks[ticker] - rate * (e.t - last));
+        last = e.t;
+      }
+      if (e.kind === 0) {
+        for (const p of e.it.order.outputs) stocks[p.ticker] = (stocks[p.ticker] || 0) + p.amount;
+        continue;
+      }
+      for (const p of e.it.order.inputs) {
+        const have = stocks[p.ticker] || 0;
+        if (have + 1e-8 < p.amount && !seen.has(p.ticker)) {
+          seen.add(p.ticker);
+          warnings.push({ line: e.line, order: e.it.order, ticker: p.ticker, at: e.t, missing: p.amount - have });
+        }
+        stocks[p.ticker] = Math.max(0, have - p.amount);
+      }
     }
-  }
-  return warnings;
+    return warnings;
+  };
+  const withWorkers = run(true);
+  if (!drain.size) return withWorkers;
+  const without = run(false);
+  return withWorkers.map((w) => ({ ...w, byWorkers: !without.some((x) => x.ticker === w.ticker && x.order === w.order) }));
 }
 
 /**
@@ -320,12 +338,12 @@ function allLines(now) {
     const warnings = stockWarnings(b, now, since);
     return b.lines.map((line) => {
       const s = scheduleLine(line, now);
-      return { base: b, line, s, state: lineState(s, now), title: line.building + (b.planet ? " · " + b.planet : ""), warnings: warnings.filter((w) => w.line === line) };
+      return { base: b, line, s, state: lineState(s, now), title: line.building + (b.planet ? " · " + b.planet : ""), warnings: warnings.filter((w) => w.line === line), hasWorkers: !!b.workers };
     });
   });
 }
 
-function lineCard({ line, s, state, title, warnings }, now) {
+function lineCard({ line, s, state, title, warnings, hasWorkers }, now) {
   // Reality (FIO) vs estimate (the app moves the queue on from the FIO data).
   const sim = simulateLine(line, now);
   const done = sim.filter((p) => p.end <= now);
@@ -363,7 +381,7 @@ function lineCard({ line, s, state, title, warnings }, now) {
   const warnHtml = (warnings || [])
     .map(
       (w) =>
-        `<div class="queue-order queue-warn">⚠ <button type="button" class="tk" data-material="${escapeHTML(w.ticker)}">${escapeHTML(w.ticker)}</button> finisce ${escapeHTML(clock(w.at, now))}: l'ordine di ${productText(w.order)} si ferma · stima, senza il consumo dei lavoratori</div>`,
+        `<div class="queue-order queue-warn">⚠ <button type="button" class="tk" data-material="${escapeHTML(w.ticker)}">${escapeHTML(w.ticker)}</button> finisce ${escapeHTML(clock(w.at, now))}: l'ordine di ${productText(w.order)} si ferma · stima${w.byWorkers ? ", per colpa del consumo dei lavoratori" : hasWorkers ? ", con il consumo dei lavoratori" : ", senza il consumo dei lavoratori (dati non disponibili)"}${hasWorkers ? " (intervallo = 1 giorno, ipotesi)" : ""}</div>`,
     )
     .join("");
   const orders = doneHtml + currentHtml;
