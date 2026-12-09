@@ -42,7 +42,13 @@ function fuelCapacity(store, unit) {
   const limits = [];
   if (unit.weight > 0) limits.push(store.weightCapacity / unit.weight);
   if (unit.volume > 0) limits.push(store.volumeCapacity / unit.volume);
-  return limits.length ? Math.floor(Math.min(...limits) + 1e-8) : null;
+  if (!limits.length) return null;
+  const capacity = Math.min(...limits);
+  const nearest = Math.round(capacity);
+  // FIO unit sizes may carry float32 rounding noise. Snap only near an integer,
+  // within two relative float32 ulps; otherwise keep the conservative floor.
+  const tolerance = Math.max(1e-8, Math.abs(capacity) * 2 ** -22);
+  return Math.abs(capacity - nearest) <= tolerance ? nearest : Math.floor(capacity);
 }
 
 function readFuel(store, ticker, units) {
