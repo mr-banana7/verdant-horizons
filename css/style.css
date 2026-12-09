@@ -439,6 +439,9 @@ details.fold[open] > summary { margin-bottom: 10px; }
 .need-grid .need-option { margin: 0; min-height: 40px; padding: 5px 8px; border: 1px solid #3b5a75; border-radius: 5px; background: var(--tile); font-size: 0.79rem; cursor: pointer; }
 .need-grid .need-option input { flex: 0 0 auto; }
 .recipe-needs { margin: 8px 0; }
+.worker-detail-item { padding: 6px 0; border-top: 1px solid #2c4560; }
+.worker-detail-row { display: flex; justify-content: space-between; gap: 8px; font-size: 0.79rem; }
+.worker-detail-row strong { text-align: right; }
 .notify-actions { margin-top: 10px; }
 .exact-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
 
