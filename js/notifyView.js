@@ -40,6 +40,7 @@ async function render() {
   $("notifyAsk").hidden = p !== "prompt";
   $("notifyTest").disabled = p !== "granted";
   $("notifyQueues").checked = s.queues;
+  $("notifyShips").checked = s.ships;
   for (const box of document.querySelectorAll("#notifyLeads input")) box.checked = s.leads.includes(Number(box.value));
   const custom = s.leads.filter((m) => !LEADS.includes(m));
   $("notifyCustomList").innerHTML = custom.length
@@ -70,6 +71,7 @@ export function initNotifySettings() {
   $("notifyExactAsk").addEventListener("click", askExact);
   $("notifyTest").addEventListener("click", () => showNow("Verdant Horizons", "Le notifiche funzionano.", 999));
   $("notifyQueues").addEventListener("change", () => saveSettings({ queues: $("notifyQueues").checked }));
+  $("notifyShips").addEventListener("change", () => saveSettings({ ships: $("notifyShips").checked }));
   $("notifyLeads").addEventListener("change", () =>
     saveSettings({
       leads: [

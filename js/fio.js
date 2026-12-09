@@ -7,6 +7,7 @@ import { on } from "./state.js";
 import { db, activeProfile, setActiveProfile } from "./store.js";
 import { fillProfileForm } from "./profiles.js";
 import { buildSnapshot } from "./queues.js";
+import { buildShips } from "./ships.js";
 import { $, code, isTicker } from "./util.js";
 
 const KEY_FORMAT = /^[a-fA-F0-9-]{32,36}$/;
@@ -122,6 +123,8 @@ async function readAll(user, key, withUser) {
     ["Magazzini", "/storage/"],
     ["Produzioni e code", "/production/"],
     ["Lavoratori", "/workforce/"],
+    ["Navi", "/ship/ships/"],
+    ["Voli", "/ship/flights/"],
     ...(withUser ? [["Profilo utente", "/user/"]] : []),
   ];
   return Promise.all(
@@ -349,6 +352,7 @@ export async function importCompany() {
       p.fioSites = sites;
       p.fioSnapshot = buildSnapshot(sites, get("Magazzini"), get("Produzioni e code"), get("Lavoratori"));
       p.fioSyncedAt = p.fioSnapshot.syncedAt;
+      p.fioShips = buildShips(get("Navi"), get("Voli")); // M28: not required for the import, a failing route only says so in the view
       if (!Array.isArray(p.watch)) p.watch = [];
       if (!existing) db.profiles.push(p);
       setActiveProfile(p.name);

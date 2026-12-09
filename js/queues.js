@@ -65,7 +65,7 @@ function readWorkers(site) {
 }
 
 /** FIO "Timestamp" of a line (ISO, usually UTC without "Z") in ms, or null. */
-function fioTime(v) {
+export function fioTime(v) {
   if (typeof v === "number") return Number.isFinite(v) && v > 0 ? v : null;
   const t = String(v ?? "").trim();
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(t)) return null;
@@ -440,7 +440,7 @@ function syncNotifications(force = false) {
   emit("queue-notifications");
 }
 
-const leadText = (lead) =>
+export const leadText = (lead) =>
   lead <= 0 ? "" :
   lead % 1440 === 0 ? `fra ${lead === 1440 ? "1 giorno" : lead / 1440 + " giorni"}, ` :
   lead % 60 === 0 ? `fra ${lead / 60} h, ` :

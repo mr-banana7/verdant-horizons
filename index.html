@@ -198,6 +198,7 @@
         <section class="panel more-list">
           <button type="button" class="secondary more-item" data-nav="bilancioView">▤ <span>Bilancio<small>Margine teorico dell'azienda</small></span></button>
           <button type="button" class="secondary more-item" data-nav="profilesView">▣ <span>Profili e FIO<small>Azienda, collegamento FIO, backup</small></span></button>
+          <button type="button" class="secondary more-item" data-nav="shipsView">🚀 <span>Navi<small>Condizione, posizione e volo in corso</small></span></button>
           <button type="button" class="secondary more-item" data-nav="structuresView">⚙ <span>Strutture<small>Condizione, età e riparazioni degli edifici</small></span></button>
           <button type="button" class="secondary more-item" data-nav="notifyView">🔔 <span>Notifiche<small>Code in scadenza e alert di prezzo</small></span></button>
           <button type="button" class="secondary more-item" data-nav="fxView">⇄ <span>Cambi<small>Tassi tra valute per confrontare gli Exchange</small></span></button>
@@ -210,6 +211,15 @@
             richiesta, non l’ultimo aggiornamento del mercato. Nessuna operazione viene eseguita nel gioco. Strumento non
             ufficiale.
           </p>
+        </section>
+      </div>
+
+      <!-- Navi (M28) -->
+      <div id="shipsView" class="none" data-title="Navi" data-tab="moreView" data-back="moreView">
+        <section class="panel">
+          <div id="shipsMeta" class="hint"></div>
+          <div id="shipsResults"></div>
+          <p class="micro-note">Dati di FIO. Carico e carburante delle stive non sono mostrati: non è verificato che FIO li dia in «Magazzini». Il permesso «flight» della chiave serve per i voli.</p>
         </section>
       </div>
 
@@ -384,6 +394,7 @@
         </section>
         <section class="panel">
           <b>Code di produzione</b>
+          <label class="check-row"><input id="notifyShips" type="checkbox" /> Avvisami prima dell'arrivo di una nave (stessi anticipi)</label>
           <label class="check-row"><input id="notifyQueues" type="checkbox" /> Avvisami quando una linea sta per restare senza lavoro</label>
           <div class="field-label">Avvisami (puoi sceglierne più di uno)</div>
           <div id="notifyLeads" class="lead-grid">

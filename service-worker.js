@@ -18,6 +18,7 @@ const STATIC = [
   "./js/nav.js",
   "./js/production.js",
   "./js/queues.js",
+  "./js/ships.js",
   "./js/structures.js",
   "./js/alerts.js",
   "./js/background.js",
