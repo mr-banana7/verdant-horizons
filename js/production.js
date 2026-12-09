@@ -124,6 +124,33 @@ function restoreBuildings() {
     if (Array.isArray(e) && typeof e[0] === "string" && e[1] && Object.keys(STAFF_FIELDS).every((t) => Number.isFinite(e[1][t]) && e[1][t] >= 0)) staffOf.set(e[0], e[1]);
 }
 
+/**
+ * M25: which worker needs the Net counts. FIO says per need whether it is essential; the user can
+ * override it per material with the checkboxes (saved in the preferences, KEYS.prefs). With no
+ * choice made, only the essential ones count (N11).
+ */
+const needChoice = () => {
+  const c = readJSON(KEYS.prefs).workerNeeds;
+  return c && typeof c === "object" && !Array.isArray(c) ? c : {};
+};
+const counts = (need, choice = needChoice()) => (typeof choice[need.ticker] === "boolean" ? choice[need.ticker] : need.essential);
+
+function renderNeeds() {
+  const box = $("prodNeeds");
+  const needs = workerNeeds();
+  if (!needs) {
+    box.innerHTML = '<span class="micro-note">Servono i dati dei lavoratori: importa l\'azienda da FIO.</span>';
+    return;
+  }
+  const byTicker = new Map();
+  for (const list of Object.values(needs)) for (const n of list) byTicker.set(n.ticker, byTicker.get(n.ticker) || n);
+  const choice = needChoice();
+  box.innerHTML = [...byTicker.values()]
+    .sort((a, b) => Number(b.essential) - Number(a.essential) || a.ticker.localeCompare(b.ticker))
+    .map((n) => `<label class="check-row"><input type="checkbox" data-need="${escapeHTML(n.ticker)}"${counts(n, choice) ? " checked" : ""} /> ${escapeHTML(n.ticker)}${n.essential ? "" : " · lusso"}</label>`)
+    .join("");
+}
+
 /** The needs of each worker type as FIO reported them for the company's bases (from M5), or null. */
 function workerNeeds() {
   for (const b of activeProfile()?.fioSnapshot?.bases || []) {
@@ -137,8 +164,8 @@ function workerNeeds() {
 
 /**
  * What the workers of one building use per hour, at the Ask prices: workers of each type (from the
- * building) x their ESSENTIAL needs per worker (UnitsPerOneHundred / 100 per interval). Estimate:
- * the interval is taken as one day (see WORKER_INTERVAL_MS) and luxury goods are left out.
+ * building) x the needs the user chose to count (default: the essential ones; M25) per worker
+ * (UnitsPerOneHundred / 100 per interval). Estimate: the interval is taken as one day (see WORKER_INTERVAL_MS).
  * {perHour} or {why: reason it cannot be computed}.
  */
 function workerCost(building) {
@@ -146,11 +173,12 @@ function workerCost(building) {
   if (!staff) return { why: "numero di lavoratori dell'edificio non disponibile da FIO" };
   const needs = workerNeeds();
   if (!needs) return { why: "servono i dati dei lavoratori: importa l'azienda da FIO" };
+  const choice = needChoice();
   let perInterval = 0;
   for (const [type, n] of Object.entries(staff)) {
     if (!(n > 0)) continue;
     if (!needs[type]) return { why: "FIO non ha ancora i bisogni dei " + type.toLowerCase() };
-    for (const need of needs[type].filter((x) => x.essential)) {
+    for (const need of needs[type].filter((x) => counts(x, choice))) {
       const p = price(need.ticker, "ask");
       if (p === null) return { why: "manca il prezzo di " + need.ticker };
       perInterval += n * (need.per100 / 100) * p;
@@ -248,7 +276,7 @@ function card(r, s, sort) {
 ${r.complete ? "" : '<div class="incomplete">Prezzi incompleti: margine non calcolabile.</div>'}
 <div class="row"><div><b>Input (Ask)</b><ul>${r.costParts.map(partLine).join("") || "<li>Nessuno</li>"}</ul></div><div><b>Output (Bid)</b><ul>${r.revParts.map(partLine).join("")}</ul></div></div>
 <div class="micro-note">${s.count} edifici × ${s.cycles} cicli; l'efficienza del campo qui sopra è applicata alla durata (e quindi al tempo in cui i lavoratori consumano). Commissione manuale: ${fmt(s.fee)} per ciclo. Nessuna conversione valutaria.</div>
-<div class="micro-note">Netto = lordo meno i beni usati dai lavoratori durante il ciclo (solo bisogni essenziali, prezzi Ask). Esclusi carburante, viaggi e riparazioni. È una stima: il consumo di FIO è preso per giorno e i lavoratori sono quelli dell'elenco edifici FIO.${fioEff(r.building)}</div></div></details>`;
+<div class="micro-note">Netto = lordo meno i beni usati dai lavoratori durante il ciclo (i bisogni spuntati in «Bisogni dei lavoratori da contare nel netto», di partenza gli essenziali; prezzi Ask). Esclusi carburante, viaggi e riparazioni. È una stima: il consumo di FIO è preso per giorno e i lavoratori sono quelli dell'elenco edifici FIO.${fioEff(r.building)}</div></div></details>`;
 }
 
 function section(heading, subtitle, rows, s, sort) {
@@ -260,6 +288,7 @@ function section(heading, subtitle, rows, s, sort) {
 }
 
 export function renderProduction() {
+  renderNeeds();
   const summary = $("prodSummary");
   const target = $("prodResults");
   const status = $("prodStatus");
@@ -343,6 +372,12 @@ export function initProduction() {
     if (!b) return;
     $("prodSearch").value = b.dataset.prodSearch;
     showView("productionView");
+  });
+  $("prodNeeds").addEventListener("change", (e) => {
+    const t = e.target.closest("[data-need]");
+    if (!t) return;
+    writeJSON(KEYS.prefs, { ...readJSON(KEYS.prefs), workerNeeds: { ...needChoice(), [t.dataset.need]: t.checked } });
+    renderProduction();
   });
   for (const id of ["prodBuilding", "prodSearch", "prodCount", "prodEfficiency", "prodCycles", "prodFee", "prodSort"])
     $(id).addEventListener("input", renderProduction);

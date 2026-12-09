@@ -1,10 +1,27 @@
 // Altro › Notifiche: permission, lead times, background check.
 import { on } from "./state.js";
-import { $ } from "./util.js";
-import { askExact, askPermission, exactStatus, isNative, permission, saveSettings, settings, showNow } from "./notify.js";
+import { $, escapeHTML } from "./util.js";
+import { LEADS, MAX_LEAD, MAX_LEADS, askExact, askPermission, exactStatus, isNative, permission, saveSettings, settings, showNow } from "./notify.js";
 import { hasBackground, lastBackgroundRun, pullBackground, runBackgroundNow } from "./background.js";
 import { activeProfile } from "./store.js";
 import { hasFioSession } from "./fio.js";
+
+const leadLabel = (m) =>
+  m % 1440 === 0 ? `${m / 1440} ${m === 1440 ? "giorno" : "giorni"}` : m % 60 === 0 ? `${m / 60} ${m === 60 ? "ora" : "ore"}` : m > 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+
+function addCustomLead() {
+  const msg = $("notifyCustomMsg");
+  const raw = Number($("notifyCustomValue").value);
+  const minutes = Math.round(raw * Number($("notifyCustomUnit").value));
+  if (!Number.isFinite(raw) || raw <= 0 || minutes < 1) return (msg.textContent = "Scrivi un numero maggiore di zero.");
+  if (minutes > MAX_LEAD) return (msg.textContent = "Al massimo 7 giorni (10080 minuti).");
+  const s = settings();
+  if (s.leads.includes(minutes)) return (msg.textContent = `L'anticipo di ${leadLabel(minutes)} c'è già.`);
+  if (s.leads.length >= MAX_LEADS) return (msg.textContent = `Al massimo ${MAX_LEADS} anticipi: togline uno.`);
+  msg.textContent = `Aggiunto: ${leadLabel(minutes)} prima.`;
+  $("notifyCustomValue").value = "";
+  saveSettings({ leads: [...s.leads, minutes] });
+}
 
 async function render() {
   const p = await permission();
@@ -23,7 +40,12 @@ async function render() {
   $("notifyAsk").hidden = p !== "prompt";
   $("notifyTest").disabled = p !== "granted";
   $("notifyQueues").checked = s.queues;
+  $("notifyShips").checked = s.ships;
   for (const box of document.querySelectorAll("#notifyLeads input")) box.checked = s.leads.includes(Number(box.value));
+  const custom = s.leads.filter((m) => !LEADS.includes(m));
+  $("notifyCustomList").innerHTML = custom.length
+    ? "A mano: " + custom.map((m) => `${escapeHTML(leadLabel(m))} prima <button type="button" class="secondary small-button" data-lead-remove="${m}" aria-label="Togli ${escapeHTML(leadLabel(m))}">✕</button>`).join(" ")
+    : "";
   $("notifyPrices").checked = s.prices;
   const exact = await exactStatus();
   $("notifyExactRow").hidden = exact === "na";
@@ -49,9 +71,19 @@ export function initNotifySettings() {
   $("notifyExactAsk").addEventListener("click", askExact);
   $("notifyTest").addEventListener("click", () => showNow("Verdant Horizons", "Le notifiche funzionano.", 999));
   $("notifyQueues").addEventListener("change", () => saveSettings({ queues: $("notifyQueues").checked }));
+  $("notifyShips").addEventListener("change", () => saveSettings({ ships: $("notifyShips").checked }));
   $("notifyLeads").addEventListener("change", () =>
-    saveSettings({ leads: [...document.querySelectorAll("#notifyLeads input:checked")].map((b) => Number(b.value)) }),
+    saveSettings({
+      leads: [
+        ...document.querySelectorAll("#notifyLeads input:checked"),
+      ].map((b) => Number(b.value)).concat(settings().leads.filter((m) => !LEADS.includes(m))),
+    }),
   );
+  $("notifyCustomAdd").addEventListener("click", addCustomLead);
+  $("notifyCustomList").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-lead-remove]");
+    if (b) saveSettings({ leads: settings().leads.filter((m) => m !== Number(b.dataset.leadRemove)) });
+  });
   $("notifyPrices").addEventListener("change", () => saveSettings({ prices: $("notifyPrices").checked }));
   $("bgInterval").addEventListener("change", () => saveSettings({ background: Number($("bgInterval").value) }));
   $("bgRunNow").addEventListener("click", async () => {

@@ -2,10 +2,16 @@
 # Download it from the "apk" release (main) or Actions › "APK Android" › last run › Artifacts.
 name: APK Android
 
+# M34: commits and pull requests that change ONLY .md files do not build (paths-ignore skips a run
+# only when every changed file matches; any other changed file still builds).
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "**.md"
   pull_request:
+    paths-ignore:
+      - "**.md"
   workflow_dispatch:
 
 permissions:
