@@ -1,0 +1,25 @@
+name: Test browser v55 (temporaneo)
+on:
+  push:
+    branches: [test-v55-browser]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: playwright install --with-deps chromium
+      - name: Esegui i 30 controlli della repo
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 tests/run.py | tee browser-results.txt
+          grep -Fx 'Totale: 30 ok, 0 falliti' browser-results.txt
+      - name: Controlli mirati M25 e regressioni v54
+        run: python3 tests/v55_browser_regression.py
