@@ -1,6 +1,6 @@
 # PROGETTO: Verdant Horizons
 
-> Fonte di verità del progetto, valida con qualsiasi AI. Tetto circa 16.000 caratteri (alzato da 14.000 il 9/12/2026 per il ruolo Controllo).
+> Fonte di verità del progetto, valida con qualsiasi AI. Tetto circa 16.500 caratteri (14.000 fino al 9/12/2026; alzato per il ruolo Controllo e le regole di ciclo).
 > Ogni file ha UN solo autore (tabella 2b): chi non è l'autore lo segnala nelle note, non lo modifica. Unica eccezione: la chat Controllo, su richiesta esplicita (5b).
 
 ## 1. Cos'è
@@ -24,7 +24,7 @@ Utente unico per ora (italiano); possibile uso da parte di altri giocatori. Repo
 |---|---|---|---|
 | `PROGETTO.md` | repo, radice | Sviluppo | all'avvio, tutte |
 | `MODIFICHE.md` | repo, radice | Discussione | all'avvio, tutte |
-| `NOTE-SVILUPPO.md` | repo, radice | Sviluppo | all'avvio, Discussione (solo note nuove) |
+| `NOTE-SVILUPPO.md` | repo, radice | Sviluppo | all'avvio: Discussione (note nuove), Sviluppo (note «consegnata») |
 | `STORIA.md` | repo, radice | Discussione | su richiesta |
 | changelog | `README.md`, sezioni «Novità della vN» | Sviluppo | su richiesta |
 | `README.md` | repo, radice | Sviluppo | su richiesta (descrizione per gli utenti) |
@@ -95,7 +95,7 @@ All'inizio ti dico quale sei ("discussione", "sviluppo" o "controllo"). Se non l
 
 **Sviluppo** (codice):
 - Scrive codice, questo file e `NOTE-SVILUPPO.md`. Non scrive `MODIFICHE.md`.
-- Lavora SOLO sulle voci "In corso", per priorità. Se non ce ne sono, lo dice e aspetta, anche se ci sono "Accettate".
+- Lavora SOLO sulle voci "In corso", per priorità, saltando quelle che hanno già una nota "consegnata". Se non ce ne sono, lo dice e aspetta, anche se ci sono "Accettate".
 - Finita una voce scrive una nota "consegnata" (1-2 righe: voce, versione, cosa cambia, problemi) e non ne cambia lo stato. Resta "In corso" finché non confermo la prova; se segnalo problemi, si riprende.
 - Prima di consegnare o pubblicare, e prima di ogni "Addios", rilegge la specifica in `MODIFICHE.md`: in fondo possono esserci aggiunte datate.
 - Scelte di design nuove: nota "proposta" (fino a circa 10 righe: opzioni, raccomandazione, motivo) e mi avvisa. Non decide da sola.
@@ -105,7 +105,7 @@ All'inizio ti dico quale sei ("discussione", "sviluppo" o "controllo"). Se non l
 **Controllo** (verifiche, quando l'utente lo chiama):
 - Legge, misura e propone: coerenza tra coda, note, documenti e codice; i test solo se l'utente li chiede. Distingue ciò che ha misurato da ciò che stima.
 - Non scrive la coda né il codice. Eccezione dichiarata alla regola dell'autore unico: solo su richiesta esplicita dell'utente modifica i documenti di progetto e fa commit di soli documenti, su un ramo suo, dicendo cosa ha cambiato.
-- Mai push su `main` né pull request: oggi entrambi fanno partire la build (`android.yml` non filtra i `paths`). Il ramo lo unisce l'utente.
+- Lavora su un ramo suo. Commit di soli `*.md`: nessuna build (M34), il ramo lo unisce l'utente. Se il commit tocca altro, mai su `main`.
 - Prima di scrivere rilegge il file dalla repo e controlla la data dell'ultima modifica. L'autore di un file toccato da Controllo lo rilegge prima di riscriverlo.
 
 **Tutte:** se serve un cambio in un file non tuo, scrivilo in nota, non nel file (eccezione: Controllo, sopra).
@@ -119,6 +119,7 @@ All'inizio ti dico quale sei ("discussione", "sviluppo" o "controllo"). Se non l
 - Sviluppo: rilegge la specifica delle voci in corso, aggiorna le sezioni 3, 8, 10 e il changelog (versione e voci chiuse), scrive le note dovute, cancella quelle già lette, fa il commit (o mi restituisce il testo se non ha git).
 - Discussione: aggiorna `MODIFICHE.md` (stati, decisioni, ricevuta note), porta in `STORIA.md` il testo completo delle voci fatte e lascia in coda solo la riga.
 - Entrambe: breve, niente cronaca, togli ciò che non serve più, nient'altro.
+- Una chat alla volta, in ciclo: Sviluppo chiude, Discussione legge le note e chiude, poi riparte Sviluppo. Chi parte prima che l'altra abbia chiuso lavora su dati vecchi.
 
 **Riduzione della coda (migrazione sicura).** Quando `MODIFICHE.md` supera il tetto, Discussione:
 1. Copia il testo completo in `STORIA.md`.
@@ -126,7 +127,6 @@ All'inizio ti dico quale sei ("discussione", "sviluppo" o "controllo"). Se non l
 3. Scrive la coda accorciata con un altro nome, senza toccare il vecchio documento.
 4. Confronta gli ID, vecchio contro nuova, e controlla i rimandi interni ("vedi D-31"): nessuno deve restare appeso.
 5. Mi avvisa e aspetta il mio ok. Solo allora si scambiano i nomi.
-6. Esporta `STORIA.md` in Markdown (verifica che esca leggibile) e Sviluppo lo mette nella repo come backup, fuori dal progetto. Si riesporta ogni tanto.
 
 ## 7. Decisioni
 Stanno in `MODIFICHE.md`, con il motivo. Qui non si scrive niente.
