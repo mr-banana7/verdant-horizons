@@ -165,7 +165,7 @@ function needControls(needs) {
     })
     .join("");
   if (!controls) return "";
-  const legendTypes = sortTypes(new Set([...byTicker.values()].flatMap((n) => [...n.types])));
+  const legendTypes = sortTypes(new Set([...Object.keys(WORKER_NAMES), ...[...byTicker.values()].flatMap((n) => [...n.types])]));
   const legend = legendTypes.map((type) => `<span>${workerDot(type)} ${escapeHTML(workerName(type))}</span>`).join("");
   return `<div class="worker-legend" aria-label="Legenda tipi di lavoratori">${legend}</div><div class="need-grid">${controls}</div>`;
 }
