@@ -95,6 +95,9 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
 
+## Novità della v52
+- **Bilancio automatico (M7):** in cima a Bilancio, per base e totale, ricavi, materiali, lavoratori e netto al giorno, dalle code reali di FIO (stima). Esclusi carburante, viaggi, riparazioni e commissioni. Lo scenario manuale non cambia.
+
 ## Novità della v51
 - **Home e Code (M36):** la fine delle scorte dei lavoratori e degli avvisi ha la data (da 5 giorni in poi) e «fra N g H h».
 - **Produzione (M39, M25):** l'efficienza di FIO è il valore di partenza (campo vuoto; un valore scritto a mano vince). Il Netto dice quali bisogni conta.

@@ -2,7 +2,8 @@
 import { market, recipes, price, CURRENCY, on } from "./state.js";
 import { KEYS, db, setActiveProfile } from "./store.js";
 import { showView } from "./nav.js";
-import { recipeLabel, findRecipe } from "./production.js";
+import { recipeLabel, findRecipe, countsNeed } from "./production.js";
+import { autoBalance } from "./ledger.js";
 import { $, escapeHTML, fillSelect, isPlainObject, isTicker, money, moneyOrDash, readJSON, writeJSON } from "./util.js";
 
 const NO_SCENARIO = "__private";
@@ -103,7 +104,58 @@ function renderCompanyContext() {
 
 // ---- Ledger ----
 
+const HOUR = 3600e3;
+const hoursText = (ms) => (ms >= 48 * HOUR ? money(ms / 86400e3).replace(/,00$/, "") + " g" : money(ms / HOUR).replace(/,00$/, "") + " h");
+
+/** M7: the automatic balance of the selected profile, from its FIO snapshot. */
+function renderAuto() {
+  const meta = $("dashAutoMeta");
+  const target = $("dashAuto");
+  const profile = db.profiles.find((p) => p.name === $("dashProfile").value);
+  const snap = profile?.fioSnapshot;
+  if (!snap || !snap.bases?.length) {
+    meta.textContent = profile ? "Nessuna coda FIO per questo profilo: importa l'azienda da FIO in Profili." : "Scegli un profilo aziendale con dati FIO per vedere il bilancio automatico.";
+    target.innerHTML = "";
+    return;
+  }
+  const now = Date.now();
+  const at = Date.parse(snap.syncedAt);
+  const old = Number.isFinite(at) && now - at > 6 * HOUR;
+  const ex = $("exchange").value;
+  const hasPrices = market.current.length > 0;
+  meta.className = old ? "hint warning" : "hint";
+  meta.textContent =
+    `Dati FIO aggiornati il ${Number.isFinite(at) ? new Date(at).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "?"}` +
+    (old ? " (vecchi: gli ordini messi in coda dopo non compaiono)" : "") +
+    `. Prezzi ${ex}${hasPrices ? "" : ": premi Aggiorna per scaricarli, senza prezzi nessun ordine è calcolabile"}.`;
+  const r = autoBalance(snap, now, price, countsNeed);
+  const cur = CURRENCY[ex] || "";
+  const m = (x) => escapeHTML(moneyOrDash(x));
+  const block = (title, b) => {
+    const warnings = [];
+    for (const l of b.lines || []) for (const e of l.excluded) warnings.push(`manca il prezzo di ${e.missing.join(", ")}: un ordine ${l.building} (${e.recipe || "ricetta ignota"}) è fuori dal totale`);
+    for (const t of b.workersMissing || []) warnings.push(`manca il prezzo di ${t}: non contato nei lavoratori`);
+    const lineRows = (b.lines || [])
+      .map((l) =>
+        l.state === "ferma"
+          ? `<div class="mini">${escapeHTML(l.building)} · ferma (nessun ordine in corso o in coda): conta zero</div>`
+          : `<div class="mini">${escapeHTML(l.building)} · ${escapeHTML(l.state)}${l.mixed ? " · misto: stima" : ""}, periodo ${escapeHTML(hoursText(l.period))} · ricavi ${m(l.revenue)}, materiali ${m(l.materials)} · ${l.orders} ordini${l.running ? ` (${l.running} in corso, contati interi)` : ""}</div>`,
+      )
+      .join("");
+    return `<div class="home-base"><b>${escapeHTML(title)}</b>
+<div class="stats"><span>Ricavi<br><strong>${m(b.revenue)}</strong></span><span>Materiali<br><strong>${m(b.materials)}</strong></span><span>Lavoratori<br><strong>${b.workers === null ? "dato non disponibile" : m(b.workers)}</strong></span><span>Netto<br><strong class="${b.net === null ? "" : b.net >= 0 ? "pos" : "neg"}">${b.net === null ? "—" : m(b.net)}</strong></span></div>
+${warnings.map((w) => `<div class="incomplete">${escapeHTML(w)}</div>`).join("")}${b.lines ? `<details class="info"><summary>Linee (${b.lines.length})</summary>${lineRows}</details>` : ""}</div>`;
+  };
+  const t = r.total;
+  target.innerHTML =
+    r.bases.map((b) => block(b.planet || "Base", b)).join("") +
+    block("Totale azienda", { ...t, workers: r.bases.some((b) => b.workers !== null) ? t.workers : null, net: r.bases.some((b) => b.net !== null) ? t.net : null }) +
+    (t.basesWithoutWorkers ? `<div class="incomplete">${t.basesWithoutWorkers} basi senza dati dei lavoratori: il loro netto non c'è e non è nel totale.</div>` : "") +
+    (cur ? `<div class="micro-note">Valori in ${escapeHTML(cur)}.</div>` : "");
+}
+
 export function renderBalance() {
+  renderAuto();
   const s = scenario();
   const ex = $("exchange").value;
   const factor = PERIOD[$("dashPeriod").value] || 1;
@@ -244,6 +296,7 @@ export function initBalance() {
     save();
     syncProfiles();
     renderHome();
+    renderAuto();
   });
   on("company", () => {
     renderCompanyContext();

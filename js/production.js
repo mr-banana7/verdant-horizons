@@ -133,6 +133,8 @@ const needChoice = () => {
   const c = readJSON(KEYS.prefs).workerNeeds;
   return c && typeof c === "object" && !Array.isArray(c) ? c : {};
 };
+/** Does the Net count this need? (M25; also used by the automatic balance, M7.) */
+export const countsNeed = (need) => counts(need);
 const counts = (need, choice = needChoice()) => (typeof choice[need.ticker] === "boolean" ? choice[need.ticker] : need.essential);
 
 function renderNeeds() {
