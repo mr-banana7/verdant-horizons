@@ -40,7 +40,7 @@ export function lineLedger(line, now, price) {
   const sum = active.reduce((a, o) => a + o.durationMs, 0);
   const period = recurring ? Math.max(sum / s.slots, ...active.map((o) => o.durationMs)) : Math.max(s.lastEnd - now, MIN_PERIOD_MS);
   if (!(period > 0)) return { building: line.building, state: "ferma", revenue: 0, materials: 0, orders: 0, excluded: [] };
-  let revenue = 0, materials = 0, counted = 0;
+  let revenue = 0, materials = 0, counted = 0, runningCounted = 0;
   const excluded = [];
   for (const o of active) {
     const v = orderValue(o, price);
@@ -49,6 +49,7 @@ export function lineLedger(line, now, price) {
       revenue += v.revenue;
       materials += v.materials;
       counted++;
+      if (o.started) runningCounted++;
     }
   }
   const k = DAY / period;
@@ -60,6 +61,7 @@ export function lineLedger(line, now, price) {
     revenue: revenue * k,
     materials: materials * k,
     orders: counted,
+    running: runningCounted, // in progress orders are counted whole (also the materials already spent)
     excluded,
   };
 }
