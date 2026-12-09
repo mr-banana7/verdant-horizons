@@ -385,6 +385,14 @@
             <label><input type="checkbox" value="15" /> 15 minuti prima</label>
             <label><input type="checkbox" value="0" /> Al momento</label>
           </div>
+          <div class="field-label">Anticipo a mano</div>
+          <div class="row">
+            <label>Quanto prima<input id="notifyCustomValue" type="number" min="1" step="1" inputmode="numeric" placeholder="es. 90" /></label>
+            <label>Unità<select id="notifyCustomUnit"><option value="1">minuti</option><option value="60">ore</option></select></label>
+          </div>
+          <button id="notifyCustomAdd" type="button" class="secondary small-button">Aggiungi anticipo</button>
+          <div id="notifyCustomList" class="hint"></div>
+          <div id="notifyCustomMsg" class="hint" role="status"></div>
           <div id="notifyExactRow" class="exact-row" hidden>
             <span id="notifyExactText" class="hint"></span>
             <button id="notifyExactAsk" type="button" class="secondary small-button">Consenti orari precisi</button>

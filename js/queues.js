@@ -440,7 +440,11 @@ function syncNotifications(force = false) {
   emit("queue-notifications");
 }
 
-const leadText = (lead) => (lead >= 1440 ? `fra ${lead / 1440 === 1 ? "1 giorno" : lead / 1440 + " giorni"}, ` : lead >= 60 ? `fra ${lead / 60} h, ` : lead > 0 ? `fra ${lead} min, ` : "");
+const leadText = (lead) =>
+  lead <= 0 ? "" :
+  lead % 1440 === 0 ? `fra ${lead === 1440 ? "1 giorno" : lead / 1440 + " giorni"}, ` :
+  lead % 60 === 0 ? `fra ${lead / 60} h, ` :
+  lead > 60 ? `fra ${Math.floor(lead / 60)} h ${lead % 60} min, ` : `fra ${lead} min, `;
 
 /** Keys of the queue warnings scheduled by the open app (for the background check). */
 export const queueNotificationKeys = () => scheduledKeys;

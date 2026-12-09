@@ -13,14 +13,18 @@ const timers = new Map(); // browser: group -> timeout ids
 export const GROUP = { queues: 1000, prices: 3000 };
 export const isNative = () => native;
 
-export const LEADS = [0, 15, 30, 60, 120, 1440, 2880]; // minutes before a queue runs out (2880 = 2 days)
+export const LEADS = [0, 15, 30, 60, 120, 1440, 2880]; // preset minutes before a queue runs out (2880 = 2 days)
+// M29: the user can also type a lead time by hand: a whole number of minutes, up to 7 days; at most 10 in all.
+export const MAX_LEAD = 10080;
+export const MAX_LEADS = 10;
+const validLead = (m) => Number.isInteger(m) && m >= 0 && m <= MAX_LEAD;
 const defaults = { queues: true, leads: [15], prices: true, background: 60 };
 
 export function settings() {
   const s = { ...defaults, ...readJSON(KEYS.notify) };
   // v40–v42 stored a single "lead".
   if (!Array.isArray(s.leads)) s.leads = Number.isFinite(s.lead) ? [s.lead] : defaults.leads;
-  s.leads = [...new Set(s.leads.map(Number).filter((m) => LEADS.includes(m)))].sort((a, b) => b - a);
+  s.leads = [...new Set(s.leads.map(Number).filter(validLead))].sort((a, b) => b - a).slice(0, MAX_LEADS);
   if (![0, 15, 30, 60, 120, 360].includes(Number(s.background))) s.background = defaults.background;
   return s;
 }
