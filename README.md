@@ -95,6 +95,9 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
 
+## Novità della v55
+- **Produzione (M25):** una sola selezione dei bisogni nella ricetta, con pallini colorati e legenda dei tipi di lavoratori; dettaglio dei costi e preferenze salvate invariati.
+
 ## Novità della v54
 - **Produzione (M25):** dettaglio dei bisogni per tipo di lavoratore, quantità per ciclo e costo imputato al Netto; distinzione fra beni esclusi, non pertinenti e dati mancanti.
 - **Bilancio (M7):** separatore delle migliaia uniforme e periodo non ricorrente esplicitamente stimato se FIO non indica la ricorrenza.

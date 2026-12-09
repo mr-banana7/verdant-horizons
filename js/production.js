@@ -137,33 +137,45 @@ const needChoice = () => {
 export const countsNeed = (need) => counts(need);
 const counts = (need, choice = needChoice()) => (typeof choice[need.ticker] === "boolean" ? choice[need.ticker] : need.essential);
 
-function needControls(lists) {
-  const byTicker = new Map();
-  for (const list of lists) for (const n of list) {
-    const previous = byTicker.get(n.ticker);
-    byTicker.set(n.ticker, { ...n, essential: !!(n.essential || previous?.essential) });
-  }
-  const choice = needChoice();
-  return [...byTicker.values()]
-    .sort((a, b) => Number(b.essential) - Number(a.essential) || a.ticker.localeCompare(b.ticker))
-    .map((n) => `<label class="check-row need-option"><input type="checkbox" data-need="${escapeHTML(n.ticker)}" data-essential="${n.essential ? "true" : "false"}"${counts(n, choice) ? " checked" : ""} /> <span>${escapeHTML(n.ticker)}${n.essential ? "" : " · lusso"}</span></label>`)
-    .join("");
+const WORKER_NAMES = { PIONEER: "Pionieri", SETTLER: "Coloni", TECHNICIAN: "Tecnici", ENGINEER: "Ingegneri", SCIENTIST: "Scienziati" };
+const workerName = (type) => Object.hasOwn(WORKER_NAMES, type) ? WORKER_NAMES[type] : type;
+const workerClass = (type) => Object.hasOwn(WORKER_NAMES, type) ? type.toLowerCase() : "unknown";
+
+function workerDot(type) {
+  return `<span class="worker-dot worker-dot-${workerClass(type)}" aria-hidden="true"></span>`;
 }
 
-function renderNeeds() {
-  const box = $("prodNeeds");
-  const needs = workerNeeds();
-  box.innerHTML = needs
-    ? needControls(Object.values(needs)) || '<span class="micro-note">Nessun bisogno disponibile da FIO.</span>'
-    : '<span class="micro-note">Servono i dati dei lavoratori: importa l&#39;azienda da FIO.</span>';
+function needControls(needs) {
+  const byTicker = new Map();
+  for (const [type, list] of Object.entries(needs)) for (const n of list) {
+    const previous = byTicker.get(n.ticker);
+    const types = previous?.types || new Set();
+    types.add(type);
+    byTicker.set(n.ticker, { ...n, types, essential: !!(n.essential || previous?.essential) });
+  }
+  const choice = needChoice();
+  const order = Object.keys(WORKER_NAMES);
+  const sortTypes = (types) => [...types].sort((a, b) => (order.includes(a) ? order.indexOf(a) : order.length) - (order.includes(b) ? order.indexOf(b) : order.length) || a.localeCompare(b));
+  const controls = [...byTicker.values()]
+    .sort((a, b) => Number(b.essential) - Number(a.essential) || a.ticker.localeCompare(b.ticker))
+    .map((n) => {
+      const types = sortTypes(n.types);
+      const names = types.map(workerName).join(", ");
+      return `<label class="check-row need-option"><input type="checkbox" data-need="${escapeHTML(n.ticker)}" data-essential="${n.essential ? "true" : "false"}"${counts(n, choice) ? " checked" : ""} /> <span class="need-option-content"><span>${escapeHTML(n.ticker)}${n.essential ? "" : " · lusso"}</span><span class="worker-dots" role="img" aria-label="${escapeHTML(names)}" title="${escapeHTML(names)}">${types.map(workerDot).join("")}</span></span></label>`;
+    })
+    .join("");
+  if (!controls) return "";
+  const legendTypes = sortTypes(new Set([...byTicker.values()].flatMap((n) => [...n.types])));
+  const legend = legendTypes.map((type) => `<span>${workerDot(type)} ${escapeHTML(workerName(type))}</span>`).join("");
+  return `<div class="worker-legend" aria-label="Legenda tipi di lavoratori">${legend}</div><div class="need-grid">${controls}</div>`;
 }
 
 function recipeNeedControls(building) {
   const staff = staffOf.get(building);
   const needs = workerNeeds();
   if (!staff || !needs) return "";
-  const controls = needControls(Object.values(needs));
-  return controls ? `<div class="micro-note">Bisogni dei lavoratori · scelta comune a tutte le ricette e al Bilancio</div><div class="need-grid">${controls}</div>` : "";
+  const controls = needControls(needs);
+  return controls ? `<div class="micro-note">Bisogni dei lavoratori · scelta comune a tutte le ricette e al Bilancio, salvata sul dispositivo. Di partenza contano solo gli essenziali.</div><div class="micro-note">I pallini indicano i tipi che usano il bene secondo i bisogni FIO; il costo della ricetta dipende dai lavoratori dell'edificio.</div>${controls}` : "";
 }
 
 /** The needs of each worker type as FIO reported them for the company's bases (from M5), or null. */
@@ -340,7 +352,6 @@ function countedHtml(r) {
 const needQuantity = (v) => Number.isFinite(v) ? v.toLocaleString("it-IT", { maximumFractionDigits: 4, minimumFractionDigits: 0 }) : "—";
 
 function workerDetailHtml(r) {
-  const names = { PIONEER: "Pionieri", SETTLER: "Coloni", TECHNICIAN: "Tecnici", ENGINEER: "Ingegneri", SCIENTIST: "Scienziati" };
   const groups = new Map();
   for (const d of r.workerDetails) {
     if (!groups.has(d.ticker)) groups.set(d.ticker, []);
@@ -350,7 +361,7 @@ function workerDetailHtml(r) {
   const factor = r.workerCycleHours === null ? null : r.workerCycleHours * 3600e3 / WORKER_INTERVAL_MS;
   const lines = [...groups].sort(([a],[b]) => a.localeCompare(b)).map(([ticker, rows]) => {
     const body = rows.map((d) => {
-      const type = escapeHTML(names[d.type] || d.type);
+      const type = escapeHTML(workerName(d.type));
       if (!d.relevant) return `<div class="mini">${type}: non consumato dai lavoratori della ricetta</div>`;
       const amount = factor !== null && d.amount !== null ? d.amount * factor : null;
       const cost = factor !== null && d.cost !== null ? d.cost * factor : null;
@@ -396,7 +407,7 @@ function card(r, s, sort) {
 ${r.complete ? "" : '<div class="incomplete">Prezzi incompleti: margine non calcolabile.</div>'}
 <div class="row"><div><b>Input (Ask)</b><ul>${r.costParts.map(partLine).join("") || "<li>Nessuno</li>"}</ul></div><div><b>Output (Bid)</b><ul>${r.revParts.map(partLine).join("")}</ul></div></div>
 <div class="micro-note">${s.count} edifici × ${s.cycles} cicli; l'efficienza (quella di FIO, o quella scritta a mano nel campo) accorcia la durata, e quindi anche il tempo in cui i lavoratori consumano. Commissione manuale: ${fmt(s.fee)} per ciclo. Nessuna conversione valutaria.</div>
-<div class="micro-note">Netto = lordo meno i beni usati dai lavoratori durante il ciclo (i bisogni spuntati in «Bisogni dei lavoratori da contare nel netto», di partenza gli essenziali; prezzi Ask). Esclusi carburante, viaggi e riparazioni. È una stima: il consumo di FIO è preso per giorno e i lavoratori sono quelli dell'elenco edifici FIO.${fioEff(r)}</div></div></details>`;
+<div class="micro-note">Netto = lordo meno i beni usati dai lavoratori durante il ciclo (i bisogni spuntati in questa scheda, di partenza gli essenziali; prezzi Ask). Esclusi carburante, viaggi e riparazioni. È una stima: il consumo di FIO è preso per giorno e i lavoratori sono quelli dell'elenco edifici FIO.${fioEff(r)}</div></div></details>`;
 }
 
 function section(heading, subtitle, rows, s, sort) {
@@ -409,7 +420,6 @@ function section(heading, subtitle, rows, s, sort) {
 
 export function renderProduction(preserveOpen = false) {
   const open = preserveOpen === true ? [...$("prodResults").querySelectorAll(".recipe-row[open]")].map((el) => [Array.from(el.parentElement.parentElement.children).indexOf(el.parentElement), el.dataset.recipeId]) : [];
-  renderNeeds();
   const summary = $("prodSummary");
   const target = $("prodResults");
   const status = $("prodStatus");
