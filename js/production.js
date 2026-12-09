@@ -175,6 +175,7 @@ function workerCost(building) {
   if (!needs) return { why: "servono i dati dei lavoratori: importa l'azienda da FIO" };
   const choice = needChoice();
   let perInterval = 0;
+  const counted = new Set();
   for (const [type, n] of Object.entries(staff)) {
     if (!(n > 0)) continue;
     if (!needs[type]) return { why: "FIO non ha ancora i bisogni dei " + type.toLowerCase() };
@@ -182,9 +183,10 @@ function workerCost(building) {
       const p = price(need.ticker, "ask");
       if (p === null) return { why: "manca il prezzo di " + need.ticker };
       perInterval += n * (need.per100 / 100) * p;
+      counted.add(need.ticker);
     }
   }
-  return { perHour: perInterval / (WORKER_INTERVAL_MS / 3600e3) };
+  return { perHour: perInterval / (WORKER_INTERVAL_MS / 3600e3), counted: [...counted].sort() };
 }
 
 /** Efficiency FIO reports for the company's lines of a building (raw value), or null. */
@@ -235,6 +237,7 @@ function calcRecipe(r, settings) {
     eff,
     effSource,
     workerHour: w.perHour ?? null,
+    workerCounted: w.counted || [],
     workerWhy: w.why || "",
     net: margin !== null && hours && w.perHour !== undefined ? margin - w.perHour * hours : null,
     netPerHour: perHour !== null && w.perHour !== undefined ? perHour - w.perHour : null,
@@ -287,7 +290,7 @@ function card(r, s, sort) {
 ${r.complete ? "" : '<div class="incomplete">Prezzi incompleti: margine non calcolabile.</div>'}
 <div class="row"><div><b>Input (Ask)</b><ul>${r.costParts.map(partLine).join("") || "<li>Nessuno</li>"}</ul></div><div><b>Output (Bid)</b><ul>${r.revParts.map(partLine).join("")}</ul></div></div>
 <div class="micro-note">${s.count} edifici × ${s.cycles} cicli; l'efficienza (quella di FIO, o quella scritta a mano nel campo) accorcia la durata, e quindi anche il tempo in cui i lavoratori consumano. Commissione manuale: ${fmt(s.fee)} per ciclo. Nessuna conversione valutaria.</div>
-<div class="micro-note">Netto = lordo meno i beni usati dai lavoratori durante il ciclo (i bisogni spuntati in «Bisogni dei lavoratori da contare nel netto», di partenza gli essenziali; prezzi Ask). Esclusi carburante, viaggi e riparazioni. È una stima: il consumo di FIO è preso per giorno e i lavoratori sono quelli dell'elenco edifici FIO.${fioEff(r)}</div></div></details>`;
+<div class="micro-note">Netto = lordo meno i beni usati dai lavoratori durante il ciclo (i bisogni spuntati in «Bisogni dei lavoratori da contare nel netto», di partenza gli essenziali; prezzi Ask)${r.workerCounted.length ? ` Contati ora: ${escapeHTML(r.workerCounted.join(", "))}.` : ""}. Esclusi carburante, viaggi e riparazioni. È una stima: il consumo di FIO è preso per giorno e i lavoratori sono quelli dell'elenco edifici FIO.${fioEff(r)}</div></div></details>`;
 }
 
 function section(heading, subtitle, rows, s, sort) {
@@ -387,8 +390,9 @@ export function initProduction() {
   $("prodNeeds").addEventListener("change", (e) => {
     const t = e.target.closest("[data-need]");
     if (!t) return;
-    writeJSON(KEYS.prefs, { ...readJSON(KEYS.prefs), workerNeeds: { ...needChoice(), [t.dataset.need]: t.checked } });
+    const saved = writeJSON(KEYS.prefs, { ...readJSON(KEYS.prefs), workerNeeds: { ...needChoice(), [t.dataset.need]: t.checked } });
     renderProduction();
+    if (!saved) $("prodStatus").textContent = "Scelta non salvata: la memoria del dispositivo non risponde. Il Netto usa l'ultima scelta salvata.";
   });
   for (const id of ["prodBuilding", "prodSearch", "prodCount", "prodEfficiency", "prodCycles", "prodFee", "prodSort"])
     $(id).addEventListener("input", renderProduction);
