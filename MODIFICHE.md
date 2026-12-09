@@ -7,18 +7,13 @@
 > Archivio (`STORIA.md`): radice della repo
 
 ## Regole
-- Le idee nuove (mie, di Discussione o proposte da Sviluppo) entrano in "In attesa". In "Accettate" vanno solo con il mio ok esplicito.
+Ruoli, passaggi di stato (In attesa → Accettate → In corso → Fatte), consegne, aggiunte datate e voci rapide: `PROGETTO.md`, sezione 5b. Qui solo come funziona la coda.
 - "Accettate" = decise, in coda. Non vuol dire "da fare adesso".
-- Sviluppo lavora SOLO su "In corso". Discussione sposta una voce da "Accettate" a "In corso" solo quando le dico di passarla a Sviluppo.
-- Quando Sviluppo consegna una voce (nota "consegnata"), questa resta in "In corso" con la dicitura "consegnata vX, da provare dall'utente". Diventa "Fatta" solo dopo la mia conferma di averla provata. Se segnalo problemi, resta in corso.
 - Voce troppo grande: si propone di spezzarla prima di iniziare.
-- "Scartate" restano con il motivo in una riga, così nessuno le ripropone.
-- "Fatte": qui resta UNA riga per voce (numero, titolo, versione). Il testo completo e il ragionamento vanno in `STORIA.md`. I riferimenti nei documenti restano validi.
-- Quando le righe "Fatte" sono troppe, le più vecchie si accorpano in una riga di intervallo ("D-1…D-40: fatte, vedi STORIA.md").
-- Le specifiche lunghe delle voci "In corso" stanno in fondo, in "Specifiche in corso" (fuori dal conto del tetto principale). Le ricerche e il testo lungo delle voci in qualunque altro stato (Accettate, In pausa, In attesa) stanno in `STORIA.md`: qui resta la riga con il puntatore. Quando una voce passa a "In corso", la parte che serve a Sviluppo si copia nelle specifiche.
-- Ogni aggiunta a una voce già in corso è datata e va in fondo alla specifica ("Aggiunta del [data]: ..."). Va avvisato Sviluppo con una riga nel prompt: senza, può non vederla.
-- A voce fatta la specifica passa in `STORIA.md`.
-- Le righe "PROMEMORIA: ..." di una voce (cose da non dimenticare, per esempio package e chiave di firma) restano nella voce anche quando il resto passa in `STORIA.md`, e non contano nei 300 caratteri. Mai il segreto stesso: solo il promemoria che esiste.
+- "Fatte": UNA riga per voce (numero, titolo, versione); il testo completo sta in `STORIA.md`. Quando sono troppe, le più vecchie si accorpano in una riga di intervallo ("M1…M40: fatte, vedi STORIA.md"). I riferimenti nei documenti restano validi.
+- "Scartate": una riga con il motivo, così nessuno le ripropone.
+- "Specifiche in corso" stanno in fondo, fuori dal tetto principale. Il testo lungo delle voci in altri stati (Accettate, In pausa, In attesa) sta in `STORIA.md`: qui la riga con il puntatore. Quando una voce passa a "In corso", la parte che serve a Sviluppo si copia nelle specifiche.
+- Le righe "PROMEMORIA: ..." (es. package e chiave di firma) restano nella voce anche quando il resto passa in `STORIA.md` e non contano nei 300 caratteri. Mai il segreto stesso: solo il promemoria che esiste.
 
 Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...]. Decisione: [una riga]. Motivo: [una riga]`
 
