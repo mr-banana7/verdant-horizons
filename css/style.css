@@ -439,6 +439,16 @@ details.fold[open] > summary { margin-bottom: 10px; }
 .need-grid .need-option { margin: 0; min-height: 40px; padding: 5px 8px; border: 1px solid #3b5a75; border-radius: 5px; background: var(--tile); font-size: 0.79rem; cursor: pointer; }
 .need-grid .need-option input { flex: 0 0 auto; }
 .recipe-needs { margin: 8px 0; }
+.worker-legend { display: flex; flex-wrap: wrap; gap: 5px 12px; margin: 7px 0; font-size: 0.75rem; }
+.worker-legend > span, .worker-dots { display: inline-flex; align-items: center; gap: 4px; }
+.worker-dot { display: inline-block; flex: 0 0 9px; width: 9px; height: 9px; border-radius: 50%; background: #b7c5d3; }
+.worker-dot-pioneer { background: #5ed08a; }
+.worker-dot-settler { background: #f3c45c; }
+.worker-dot-technician { background: #62c5f2; }
+.worker-dot-engineer { background: #c399ef; }
+.worker-dot-scientist { background: #ff8491; }
+.need-option-content { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; min-width: 0; }
+.worker-dots { flex-wrap: wrap; }
 .worker-detail-item { padding: 6px 0; border-top: 1px solid #2c4560; }
 .worker-detail-row { display: flex; justify-content: space-between; gap: 8px; font-size: 0.79rem; }
 .worker-detail-row strong { text-align: right; }

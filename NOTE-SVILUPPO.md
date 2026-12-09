@@ -1,7 +1,7 @@
 # NOTE DI SVILUPPO: Verdant Horizons
 
 > Autore: Sviluppo. Lettore: Discussione. Servono a segnalare cosa è stato fatto senza toccare `MODIFICHE.md`.
-> Ultimo numero usato: N41 (il contatore non si azzera mai, nemmeno se il file si svuota)
+> Ultimo numero usato: N42 (il contatore non si azzera mai, nemmeno se il file si svuota)
 > Sviluppo cancella le note già lette (fino al numero scritto in `MODIFICHE.md`) a ogni "Addios".
 
 Formati:
@@ -40,3 +40,4 @@ Formati:
 - N39 consegnata. M7 v54: formato italiano uniforme (9.135,50), Recurring assente/non booleano sconosciuto; periodo non ricorrente come stima esplicita se almeno un ordine non ha il dato. 6 logici + 3 browser ok. BMP/PPF reali non verificati: reimportare e, se il dato resta assente, serve un estratto grezzo di /production senza chiave. Scenario manuale invariato.
 - N40 consegnata. M28 v54: tolleranza float32 vicino all'intero, FF 300/300 con valori unitari originali e SF 1301/1500 invariato; 299,9 resta 299. 5 logici + 1 prova browser con entrambe le navi ok.
 - N41 consegnata. Verifiche v54: 30/30 suite Playwright, 10/10 mirati browser (compresa assenza errori pagina), 16 controlli logici ok. Run 48398778006 sul ramo test-v54-browser derivato dal codice 8a65c6c; workflow ufficiale invariato. Da verificare FIO reale dopo reimport; build Android da controllare sull'ultima revisione prima del merge.
+- N42 consegnata. M25 v55: rimossa lista superiore, spunte nella sola ricetta con legenda dei cinque tipi, pallini per tutti i tipi che usano ciascun bene e nomi accessibili; quantità/costi e preferenze invariati. 7 controlli logici, 30/30 browser e 12/12 riscontri mirati verdi (run 48408751353; corretto locator Playwright relativo, non l'app). Da provare su telefono con FIO reale; workflow ufficiale invariato.
