@@ -95,6 +95,14 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
 
+## Novità della v50
+- **Code (M24):** gli avvisi di materiale mancante tengono conto del consumo dei lavoratori (stima, intervallo = 1 giorno).
+- **Produzione (M25):** spunte per scegliere quali bisogni dei lavoratori contare nel Netto (di partenza gli essenziali).
+- **Notifiche (M29):** anticipo scritto a mano (minuti o ore), oltre ai preimpostati.
+- **Strutture (M27):** in Altro, condizione, età e materiali di riparazione di ogni edificio, per base.
+- **Navi (M28):** in Altro, condizione, posizione e volo in corso; avviso prima dell'arrivo. Carico e carburante non ancora.
+- **Workflow (M34):** i commit di soli `*.md` non rifanno la build.
+
 ## Novità della v49
 - **Produzione (M26):** l'elenco delle ricette non si mostra più da solo. Si vede cercando un materiale o scegliendo un edificio, oppure con il tasto «Mostra elenco completo» (poi «Nascondi elenco»).
 - **Diagnostica estesa (M32, temporanea):** in Profili e FIO il pulsante «Copia risposta» ora permette di scegliere tra lavoratori, basi (`/sites`), navi e voli. Copia solo la risposta grezza di FIO, mai la chiave, senza interpretare nessun campo.
