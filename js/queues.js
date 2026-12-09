@@ -263,9 +263,10 @@ export function stockWarnings(base, now, since) {
     return warnings;
   };
   const withWorkers = run(true);
-  if (!drain.size) return withWorkers;
+  if (!drain.size) return withWorkers.map((w) => ({ ...w, workerNeed: false }));
   const without = run(false);
-  return withWorkers.map((w) => ({ ...w, byWorkers: !without.some((x) => x.ticker === w.ticker && x.order === w.order) }));
+  // workerNeed: the material is one the workers use (M24: only then the label mentions them).
+  return withWorkers.map((w) => ({ ...w, workerNeed: drain.has(w.ticker), byWorkers: !without.some((x) => x.ticker === w.ticker && x.order === w.order) }));
 }
 
 /**
@@ -384,7 +385,7 @@ function lineCard({ line, s, state, title, warnings, hasWorkers }, now) {
   const warnHtml = (warnings || [])
     .map(
       (w) =>
-        `<div class="queue-order queue-warn">⚠ <button type="button" class="tk" data-material="${escapeHTML(w.ticker)}">${escapeHTML(w.ticker)}</button> finisce ${escapeHTML(clock(w.at, now))} (fra ${span(w.at - now)}): l'ordine di ${productText(w.order)} si ferma · stima${w.byWorkers ? ", per colpa del consumo dei lavoratori" : hasWorkers ? ", con il consumo dei lavoratori" : ", senza il consumo dei lavoratori (dati non disponibili)"}${hasWorkers ? " (intervallo = 1 giorno, ipotesi)" : ""}</div>`,
+        `<div class="queue-order queue-warn">⚠ <button type="button" class="tk" data-material="${escapeHTML(w.ticker)}">${escapeHTML(w.ticker)}</button> finisce ${escapeHTML(clock(w.at, now))} (fra ${span(w.at - now)}): l'ordine di ${productText(w.order)} si ferma · stima${!hasWorkers ? ", senza il consumo dei lavoratori (dati non disponibili)" : !w.workerNeed ? "" : (w.byWorkers ? ", per colpa del consumo dei lavoratori" : ", con il consumo dei lavoratori") + " (intervallo = 1 giorno, ipotesi)"}</div>`,
     )
     .join("");
   const orders = doneHtml + currentHtml;
