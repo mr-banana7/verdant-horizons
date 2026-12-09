@@ -3,7 +3,7 @@
 > Coda di cosa fare, a che punto è, e decisioni con il motivo. Autore: Discussione. Sviluppo lo legge, non lo modifica.
 > Numeri fissi, mai rinumerati. Prefisso libero (M, D...): se il progetto ne usa già uno, tienilo.
 > Tetto: 30.000 caratteri (da tarare), esclusa la sezione "Specifiche in corso", che ha un tetto suo di circa 15.000. Una voce fuori dalle specifiche: al massimo circa 300 caratteri. Il testo lungo (ricerche, fonti, ragionamenti) sta in `STORIA.md` e la voce lo richiama con "dettagli: STORIA.md, [numero]".
-> Note di Sviluppo lette fino a: N30
+> Note di Sviluppo lette fino a: N32
 > Archivio (`STORIA.md`): radice della repo
 
 ## Regole
@@ -18,7 +18,7 @@ Ruoli, passaggi di stato (In attesa → Accettate → In corso → Fatte), conse
 Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...]. Decisione: [una riga]. Motivo: [una riga]`
 
 ## In corso
-- M7 [B] Bilancio automatico da FIO. File: `js/balance.js`, `index.html`. Decisione: approvata dall'utente il 9/12: riepilogo per base, ricavi, materiali, lavoratori e netto al giorno, calcolati dalle code reali; esclusi carburante, viaggi e riparazioni (scritto). Motivo: oggi Bilancio è tutto a mano. Dipende da M36 e M39. Stato: in corso, v52 (N30: la specifica è qui sotto).
+- M7 [B] Bilancio automatico da FIO. File: `js/balance.js`, `index.html`. Decisione: approvata dall'utente il 9/12: riepilogo per base, ricavi, materiali, lavoratori e netto al giorno, calcolati dalle code reali; esclusi carburante, viaggi e riparazioni (scritto). Motivo: oggi Bilancio è tutto a mano. Dipende da M36 e M39. Stato: consegnata v52 (N31, PR #31 non unita). Decisione su N32 (9/12): periodo minimo 24 h per le linee non ricorrenti, vedi specifica. Sviluppo applica la correzione sulla stessa PR #31, poi test.
 - M39 [A] Applicare l'efficienza di FIO ai calcoli di Produzione. File: `js/production.js`. Decisione: usare `Efficiency` di FIO come valore di partenza (1.588 = 158,8%, verificato in gioco il 9/12); il campo manuale resta e vince se lo cambi; con più linee dello stesso edificio, media, scritto. Motivo: M6 prevedeva l'efficienza reale. Stato: consegnata v51 (N23), da provare: «Efficienza (%)» vuoto usa quella di FIO (BMP per MCG circa 283/h); un valore scritto a mano vince.
 - M40 [C] Mercati: icone dei materiali più piccole. File: `css/style.css`. Motivo: richiesta dell'utente, 9/12. Stato: consegnata v51 (N28): Sviluppo ha ridotto le righe dei materiali in Mercati (non ci sono icone). Da provare: è quello che intendevi?
 - M36 [A] Ore di fine scorta dei lavoratori: leggibilità. File: `js/queues.js`. Decisione: mostrare data e tempo rimasto. Motivo: il calcolo era giusto (RAT 162 / 22 = 7,4 giorni, come il gioco); «gio 03:04» era giovedì della settimana dopo e sembrava domani (errore di lettura mio, non dell'app). Stato: consegnata v51 (N22), da provare: la Home dice circa 7 g 8 h.
@@ -101,4 +101,5 @@ Prima di tutto: i test del browser (si chiedono a Sviluppo) devono dare 30 ok.
   - Lavoratori: costo giornaliero di tutti i lavoratori della base (bisogni spuntati in M25, Ask), sempre, anche con le linee ferme. Netto = ricavi − materiali − lavoratori.
   - Stima dichiarata. Carburante, viaggi, riparazioni e commissioni esclusi, e scritto. Mostrare la data dell'ultimo aggiornamento FIO.
   - Dove manca un prezzo: «manca il prezzo di X», quell'ordine resta fuori dal totale, e lo dice.
+  - **Risposta a N32 (9/12):** (1) periodo minimo di 24 h per le linee non ricorrenti: si diluìsce, non si estrapola; una linea che finisce fra 30 minuti vale i suoi ricavi diviso 24 h; i ricorrenti restano sul giro. Togliere la scritta «breve: estrapolazione». (2) Ordine in corso contato intero: va bene, scriverlo nel dettaglio («in corso, contato intero»). (3) Linea con ordini ricorrenti e non: va bene il giro che li conta tutti, ma la riga porta la scritta «misto: stima».
   - Lo scenario manuale non si tocca. Fatta quando: per una base con una sola linea e un solo tipo di ordine, ricavi − materiali al giorno coincide col margine all'ora di Produzione × 24, a parità di prezzi ed efficienza.
