@@ -134,13 +134,13 @@ Stanno in `MODIFICHE.md`, con il motivo. Qui non si scrive niente.
 ## 8. Stato attuale
 - Funziona: Home per base (code in scadenza e scorte dei lavoratori, stima), Mercati («I miei materiali»), scheda materiale, alert, Produzione (lordo e netto, stima), Code da FIO con stima e avvisi materiali (stima), notifiche code, Bilancio automatico, Strutture, Navi con avviso d'arrivo, Cambi con comandi APEX, aggiornamenti dall'app, chiave salvata.
 - In lavorazione: nulla. Carico e carburante delle navi non si mostrano (`/storage` e le stive non verificati).
-- Rotto o incompleto: controllo ad app chiusa mai verificato su telefono; Bilancio e Cambi manuali; i test non coprono Home, Mercati, Produzione, Strutture, Navi, Bilancio.
+- Rotto o incompleto: controllo ad app chiusa mai verificato su telefono; scenario manuale di Bilancio e Cambi; i test non coprono Home, Mercati, Produzione, Strutture, Navi, Bilancio.
 
 ## 9. Prossimi passi
 Vedi `MODIFICHE.md`. Qui non si scrive niente.
 
 ## 10. Problemi noti / cose da non rifare
-- Campi FIO verificati su risposte vere (7/12/2026): `/workforce/{utente}` è una lista per base con `SiteId`, `PlanetName`, `Timestamp` e `Workforces[]` (`WorkforceTypeName`, `Population`, `WorkforceNeeds[]` con `MaterialTicker`, `Essential`, `UnitsPerInterval` = popolazione/100 × `UnitsPerOneHundred`). `/building/allbuildings` (pubblico): `Ticker`, `Pioneers`, `Settlers`, `Technicians`, `Engineers`, `Scientists`. NON verificati: che l'intervallo sia un giorno (ipotesi, vale «stima»), il significato e la scala di `Efficiency` di `/production`.
+- Campi FIO verificati su risposte vere (7/12/2026): `/workforce/{utente}`: lista per base con `PlanetName`, `Timestamp`, `Workforces[]` (`Population`, `WorkforceNeeds[]` con `MaterialTicker`, `Essential`, `UnitsPerInterval` = popolazione/100 × `UnitsPerOneHundred`). `/building/allbuildings` (pubblico): `Ticker` e i lavoratori per tipo. NON verificati: intervallo di un giorno (ipotesi, «stima»); scala di `Efficiency` di `/production`; che la durata degli ordini di FIO includa già l'efficienza (Bilancio automatico la usa com'è; periodo minimo 24 h per le linee senza ricorrenti).
 - Il pulsante «Copia risposta» (Profili e FIO) è temporaneo: si toglie con una voce dedicata quando i campi FIO sono verificati.
 - Campi di `/sites`, navi e voli: STORIA.md (9/12). Non verificato: `FlightId` sul volo (lega volo e nave). Il workflow salta la build per soli `*.md`.
 - FIO riceve i dati solo quando l'utente apre la scheda nel gioco (FIO Client attivo): dati vecchi = code incomplete e notifiche sbagliate. Non è un bug: mostrarlo, non nasconderlo.
