@@ -285,14 +285,14 @@ function card(r, s, sort) {
   const value = sort === "margin" ? r.margin : r.perHour;
   const cls = value === null ? "" : value >= 0 ? "pos" : "neg";
   const unit = sort === "margin" ? "/ciclo" : "/h";
-  return `<details class="recipe-row"><summary><span class="rr-name"><b>${escapeHTML(r.building)}</b> ${escapeHTML(list(r.outputs) || r.name)} ← ${escapeHTML(list(r.inputs) || "—")}</span><b class="rr-value ${cls}">${value === null ? "—" : money(value) + unit}</b></summary>
+  return `<details class="recipe-row" data-recipe-id="${r.id}"><summary><span class="rr-name"><b>${escapeHTML(r.building)}</b> ${escapeHTML(list(r.outputs) || r.name)} ← ${escapeHTML(list(r.inputs) || "—")}</span><b class="rr-value ${cls}">${value === null ? "—" : money(value) + unit}</b></summary>
 <div class="recipe-card"><div class="muted">${escapeHTML(r.name)} · Durata base: ${r.hours ? money(r.hours) + " h" : "non disponibile"}</div>
 <div class="margins"><div><b>Lordo</b><span>per ciclo <strong>${fmt(r.margin)}</strong></span><span>per ora/edificio <strong>${fmt(r.perHour)}</strong></span></div><div><b>Netto dei lavoratori (stima)</b>${r.workerWhy ? `<span class="mini">non disponibile: ${escapeHTML(r.workerWhy)}</span>` : `<span>per ciclo <strong>${fmt(r.net)}</strong></span><span>per ora/edificio <strong>${fmt(r.netPerHour)}</strong></span>`}</div></div>
 <div class="stats"><span>Costo input/ciclo<br><strong>${fmt(r.cost)}</strong></span><span>Margine simulato (lordo)<br><strong>${fmt(r.total)}</strong></span></div>
 ${r.complete ? "" : '<div class="incomplete">Prezzi incompleti: margine non calcolabile.</div>'}
 <div class="row"><div><b>Input (Ask)</b><ul>${r.costParts.map(partLine).join("") || "<li>Nessuno</li>"}</ul></div><div><b>Output (Bid)</b><ul>${r.revParts.map(partLine).join("")}</ul></div></div>
 <div class="micro-note">${s.count} edifici × ${s.cycles} cicli; l'efficienza (quella di FIO, o quella scritta a mano nel campo) accorcia la durata, e quindi anche il tempo in cui i lavoratori consumano. Commissione manuale: ${fmt(s.fee)} per ciclo. Nessuna conversione valutaria.</div>
-<div class="micro-note">Netto = lordo meno i beni usati dai lavoratori durante il ciclo (i bisogni spuntati in «Bisogni dei lavoratori da contare nel netto», di partenza gli essenziali; prezzi Ask)${r.workerCounted.length ? ` Contati ora: ${escapeHTML(r.workerCounted.join(", "))}.` : ""}. Esclusi carburante, viaggi e riparazioni. È una stima: il consumo di FIO è preso per giorno e i lavoratori sono quelli dell'elenco edifici FIO.${fioEff(r)}</div></div></details>`;
+<div class="micro-note">Netto = lordo meno i beni usati dai lavoratori durante il ciclo (i bisogni spuntati in «Bisogni dei lavoratori da contare nel netto», di partenza gli essenziali; prezzi Ask)${` Contati ora: ${escapeHTML(r.workerCounted.join(", ") || "nessuno")}.`}. Esclusi carburante, viaggi e riparazioni. È una stima: il consumo di FIO è preso per giorno e i lavoratori sono quelli dell'elenco edifici FIO.${fioEff(r)}</div></div></details>`;
 }
 
 function section(heading, subtitle, rows, s, sort) {
@@ -303,7 +303,8 @@ function section(heading, subtitle, rows, s, sort) {
   return `<section class="recipe-section"><h3>${heading} (${rows.length})</h3><p class="micro-note">${subtitle}</p>${body}</section>`;
 }
 
-export function renderProduction() {
+export function renderProduction(preserveOpen = false) {
+  const open = preserveOpen === true ? [...$("prodResults").querySelectorAll(".recipe-row[open]")].map((el) => [Array.from(el.parentElement.parentElement.children).indexOf(el.parentElement), el.dataset.recipeId]) : [];
   renderNeeds();
   const summary = $("prodSummary");
   const target = $("prodResults");
@@ -363,6 +364,11 @@ export function renderProduction() {
     section("Ricette per produrre" + what, "Il materiale cercato compare tra i prodotti finali.", producers, s, sort) +
     section("Ricette che utilizzano" + what, "Il materiale cercato compare tra gli ingredienti.", consumers, s, sort) +
     (other.length ? section("Altre ricette corrispondenti", "Corrispondenze nel nome della ricetta o dell’edificio.", other, s, sort) : "");
+  for (const [sectionIndex, id] of open) {
+    const group = target.children[sectionIndex];
+    const row = group && [...group.querySelectorAll(".recipe-row")].find((el) => el.dataset.recipeId === id);
+    if (row) row.open = true;
+  }
 }
 
 /** Recipes that make / use a material, best margin per hour first (for the material sheet). */
@@ -393,7 +399,8 @@ export function initProduction() {
     const t = e.target.closest("[data-need]");
     if (!t) return;
     const saved = writeJSON(KEYS.prefs, { ...readJSON(KEYS.prefs), workerNeeds: { ...needChoice(), [t.dataset.need]: t.checked } });
-    renderProduction();
+    renderProduction(true);
+    emit("worker-needs");
     if (!saved) $("prodStatus").textContent = "Scelta non salvata: la memoria del dispositivo non risponde. Il Netto usa l'ultima scelta salvata.";
   });
   for (const id of ["prodBuilding", "prodSearch", "prodCount", "prodEfficiency", "prodCycles", "prodFee", "prodSort"])
