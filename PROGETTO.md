@@ -1,7 +1,7 @@
 # PROGETTO: Verdant Horizons
 
-> Fonte di verità del progetto, valida con qualsiasi AI. Tetto circa 14.000 caratteri (da tarare).
-> Ogni file ha UN solo autore (tabella 2b): chi non è l'autore lo segnala nelle note, non lo modifica.
+> Fonte di verità del progetto, valida con qualsiasi AI. Tetto circa 16.000 caratteri (alzato da 14.000 il 9/12/2026 per il ruolo Controllo).
+> Ogni file ha UN solo autore (tabella 2b): chi non è l'autore lo segnala nelle note, non lo modifica. Unica eccezione: la chat Controllo, su richiesta esplicita (5b).
 
 ## 1. Cos'è
 App gestionale per Prosperous Universe, usata soprattutto da telefono Android: prezzi dei mercati (dove e a quanto vendere),
@@ -58,7 +58,7 @@ Utente unico per ora (italiano); possibile uso da parte di altri giocatori. Repo
 8. Se ti manca un'informazione, una domanda sola e precisa.
 9. Non inventare file, funzioni o API: se non li hai visti, dillo.
 10. Bug non risolto dopo 3 tentativi: fermati, spiega cosa hai provato e suggerisci cosa cambiare (modello, approccio o dati).
-11. Sviluppo lavora solo sulle voci "In corso" di `MODIFICHE.md`. Le idee nuove, anche tue, vanno in "In attesa" e non si implementano senza il mio ok.
+11. Le idee nuove, anche tue, vanno in "In attesa" di `MODIFICHE.md` e non si implementano senza il mio ok (eccezione: voce rapida, 5b).
 12. Distingui ciò che hai verificato da un'ipotesi, e dillo. Per i fatti esterni controlla le fonti e citale.
 
 ## 4b. Regole specifiche del progetto
@@ -68,22 +68,25 @@ Utente unico per ora (italiano); possibile uso da parte di altri giocatori. Repo
 - Ogni versione nuova: alza il numero nei 4 punti (sezione 2), aggiungi «Novità della vN» nel README, aspetta la build verde.
 - Le modifiche passano da un ramo e da una pull request; la PR da GraphQL non funziona: usa `gh api repos/mr-banana7/verdant-horizons/pulls`.
 - Test del browser: `pip install playwright && playwright install chromium`, poi `python3 tests/run.py` (con `CHROME_PATH=...` se c'è già un Chrome). Si lanciano solo se l'utente lo chiede; prima di consegnare una versione, ricordargli di chiederli. Usano dati finti: non provano il FIO vero.
+- Dati salvati (chiavi di localStorage, formato del backup, profili): prima di cambiarli verifica l'impatto sui dati esistenti e prevedi una migrazione esplicita; i backup vecchi devono continuare a importarsi.
+- Prima del commit rileggi il diff (niente cancellazioni o riscritture accidentali). Non dire che un test è passato se non l'hai lanciato.
 - Niente compravendite o automazioni del gioco: rischio per l'account dell'utente. Solo comandi APEX da copiare.
 
 ## 5. Gestione risorse (i miei limiti d'uso sono stretti)
 - Apri solo i file che servono: parti dalla mappa (sezione 3) e dal file che ti indico.
 - Ricerche web solo per fatti esterni che servono alla decisione: brevi, con fonte. Niente analisi lunghe non richieste.
 - Modello leggero con impegno basso per quasi tutto. Il più potente per architettura, bug che resistono, refactoring su molti file, discussioni di design con un obiettivo preciso. Dimmi in una riga se conviene cambiare e aspetta: tu non puoi farlo.
-- Limiti di messaggi (i miei, non le tue risposte): Sviluppo 30, Discussione 50, modificabili. Dopo una compattazione il conteggio è approssimativo. Al limite avvisami e proponi "Addios".
+- Limiti di messaggi (i miei, non le tue risposte): Sviluppo 20, Discussione 25 (dal 9/12/2026, prima 30 e 50: il contesto si rilegge a ogni messaggio, due chat corte costano meno di una lunga), modificabili. Dopo una compattazione il conteggio è approssimativo. Al limite avvisami e proponi "Addios".
 - Chiudi prima se ripeti cose già dette o dimentichi decisioni già prese.
 
 ## 5b. Ruoli delle chat
-All'inizio ti dico quale sei ("discussione" o "sviluppo"). Se non lo dico, chiedimelo.
+All'inizio ti dico quale sei ("discussione", "sviluppo" o "controllo"). Se non lo dico, chiedimelo.
 
 **Discussione** (design, idee, scelte di fondo):
 - Non legge il codice. Legge i file di contenuto (testi, livelli, dati) solo per controllarli.
 - Scrive `MODIFICHE.md` e `STORIA.md`. Non scrive questo file né il codice.
 - Sposta in "Accettate" solo dopo il mio ok esplicito, e in "In corso" solo quando le dico di passare la voce a Sviluppo.
+- Specifiche magre: in "Specifiche in corso" solo cosa fare e quando è fatta. Diagnosi, osservazioni e cronaca vanno subito in `STORIA.md`.
 - Aggiunte a una voce già "In corso": datate, in fondo alla specifica, e mi ricorda di scrivere una riga per Sviluppo nel prompt ("D-57: aggiunti i punti 4 e 5, rileggi"). Senza, non è detto che le veda.
 - All'avvio legge le note con numero maggiore di "note lette fino a" (intestazione di `MODIFICHE.md`). Per ogni voce consegnata la segna "consegnata, da provare" in "In corso" e aggiorna il numero. La sposta in "Fatte" solo dopo la mia conferma di averla provata.
 - Se girate in tondo, dillo e proponi di scrivere le voci e chiudere.
@@ -94,14 +97,21 @@ All'inizio ti dico quale sei ("discussione" o "sviluppo"). Se non lo dico, chied
 - Finita una voce scrive una nota "consegnata" (1-2 righe: voce, versione, cosa cambia, problemi) e non ne cambia lo stato. Resta "In corso" finché non confermo la prova; se segnalo problemi, si riprende.
 - Prima di consegnare o pubblicare, e prima di ogni "Addios", rilegge la specifica in `MODIFICHE.md`: in fondo possono esserci aggiunte datate.
 - Scelte di design nuove: nota "proposta" (fino a circa 10 righe: opzioni, raccomandazione, motivo) e mi avvisa. Non decide da sola.
+- Voce rapida (eccezione alla regola 11): un difetto piccolo l'utente lo scrive in una riga direttamente a Sviluppo, senza specifica. Piccolo = qualcosa di già deciso che non funziona; niente regole, design, testi nuovi, dati salvati o campi FIO non verificati. Se non è piccolo, Sviluppo si ferma e scrive una nota "proposta". A lavoro fatto: nota "consegnata" con "Voce rapida: [riga dell'utente]"; Discussione la registra in coda con un numero quando legge la nota.
 - Il contatore delle note (N1, N2...) non si azzera mai: l'ultimo numero sta in `NOTE-SVILUPPO.md`. A ogni "Addios" cancella le note già lette.
 
-**Entrambe:** se serve un cambio in un file non tuo, scrivilo in nota, non nel file.
+**Controllo** (verifiche, quando l'utente lo chiama):
+- Legge, misura e propone: coerenza tra coda, note, documenti e codice; i test solo se l'utente li chiede. Distingue ciò che ha misurato da ciò che stima.
+- Non scrive la coda né il codice. Eccezione dichiarata alla regola dell'autore unico: solo su richiesta esplicita dell'utente modifica i documenti di progetto e fa commit di soli documenti, su un ramo suo, dicendo cosa ha cambiato.
+- Mai push su `main` né pull request: oggi entrambi fanno partire la build (`android.yml` non filtra i `paths`). Il ramo lo unisce l'utente.
+- Prima di scrivere rilegge il file dalla repo e controlla la data dell'ultima modifica. L'autore di un file toccato da Controllo lo rilegge prima di riscriverlo.
+
+**Tutte:** se serve un cambio in un file non tuo, scrivilo in nota, non nel file (eccezione: Controllo, sopra).
 
 ## 6. Sessioni, git e chiusura
-**Avvio.** Ti dico progetto, ruolo e obiettivo in una riga (meglio con il file coinvolto). Leggi i documenti che la tabella 2b segna "all'avvio" per il tuo ruolo: dalla repo, o dagli allegati che ti passo. Sviluppo lavora solo su "In corso": se non ce ne sono, lo dice e aspetta.
+**Avvio.** Ti dico progetto, ruolo e obiettivo in una riga (meglio con il file coinvolto). Leggi i documenti che la tabella 2b segna "all'avvio" per il tuo ruolo: dalla repo, o dagli allegati che ti passo.
 
-**Durante.** Sviluppo: un commit per voce finita, messaggio chiaro in italiano, niente codice non verificato, nessuna modifica ad altre repo.
+**Durante.** Discussione: `MODIFICHE.md` si riscrive al massimo due volte per sessione, all'avvio (ricevuta note) e all'"Addios"; in mezzo solo se c'è stata una compattazione, per non perdere decisioni. `STORIA.md` si aggiorna con aggiunte piccole in fondo. Sviluppo: un commit per voce finita, messaggio chiaro in italiano, niente codice non verificato, nessuna modifica ad altre repo.
 
 **Chiusura: "Addios".**
 - Sviluppo: rilegge la specifica delle voci in corso, aggiorna le sezioni 3, 8, 10 e il changelog (versione e voci chiuse), scrive le note dovute, cancella quelle già lette, fa il commit (o mi restituisce il testo se non ha git).
