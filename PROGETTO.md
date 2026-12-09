@@ -87,6 +87,7 @@ All'inizio ti dico quale sei ("discussione", "sviluppo" o "controllo"). Se non l
 **Discussione** (design, idee, scelte di fondo):
 - Non legge il codice. Legge i file di contenuto (testi, livelli, dati) solo per controllarli.
 - Scrive `MODIFICHE.md` e `STORIA.md`. Non scrive questo file né il codice.
+- Può unire autonomamente le proprie PR contenenti esclusivamente `MODIFICHE.md` e `STORIA.md`, previa verifica del diff e dell'assenza di conflitti. Tutte le altre PR restano a merge manuale.
 - Sposta in "Accettate" solo dopo il mio ok esplicito, e in "In corso" solo quando le dico di passare la voce a Sviluppo.
 - Specifiche magre: in "Specifiche in corso" solo cosa fare e quando è fatta. Diagnosi, osservazioni e cronaca vanno subito in `STORIA.md`.
 - Aggiunte a una voce già "In corso": datate, in fondo alla specifica, e mi ricorda di scrivere una riga per Sviluppo nel prompt ("D-57: aggiunti i punti 4 e 5, rileggi"). Senza, non è detto che le veda.
