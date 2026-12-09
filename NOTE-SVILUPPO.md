@@ -1,7 +1,7 @@
 # NOTE DI SVILUPPO: Verdant Horizons
 
 > Autore: Sviluppo. Lettore: Discussione. Servono a segnalare cosa è stato fatto senza toccare `MODIFICHE.md`.
-> Ultimo numero usato: N37 (il contatore non si azzera mai, nemmeno se il file si svuota)
+> Ultimo numero usato: N41 (il contatore non si azzera mai, nemmeno se il file si svuota)
 > Sviluppo cancella le note già lette (fino al numero scritto in `MODIFICHE.md`) a ogni "Addios".
 
 Formati:
@@ -36,3 +36,7 @@ Formati:
 - N35 consegnata. Voce M25. Versione: 53. Cosa cambia: spunte compatte nella ricetta aperta e nella selezione globale, aggiornamento del Netto e «Contati ora» sul posto, evidenza di prezzi/consumi mancanti. Verificato DW su MCG/BMP e caso OVE senza prezzo, ricetta aperta, sincronizzazione e persistenza dopo reload (4 controlli logici, 3 mirati browser ok). Da provare sul telefono con i propri dati.
 - N36 consegnata. Voce M28. Versione: 53. Cosa cambia: quattro barre, carico espandibile, data per stiva, join per StorageId/tipo e AddressableId, capacità dal limite unitario più restrittivo; diagnostica invariata. 9 controlli logici e prova browser con valori di STORIA.md ok per AVI-07ND9 e AVI-07ND8. MaterialWeight/MaterialVolume confermati anche da https://pkg.go.dev/github.com/koo04/fnar-go@v0.0.16/fnar/inventory. Da provare re-importando FIO.
 - N37 consegnata. Verifiche v53: suite Playwright 30 ok, 0 falliti; 7 controlli mirati browser (M25/M7/M28 e assenza errori pagina) ok; build APK e test Java verdi sul codice 2409bda. Test isolati: ramo test-v53-browser, nessuna modifica al workflow ufficiale. Prova FIO reale ancora a carico dell'utente.
+- N38 consegnata. M25 v54: dettaglio per tipo di lavoratore, unità e costo per ciclo/edificio; bene non pertinente, escluso o non calcolabile distinto. Test con COF, DW, bene di coloni non pertinente, prezzo OVE mancante e persistenza: 5 logici + 5 browser ok su dati finti. Non accertata la causa sui dati reali dell'utente.
+- N39 consegnata. M7 v54: formato italiano uniforme (9.135,50), Recurring assente/non booleano sconosciuto; periodo non ricorrente come stima esplicita se almeno un ordine non ha il dato. 6 logici + 3 browser ok. BMP/PPF reali non verificati: reimportare e, se il dato resta assente, serve un estratto grezzo di /production senza chiave. Scenario manuale invariato.
+- N40 consegnata. M28 v54: tolleranza float32 vicino all'intero, FF 300/300 con valori unitari originali e SF 1301/1500 invariato; 299,9 resta 299. 5 logici + 1 prova browser con entrambe le navi ok.
+- N41 consegnata. Verifiche v54: 30/30 suite Playwright, 10/10 mirati browser (compresa assenza errori pagina), 16 controlli logici ok. Run 48398778006 sul ramo test-v54-browser derivato dal codice 8a65c6c; workflow ufficiale invariato. Da verificare FIO reale dopo reimport; build Android da controllare sull'ultima revisione prima del merge.

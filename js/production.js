@@ -162,8 +162,7 @@ function recipeNeedControls(building) {
   const staff = staffOf.get(building);
   const needs = workerNeeds();
   if (!staff || !needs) return "";
-  const relevant = Object.keys(staff).filter((t) => staff[t] > 0).map((t) => needs[t] || []);
-  const controls = needControls(relevant);
+  const controls = needControls(Object.values(needs));
   return controls ? `<div class="micro-note">Bisogni dei lavoratori · scelta comune a tutte le ricette e al Bilancio</div><div class="need-grid">${controls}</div>` : "";
 }
 
@@ -172,7 +171,7 @@ function workerNeeds() {
   for (const b of activeProfile()?.fioSnapshot?.bases || []) {
     if (!b.workers) continue;
     const needs = {};
-    for (const t of b.workers.types) needs[t.type] = t.needs.filter((n) => n.per100 === null || n.per100 === undefined || n.per100 > 0);
+    for (const t of b.workers.types) needs[t.type] = t.needs;
     return needs;
   }
   return null;
@@ -192,6 +191,19 @@ function workerCost(building) {
   const choice = needChoice();
   let perInterval = 0;
   const counted = new Set(), selected = new Set(), missing = new Set(), invalid = new Set(), missingTypes = [];
+  const details = [];
+  for (const [type, list] of Object.entries(needs)) {
+    const n = staff[type];
+    for (const need of list) {
+      const relevant = Number.isFinite(n) && n > 0;
+      const chosen = counts(need, choice);
+      const amount = relevant && Number.isFinite(need.per100) && need.per100 >= 0 ? n * need.per100 / 100 : null;
+      const ask = price(need.ticker, "ask");
+      const cost = amount === null ? null : amount === 0 ? 0 : Number.isFinite(ask) && ask >= 0 ? amount * ask : null;
+      details.push({ ticker: need.ticker, type, relevant, chosen, amount, cost,
+        reason: !relevant ? "non consumato dai lavoratori della ricetta" : amount === null ? "consumo FIO mancante" : amount === 0 ? "consumo zero" : cost === null ? "prezzo Ask mancante" : "" });
+    }
+  }
   for (const [type, n] of Object.entries(staff)) {
     if (!(n > 0)) continue;
     if (!needs[type]?.length) {
@@ -200,12 +212,13 @@ function workerCost(building) {
     }
     for (const need of needs[type].filter((x) => counts(x, choice))) {
       selected.add(need.ticker);
-      if (!Number.isFinite(need.per100) || need.per100 <= 0) {
+      if (!Number.isFinite(need.per100) || need.per100 < 0) {
         invalid.add(need.ticker);
         continue;
       }
+      if (need.per100 === 0) continue;
       const p = price(need.ticker, "ask");
-      if (p === null || p === undefined || !Number.isFinite(p)) {
+      if (!Number.isFinite(p) || p < 0) {
         missing.add(need.ticker);
         continue;
       }
@@ -217,7 +230,7 @@ function workerCost(building) {
   if (missingTypes.length) problems.push("FIO non ha ancora i bisogni dei " + missingTypes.join(", "));
   if (invalid.size) problems.push("consumo FIO non disponibile per " + [...invalid].sort().join(", "));
   if (missing.size) problems.push("manca il prezzo di " + [...missing].sort().join(", "));
-  const result = { counted: [...counted].sort(), selected: [...selected].sort() };
+  const result = { counted: [...counted].sort(), selected: [...selected].sort(), details, missingTypes };
   return problems.length ? { ...result, why: problems.join("; ") } : { ...result, perHour: perInterval / (WORKER_INTERVAL_MS / 3600e3) };
 }
 
@@ -271,6 +284,9 @@ function calcRecipe(r, settings) {
     workerHour: w.perHour ?? null,
     workerCounted: w.counted || [],
     workerSelected: w.selected || [],
+    workerDetails: w.details || [],
+    workerMissingTypes: w.missingTypes || [],
+    workerCycleHours: hours,
     workerWhy: w.why || "",
     net: margin !== null && hours && w.perHour !== undefined ? margin - w.perHour * hours : null,
     netPerHour: perHour !== null && w.perHour !== undefined ? perHour - w.perHour : null,
@@ -317,8 +333,34 @@ function netHtml(r) {
 }
 
 function countedHtml(r) {
-  const notCounted = r.workerSelected.filter((t) => !r.workerCounted.includes(t));
+  const notCounted = [...new Set(r.workerDetails.filter((d) => d.relevant && d.chosen && d.cost === null).map((d) => d.ticker))].sort();
   return `Contati ora: ${r.workerCounted.join(", ") || "nessuno"}.${notCounted.length ? ` Selezionati ma non calcolabili: ${notCounted.join(", ")}.` : ""}`;
+}
+
+const needQuantity = (v) => Number.isFinite(v) ? v.toLocaleString("it-IT", { maximumFractionDigits: 4, minimumFractionDigits: 0 }) : "—";
+
+function workerDetailHtml(r) {
+  const names = { PIONEER: "Pionieri", SETTLER: "Coloni", TECHNICIAN: "Tecnici", ENGINEER: "Ingegneri", SCIENTIST: "Scienziati" };
+  const groups = new Map();
+  for (const d of r.workerDetails) {
+    if (!groups.has(d.ticker)) groups.set(d.ticker, []);
+    groups.get(d.ticker).push(d);
+  }
+  if (!groups.size) return '<div class="mini">Dettaglio bisogni non disponibile.</div>';
+  const factor = r.workerCycleHours === null ? null : r.workerCycleHours * 3600e3 / WORKER_INTERVAL_MS;
+  const lines = [...groups].sort(([a],[b]) => a.localeCompare(b)).map(([ticker, rows]) => {
+    const body = rows.map((d) => {
+      const type = escapeHTML(names[d.type] || d.type);
+      if (!d.relevant) return `<div class="mini">${type}: non consumato dai lavoratori della ricetta</div>`;
+      const amount = factor !== null && d.amount !== null ? d.amount * factor : null;
+      const cost = factor !== null && d.cost !== null ? d.cost * factor : null;
+      const status = d.reason || (!d.chosen ? "escluso dalla selezione" : factor === null ? "durata non disponibile" : "conteggiato");
+      const applied = !d.chosen ? 0 : cost;
+      return `<div class="worker-detail-row"><span>${type} · ${needQuantity(amount)} unità/ciclo</span><strong>${fmt(applied)}</strong></div><div class="mini">${escapeHTML(status)}${!d.chosen && cost !== null ? " · costo se selezionato: " + fmt(cost) : ""}</div>`;
+    }).join("");
+    return `<div class="worker-detail-item"><b>${escapeHTML(ticker)}</b>${body}</div>`;
+  }).join("");
+  return `<div class="micro-note">Stima per ciclo, per edificio · costo imputato al Netto (Ask, valuta Exchange). Intervallo FIO assunto di 24 h.</div>${lines}${r.workerMissingTypes.length ? '<div class="mini">Dati mancanti per altri tipi di lavoratori: il dettaglio può essere incompleto.</div>' : ""}`;
 }
 
 function refreshWorkerMargins() {
@@ -338,6 +380,7 @@ function refreshWorkerMargins() {
     if (!r) continue;
     row.querySelector("[data-worker-net]").innerHTML = netHtml(r);
     row.querySelector("[data-worker-counted]").textContent = countedHtml(r);
+    row.querySelector("[data-worker-detail]").innerHTML = workerDetailHtml(r);
   }
 }
 
@@ -348,7 +391,7 @@ function card(r, s, sort) {
   return `<details class="recipe-row" data-recipe-id="${r.id}"><summary><span class="rr-name"><b>${escapeHTML(r.building)}</b> ${escapeHTML(list(r.outputs) || r.name)} ← ${escapeHTML(list(r.inputs) || "—")}</span><b class="rr-value ${cls}">${value === null ? "—" : money(value) + unit}</b></summary>
 <div class="recipe-card"><div class="muted">${escapeHTML(r.name)} · Durata base: ${r.hours ? money(r.hours) + " h" : "non disponibile"}</div>
 <div class="margins"><div><b>Lordo</b><span>per ciclo <strong>${fmt(r.margin)}</strong></span><span>per ora/edificio <strong>${fmt(r.perHour)}</strong></span></div><div data-worker-net>${netHtml(r)}</div></div>
-<div class="recipe-needs">${recipeNeedControls(r.building)}<div class="micro-note" data-worker-counted>${escapeHTML(countedHtml(r))}</div></div>
+<div class="recipe-needs">${recipeNeedControls(r.building)}<div class="micro-note" data-worker-counted>${escapeHTML(countedHtml(r))}</div><details class="info"><summary>Dettaglio bisogni per lavoratore</summary><div data-worker-detail>${workerDetailHtml(r)}</div></details></div>
 <div class="stats"><span>Costo input/ciclo<br><strong>${fmt(r.cost)}</strong></span><span>Margine simulato (lordo)<br><strong>${fmt(r.total)}</strong></span></div>
 ${r.complete ? "" : '<div class="incomplete">Prezzi incompleti: margine non calcolabile.</div>'}
 <div class="row"><div><b>Input (Ask)</b><ul>${r.costParts.map(partLine).join("") || "<li>Nessuno</li>"}</ul></div><div><b>Output (Bid)</b><ul>${r.revParts.map(partLine).join("")}</ul></div></div>

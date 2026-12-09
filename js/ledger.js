@@ -36,7 +36,13 @@ export function lineLedger(line, now, price) {
   const active = line.orders.filter((o) => !o.halted);
   if (!active.length) return { building: line.building, state: "ferma", revenue: 0, materials: 0, orders: 0, excluded: [] };
   const s = scheduleLine(line, now);
-  const recurring = active.some((o) => o.recurring);
+  const recurringFlags = {
+    yes: active.filter((o) => o.recurringKnown === true && o.recurring === true).length,
+    no: active.filter((o) => o.recurringKnown === true && o.recurring === false).length,
+    unknown: active.filter((o) => o.recurringKnown !== true).length,
+  };
+  // Incomplete recurrence data cannot establish the full round: use the finite period as an estimate.
+  const recurring = recurringFlags.unknown === 0 && recurringFlags.yes > 0;
   const sum = active.reduce((a, o) => a + o.durationMs, 0);
   const period = recurring ? Math.max(sum / s.slots, ...active.map((o) => o.durationMs)) : Math.max(s.lastEnd - now, MIN_PERIOD_MS);
   if (!(period > 0)) return { building: line.building, state: "ferma", revenue: 0, materials: 0, orders: 0, excluded: [] };
@@ -55,9 +61,9 @@ export function lineLedger(line, now, price) {
   const k = DAY / period;
   return {
     building: line.building,
-    state: recurring ? "giro" : "fino alla fine degli ordini",
+    state: recurring ? "giro" : recurringFlags.unknown ? "ricorrenza non disponibile: periodo non ricorrente (stima)" : "fino alla fine degli ordini",
     recurring,
-    recurringFlags: { yes: active.filter((o) => o.recurringKnown === true && o.recurring).length, no: active.filter((o) => o.recurringKnown === true && !o.recurring).length, unknown: active.filter((o) => o.recurringKnown !== true).length },
+    recurringFlags,
     mixed: recurring && active.some((o) => !o.recurring), // the round counts also orders that in the game run once
     period,
     revenue: revenue * k,

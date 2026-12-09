@@ -95,6 +95,11 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
 
+## Novità della v54
+- **Produzione (M25):** dettaglio dei bisogni per tipo di lavoratore, quantità per ciclo e costo imputato al Netto; distinzione fra beni esclusi, non pertinenti e dati mancanti.
+- **Bilancio (M7):** separatore delle migliaia uniforme e periodo non ricorrente esplicitamente stimato se FIO non indica la ricorrenza.
+- **Navi (M28):** correzione della precisione della capacità FF; le capacità realmente frazionarie restano arrotondate per difetto.
+
 ## Novità della v53
 - **Produzione (M25):** bisogni dei lavoratori selezionabili nella ricetta aperta, con aggiornamento immediato del Netto e segnalazione dei prezzi o consumi mancanti.
 - **Bilancio (M7):** riepilogo automatico a righe, bisogni dei lavoratori conteggiati, costo e Netto non disponibili se i dati sono incompleti; dettaglio di `Recurring` per linea.
