@@ -18,6 +18,12 @@ Ruoli, passaggi di stato (In attesa → Accettate → In corso → Fatte), conse
 Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...]. Decisione: [una riga]. Motivo: [una riga]`
 
 ## In corso
+- M24 [B] Consumo dei lavoratori negli avvisi di materiale mancante di Code. File: `js/queues.js`. Decisione: gli avvisi di M3 contano anche il consumo dei lavoratori (stima). Motivo: oggi possono tacere su una carenza vera (N11). Stato: in corso, v50.
+- M25 [B] Beni di lusso a spunte nel margine netto. File: `js/production.js`. Decisione: l'utente sceglie quali bisogni dei lavoratori contare (oggi solo gli essenziali, N11). Stato: in corso, v50.
+- M27 [B] Condizioni delle strutture. File: `js/fio.js`, `js/queues.js`, `index.html`. Decisione: vista con condizione, età e materiali di riparazione per edificio, da `/sites` (campi verificati il 9/12, STORIA.md). Motivo: appunto dell'utente. Stato: in corso, v50.
+- M28 [B] Navi: stato, condizione, volo in corso e alert prima dell'arrivo. File: nuova vista, `js/fio.js`, `js/notify.js`. Decisione: da `/ship/ships` e `/ship/flights` (campi verificati il 9/12, STORIA.md); carico e carburante solo se `/storage` li contiene. Motivo: appunto dell'utente. Stato: in corso, v50.
+- M29 [C] Notifiche code con anticipo scelto a mano, oltre ai preimpostati. File: `js/notifyView.js`. Appunto dell'utente, 8/12. Stato: in corso, v50.
+- M34 [C] `paths-ignore` per i `*.md` nel workflow. File: `.github/workflows/android.yml`. Motivo: i commit di soli documenti non devono rifare la build. Stato: in corso, v50.
 - M26 [C] Produzione: elenco ricette nascosto, con tasto «mostra elenco completo». File: `js/production.js`, `index.html`. Motivo: c'è già la ricerca (appunto dell'utente, 8/12). Stato: consegnata v49 (N13), da provare.
 - M32 [B] Diagnostica estesa: copiare la risposta grezza di `/sites`, delle navi e dei voli di FIO. File: `js/fio.js`, `index.html`. Decisione: stesso pulsante di v47, più risposte; serve a verificare M27 e M28 su dati reali (regola 4b). Motivo: non si sa quali campi dia FIO. Temporanea, come M23. Stato: consegnata v49 (N14), da provare.
 - M1 [A] Riepilogo coda: «finisce» sull'ultimo ordine in coda. File: `js/queues.js` (`lineCard`). Decisione: calcolarlo solo sugli ordini in coda, non su quelli in corso. Motivo: BMP mostrava lun 23:16 invece di lun 22:33. Stato: consegnata v46 (N3), da provare.
@@ -39,14 +45,8 @@ Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...].
 - M10 [B] Tutorial mobile dei comandi del gioco, dai base agli avanzati (navi, nuova base). File: nuova vista. Motivo: richiesta iniziale dell'utente. Servono le sue indicazioni d'uso da telefono; comandi da verificare sul manuale APEX. Include spiegare le voci dell'app e che per usare FIO si devono aprire certe schermate (appunto dell'utente, 8/12).
 - M11 [C] Analisi delle sezioni non ancora riviste: Profili e FIO, Notifiche, Home. Motivo: stessa discussione fatta per le altre (a cosa serve, sistemare o togliere).
 - M23 [C] Togliere il pulsante diagnostico «Copia risposta /workforce» (v47). File: `js/fio.js`, `index.html`. Motivo: era temporaneo, serviva a verificare i campi (fatto per `/workforce`). Quando: dopo la prova di M5-M6 e se `/building` non serve più.
-- M24 [B] Consumo dei lavoratori negli avvisi di materiale mancante di Code. File: `js/queues.js`. Idea di Sviluppo (N11): oggi gli avvisi di M3 lo ignorano e possono tacere su una carenza vera. Non approvata.
-- M25 [B] Beni di lusso a spunte nel margine netto. File: `js/production.js`. Proposta: l'utente sceglie quali bisogni dei lavoratori contare (oggi solo gli essenziali, N11). Dopo la v48.
-- M27 [B] Condizioni delle strutture (usura, come la «Condition» di APEX). File: da vedere. Prima va verificato se FIO la fornisce (`/sites`?), su dati reali: regola 4b.
-- M28 [B] Navi: carico in stiva, stato (in viaggio, tempo di volo, condizione), alert quando si avvicina il rientro. File: nuova vista. Prima va verificato cosa dà FIO sulle navi, su dati reali.
-- M29 [C] Notifiche code con anticipo scelto a mano, oltre ai preimpostati. File: `js/notifyView.js`. Appunto dell'utente, 8/12.
 - M30 [B] Scadenze dei materiali seguendo la produzione impostata dall'utente, in Home o altrove. Si appoggia a M5 e M24: da rivedere dopo la prova della v48.
 - M33 [C] Documento dei flussi dei dati (FIO → store → viste, chiavi localStorage, formato del backup). File: nuovo documento nella repo. Decisione: lo scrive Sviluppo, si legge su richiesta. Motivo: oggi i flussi si ricostruiscono dal codice.
-- M34 [C] `paths-ignore` per i `*.md` nel workflow. File: `.github/workflows/android.yml`. Motivo: i commit di soli documenti non devono rifare la build.
 - M35 [B] Test del browser nella build di GitHub, prima dell'APK. File: `.github/workflows/android.yml`. Motivo: fermano un APK rotto senza consumare la quota di Claude. Cambia la regola 4b «solo su richiesta», che resta valida per il sandbox di Claude.
 - M12 [C] Licenza per la repo (MIT proposta). File: `LICENSE`.
 
@@ -76,3 +76,11 @@ Prima di tutto: i test del browser (si chiedono a Sviluppo) devono dare 30 ok.
 - **M6:** Produzione, dopo import azienda e prezzi: Lordo e Netto affiancati. L'`Efficiency` grezza di FIO, mostrata sotto, coincide con quella del gioco (es. 1,03 = 103%)? Se sì, si applica.
 - **M26:** Produzione senza cercare: niente elenco, solo il tasto. Cercando un materiale: elenco come prima. Il tasto mostra e nasconde l'elenco completo.
 - **M32:** nel pulsante diagnostico copiare «Basi», «Navi» e «Voli» e incollare la risposta in chat, senza chiave. I voli possono richiedere il permesso «flight» sulla chiave FIO. Serve a scrivere M27 e M28 sui campi veri.
+
+**v50, aggiornamento unico (9/12/2026).** Voci: M24, M25, M29, M27, M28, M34, in quest'ordine, un commit e una nota «consegnata» per voce. Se la sessione di Sviluppo sta per finire: chiudere ciò che è finito e rimandare il resto a una v51, senza lasciare voci a metà. Prima di consegnare: test del browser (30 ok). Il pulsante diagnostico (M32, M23) resta.
+- **M24:** gli avvisi di Code tengono conto del consumo dei lavoratori (`/workforce`, già letto). Resta «stima»; si scrive l'ipotesi «intervallo = 1 giorno». Fatta quando: in Code l'avviso include quel consumo.
+- **M25:** nel margine netto di Produzione, spunte per scegliere quali bisogni dei lavoratori contare (di partenza solo gli essenziali), scelta salvata. Fatta quando: cambiando le spunte cambia il Netto.
+- **M29:** notifiche delle code con anticipo scritto a mano (minuti o ore), oltre ai preimpostati. Fatta quando: un anticipo libero programma la notifica.
+- **M27:** vista delle strutture per base, dalla condizione più bassa: condizione in % (`Condition` va da 0 a 1), età (`BuildingCreated`, millisecondi), `RepairMaterials`. Dato FIO con data dell'ultimo aggiornamento. Tutte le basi (`/sites` è una lista). Nessun alert di soglia: se serve, nota «proposta». Fatta quando: la condizione di un BMP coincide col gioco.
+- **M28:** vista delle navi: registrazione, condizione, posizione. Se `FlightId` non è vuoto: destinazione, partenza, arrivo, tempo rimasto, tappa corrente, carburante e danno dei segmenti, `IsAborted`. Alert prima dell'arrivo, con gli stessi anticipi delle code, da notifica programmata, ricalcolata a ogni aggiornamento FIO; con dati vecchi lo dice. Carico e carburante: solo se `/storage` ha le stive `StoreId` e `StlFuelStoreId`: controllare sui dati già scaricati; se no, nota «problema» e non indovinare. Fatta quando: l'orario di arrivo coincide col gioco.
+- **M34:** `paths-ignore` per i `*.md` nel workflow, senza impedire la build quando cambia altro.

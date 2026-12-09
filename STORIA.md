@@ -54,3 +54,11 @@ Aggiunta del 9/12/2026: v49 = M26 + M32, un'unica versione piccola, su ramo nuov
 - M26: in Produzione l'elenco di ricette non si mostra da solo; c'è la ricerca e un tasto «Mostra elenco completo». Con ricerca attiva si vede come oggi.
 - M32: il pulsante diagnostico di v47 copia anche la risposta grezza di `/sites` e delle navi e dei voli. Non conosco i nomi esatti degli endpoint delle navi: Sviluppo li verifica dalla documentazione FIO o lo dice (regola 9). Nessun campo viene interpretato. La chiave non finisce mai negli appunti né nei log.
 - Dopo la prova dell'utente, M27 e M28 si scrivono sui campi veri. Il pulsante resta finché servono (M23).
+
+## Campi FIO verificati su risposte reali (9/12/2026, copiate dall'utente con il pulsante diagnostico)
+- `/workforce`: `UnitsPerInterval` = popolazione ÷ 100 × `UnitsPerOneHundred` (N9). Che l'intervallo sia un giorno resta un'ipotesi.
+- `/sites` (lista di basi, ognuna con `Buildings`): per edificio `BuildingTicker`, `BuildingName`, `BuildingCreated` (ms), `BuildingLastRepair` (finora vuoto), `Condition` (0-1; un BMP a 0,9959 coincideva col 99,6% in APEX), `RepairMaterials`, `ReclaimableMaterials` (ticker e quantità). Gli edifici più vecchi hanno condizione più bassa: ipotesi di usura con l'età.
+- `/ship/ships`: `Registration`, `Condition` (0-1), `Location`, `FlightId` (vuoto se a terra), `StoreId`, `StlFuelStoreId`, `FtlFuelStoreId`, `RepairMaterials`, `Timestamp`. Il pulsante copia solo il primo elemento: della seconda nave non si è visto nulla.
+- `/ship/flights`: vuoto senza voli. Con un volo: `Origin`, `Destination`, `DepartureTimeEpochMs`, `ArrivalTimeEpochMs`, `CurrentSegmentIndex`, `IsAborted`, e `Segments` (`Type` TAKE_OFF o TRANSIT, orari, `StlFuelConsumption`, `Damage`). Il permesso «flight» della chiave funziona.
+- Non verificato: se il contenuto delle stive e dei serbatoi sta in `/storage`.
+
