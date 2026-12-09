@@ -135,7 +135,7 @@ Stanno in `MODIFICHE.md`, con il motivo. Qui non si scrive niente.
 
 ## 8. Stato attuale
 - Funziona: Home per base (code in scadenza e scorte dei lavoratori, stima), Mercati («I miei materiali»), scheda materiale, alert, Produzione (lordo e netto, stima), Code da FIO con stima e avvisi materiali (stima), notifiche code, Bilancio automatico, Strutture, Navi con avviso d'arrivo, Cambi con comandi APEX, aggiornamenti dall'app, chiave salvata.
-- In lavorazione: M25, M7 e M28 (v53, correzioni e barre delle stive; da provare sul telefono con dati FIO reali dopo re-import).
+- In lavorazione: M25, M7 e M28 (v54, dettaglio bisogni, ricorrenza sconosciuta, precisione FF; da provare sul telefono con dati FIO reali dopo re-import).
 - Rotto o incompleto: controllo ad app chiusa mai verificato su telefono; Bilancio e Cambi manuali; i test non coprono Home, Mercati, Produzione, Strutture, Navi, Bilancio.
 
 ## 9. Prossimi passi
