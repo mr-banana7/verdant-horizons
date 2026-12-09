@@ -188,7 +188,7 @@ async function testConnection() {
  * (rule 4b). Read-only, nothing is stored, no field is interpreted. Only the response body is
  * copied: the key stays in the Authorization header and in no message. A list is cut to its first
  * element and the text to RAW_LIMIT characters.
- * Routes: /workforce, /sites (as the import already uses), /ship/ships and /ship/flights
+ * Routes: /workforce, /sites, /storage (M38), /ship/ships and /ship/flights
  * (paths from the FIO documentation, doc.fnar.net, 8 Dec 2026; flights may need a permission).
  */
 const RAW_LIMIT = 16000;
@@ -197,6 +197,8 @@ const RAW_ROUTES = {
   sites: { path: "/sites/", what: "le basi" },
   ships: { path: "/ship/ships/", what: "le navi" },
   flights: { path: "/ship/flights/", what: "i voli" },
+  // M38: all stores (base, ships, fuel), each with its first 2 items only, so the types and ids of every store fit.
+  storage: { path: "/storage/", what: "i magazzini", all: true },
 };
 async function copyRaw() {
   const profile = activeProfile();
@@ -217,7 +219,9 @@ async function copyRaw() {
       if (r.status === 401 || r.status === 403) return say(`FIO ha rifiutato la richiesta (HTTP ${r.status}): la chiave non ha il permesso per ${route.what}.`, "error");
       if (r.status !== 200) return say(`FIO ha risposto HTTP ${r.status}: dati non presenti o non autorizzati.`, "error");
       const list = Array.isArray(r.data);
-      const full = JSON.stringify(list ? r.data.slice(0, 1) : r.data, null, 1);
+      const shortItems = (e) => (e && typeof e === "object" && Array.isArray(e.StorageItems) ? { ...e, StorageItems: e.StorageItems.slice(0, 2) } : e);
+      const shown = list ? (route.all ? r.data.slice(0, 12).map(shortItems) : r.data.slice(0, 1)) : r.data;
+      const full = JSON.stringify(shown, null, 1);
       const text = full.slice(0, RAW_LIMIT);
       out.value = text;
       out.hidden = false;
@@ -227,7 +231,7 @@ async function copyRaw() {
         copied = true;
       } catch {}
       say(
-        `Risposta su ${route.what} ricevuta${list ? ` (${r.data.length} elementi, copiato il primo)` : ""}${full.length > text.length ? `, tagliata a ${RAW_LIMIT} caratteri` : ""}. ` +
+        `Risposta su ${route.what} ricevuta${list ? (route.all ? ` (${r.data.length} elementi, copiati i primi ${shown.length} con solo i primi 2 materiali di ognuno)` : ` (${r.data.length} elementi, copiato il primo)`) : ""}${full.length > text.length ? `, tagliata a ${RAW_LIMIT} caratteri` : ""}. ` +
           (copied ? "Copiata negli appunti: incollala in chat." : "Non riesco a copiare da sola: tieni premuto sul testo qui sotto, seleziona tutto e copia."),
         "ok",
       );
@@ -291,6 +295,10 @@ function readStructures(raw) {
         condition: unit(b.Condition),
         created: Number.isFinite(created) && created > 0 && created <= now + 864e5 ? created : null,
         repair: readRepair(b.RepairMaterials),
+        // M27: why the list may be empty. missing = FIO sent no RepairMaterials field; empty = FIO sent an empty list;
+        // unreadable = FIO sent n entries and the app read none of them; ok = at least one read.
+        repairState: !Array.isArray(b.RepairMaterials) ? "missing" : !b.RepairMaterials.length ? "empty" : readRepair(b.RepairMaterials).length ? "ok" : "unreadable",
+        repairSent: Array.isArray(b.RepairMaterials) ? b.RepairMaterials.length : 0,
       };
     })
     .filter((b) => b.ticker);

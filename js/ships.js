@@ -94,11 +94,11 @@ function flightHtml(ship, data, now) {
   const dep = f.departure === null ? "" : `partita ${escapeHTML(clock(f.departure, now))} · `;
   const seg = f.segments.length
     ? f.segments
-        .map((s, i) => `<li${i === f.segment ? " class=\"seg-now\"" : ""}>${i === f.segment ? "▸ " : ""}${escapeHTML(s.type || "?")} · carburante ${s.fuel === null ? "n.d." : escapeHTML(money(s.fuel))} · danno ${s.damage === null ? "n.d." : escapeHTML(money(s.damage))}</li>`)
+        .map((s, i) => `<li${i === f.segment ? " class=\"seg-now\"" : ""}>${i === f.segment ? "▸ " : ""}${escapeHTML(s.type || "?")} · carburante ${s.fuel === null ? "n.d." : escapeHTML(money(s.fuel))} · danno ${s.damage === null ? "n.d." : escapeHTML(money(s.damage * 100) + "%")}</li>`)
         .join("")
     : "";
   const cur = f.segment !== null && f.segments.length ? ` · tappa ${f.segment + 1} di ${f.segments.length}` : "";
-  return `<div>${route} · ${dep}${arrival}${cur}${f.aborted ? " · ⚠ volo interrotto" : ""}</div>${seg ? `<details class="info"><summary>Tappe (valori grezzi di FIO)</summary><ul>${seg}</ul></details>` : ""}`;
+  return `<div>${route} · ${dep}${arrival}${cur}${f.aborted ? " · ⚠ volo interrotto" : ""}</div>${seg ? `<details class="info"><summary>Tappe (danno in %; carburante: valore grezzo di FIO)</summary><ul>${seg}</ul></details>` : ""}`;
 }
 
 export function renderShips() {

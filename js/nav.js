@@ -4,7 +4,7 @@ import { KEYS } from "./store.js";
 import { $, readJSON, writeJSON } from "./util.js";
 
 // Field values remembered between visits (never product selections).
-const PREF_IDS = ["prodCount", "prodEfficiency", "prodCycles", "prodFee", "prodSort", "advDays", "fxFrom", "fxTo", "fxAmount"];
+const PREF_IDS = ["prodCount", "prodCycles", "prodFee", "prodSort", "advDays", "fxFrom", "fxTo", "fxAmount"];
 
 let current = "";
 let previous = "";

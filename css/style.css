@@ -312,7 +312,7 @@ details.fold > summary { cursor: pointer; font-weight: 700; color: #f0f6fc; padd
 details.fold[open] > summary { margin-bottom: 10px; }
 
 /* ==== v39: market list ==== */
-.market-list { display: grid; gap: 6px; margin-top: 4px; }
+.market-list { display: grid; gap: 4px; margin-top: 4px; }
 .list-head { margin: 10px 0 2px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #91b1c6; }
 .market-row {
   display: flex;
@@ -320,12 +320,12 @@ details.fold[open] > summary { margin-bottom: 10px; }
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 10px 12px;
+  padding: 6px 10px; /* M40: righe dei materiali più piccole (erano 10px 12px, 0.9rem) */
   border: 1px solid #35526d;
   border-radius: 6px;
   background: #1a3048;
   color: var(--text);
-  font-size: 0.9rem;
+  font-size: 0.82rem;
   font-weight: 400;
   letter-spacing: 0;
   text-align: left;
@@ -334,7 +334,7 @@ details.fold[open] > summary { margin-bottom: 10px; }
 }
 .mr-name { display: flex; flex-direction: column; min-width: 0; }
 .mr-name b { color: #f1c36a; }
-.mr-name small, .mr-price small { margin: 0; font-size: 0.74rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mr-name small, .mr-price small { margin: 0; font-size: 0.68rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mr-price { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .chg { font-style: normal; font-size: 0.72rem; color: var(--note); }
 .chg.up { color: #8be28b; }

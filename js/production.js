@@ -175,6 +175,7 @@ function workerCost(building) {
   if (!needs) return { why: "servono i dati dei lavoratori: importa l'azienda da FIO" };
   const choice = needChoice();
   let perInterval = 0;
+  const counted = new Set();
   for (const [type, n] of Object.entries(staff)) {
     if (!(n > 0)) continue;
     if (!needs[type]) return { why: "FIO non ha ancora i bisogni dei " + type.toLowerCase() };
@@ -182,9 +183,10 @@ function workerCost(building) {
       const p = price(need.ticker, "ask");
       if (p === null) return { why: "manca il prezzo di " + need.ticker };
       perInterval += n * (need.per100 / 100) * p;
+      counted.add(need.ticker);
     }
   }
-  return { perHour: perInterval / (WORKER_INTERVAL_MS / 3600e3) };
+  return { perHour: perInterval / (WORKER_INTERVAL_MS / 3600e3), counted: [...counted].sort() };
 }
 
 /** Efficiency FIO reports for the company's lines of a building (raw value), or null. */
@@ -221,13 +223,21 @@ function calcRecipe(r, settings) {
   const complete = costParts.every((x) => x.price !== null) && revParts.length > 0 && revParts.every((x) => x.price !== null);
   const sum = (parts) => parts.reduce((s, x) => s + (x.price ?? 0) * x.amount, 0);
   const margin = complete ? sum(revParts) - sum(costParts) - settings.fee : null;
-  const hours = r.hours ? r.hours / settings.efficiency : null;
+  // M39: efficiency typed by hand wins; otherwise FIO's (1.588 = 158.8%, checked in the game on 9 Dec); otherwise 100%.
+  const fioEffValue = fioEfficiency(r.building);
+  const useFio = settings.efficiency === null && fioEffValue !== null && fioEffValue > 0 && fioEffValue <= 5;
+  const eff = settings.efficiency ?? (useFio ? fioEffValue : 1);
+  const effSource = settings.efficiency !== null ? "manuale" : useFio ? "FIO" : "FIO non la dà";
+  const hours = r.hours ? r.hours / eff : null;
   // Net of the workers (M6): they use goods for as long as the cycle lasts.
   const w = workerCost(r.building);
   const perHour = margin !== null && hours ? margin / hours : null;
   return {
     ...r,
+    eff,
+    effSource,
     workerHour: w.perHour ?? null,
+    workerCounted: w.counted || [],
     workerWhy: w.why || "",
     net: margin !== null && hours && w.perHour !== undefined ? margin - w.perHour * hours : null,
     netPerHour: perHour !== null && w.perHour !== undefined ? perHour - w.perHour : null,
@@ -246,7 +256,10 @@ function readSettings() {
     fee: Math.max(0, Number($("prodFee").value) || 0),
     count: Math.max(1, Math.floor(Number($("prodCount").value) || 1)),
     cycles: Math.max(1, Math.floor(Number($("prodCycles").value) || 1)),
-    efficiency: Math.max(1, Number($("prodEfficiency").value) || 100) / 100,
+    efficiency: (() => {
+      const raw = $("prodEfficiency").value.trim();
+      return raw !== "" && Number(raw) > 0 ? Math.min(500, Number(raw)) / 100 : null; // empty = FIO's (M39)
+    })(),
   };
 }
 
@@ -259,10 +272,11 @@ function partLine(x) {
 
 const list = (parts) => parts.map((p) => p.amount + " " + p.ticker).join(" + ");
 
-/** FIO's own efficiency for the company's lines of a building: shown raw, not applied (its scale is not checked yet). */
-function fioEff(building) {
-  const e = fioEfficiency(building);
-  return e === null ? "" : ` Efficienza che FIO riporta per le tue linee ${escapeHTML(building)}: ${escapeHTML(String(Math.round(e * 1000) / 1000))} (valore grezzo, non applicato: la scala non è ancora verificata).`;
+/** Where the efficiency applied to a recipe comes from (M39). FIO gives a fraction: 1.588 = 158.8%. */
+function fioEff(r) {
+  const e = fioEfficiency(r.building);
+  const pct = (x) => escapeHTML(money(x * 100).replace(/,00$/, "") + "%");
+  return ` Efficienza applicata: ${pct(r.eff)} (${escapeHTML(r.effSource)}).${e !== null ? ` FIO riporta ${escapeHTML(String(Math.round(e * 1000) / 1000))} per le tue linee ${escapeHTML(r.building)} (media se sono più di una).` : ""}`;
 }
 
 function card(r, s, sort) {
@@ -275,8 +289,8 @@ function card(r, s, sort) {
 <div class="stats"><span>Costo input/ciclo<br><strong>${fmt(r.cost)}</strong></span><span>Margine simulato (lordo)<br><strong>${fmt(r.total)}</strong></span></div>
 ${r.complete ? "" : '<div class="incomplete">Prezzi incompleti: margine non calcolabile.</div>'}
 <div class="row"><div><b>Input (Ask)</b><ul>${r.costParts.map(partLine).join("") || "<li>Nessuno</li>"}</ul></div><div><b>Output (Bid)</b><ul>${r.revParts.map(partLine).join("")}</ul></div></div>
-<div class="micro-note">${s.count} edifici × ${s.cycles} cicli; l'efficienza del campo qui sopra è applicata alla durata (e quindi al tempo in cui i lavoratori consumano). Commissione manuale: ${fmt(s.fee)} per ciclo. Nessuna conversione valutaria.</div>
-<div class="micro-note">Netto = lordo meno i beni usati dai lavoratori durante il ciclo (i bisogni spuntati in «Bisogni dei lavoratori da contare nel netto», di partenza gli essenziali; prezzi Ask). Esclusi carburante, viaggi e riparazioni. È una stima: il consumo di FIO è preso per giorno e i lavoratori sono quelli dell'elenco edifici FIO.${fioEff(r.building)}</div></div></details>`;
+<div class="micro-note">${s.count} edifici × ${s.cycles} cicli; l'efficienza (quella di FIO, o quella scritta a mano nel campo) accorcia la durata, e quindi anche il tempo in cui i lavoratori consumano. Commissione manuale: ${fmt(s.fee)} per ciclo. Nessuna conversione valutaria.</div>
+<div class="micro-note">Netto = lordo meno i beni usati dai lavoratori durante il ciclo (i bisogni spuntati in «Bisogni dei lavoratori da contare nel netto», di partenza gli essenziali; prezzi Ask)${r.workerCounted.length ? ` Contati ora: ${escapeHTML(r.workerCounted.join(", "))}.` : ""}. Esclusi carburante, viaggi e riparazioni. È una stima: il consumo di FIO è preso per giorno e i lavoratori sono quelli dell'elenco edifici FIO.${fioEff(r)}</div></div></details>`;
 }
 
 function section(heading, subtitle, rows, s, sort) {
@@ -376,8 +390,9 @@ export function initProduction() {
   $("prodNeeds").addEventListener("change", (e) => {
     const t = e.target.closest("[data-need]");
     if (!t) return;
-    writeJSON(KEYS.prefs, { ...readJSON(KEYS.prefs), workerNeeds: { ...needChoice(), [t.dataset.need]: t.checked } });
+    const saved = writeJSON(KEYS.prefs, { ...readJSON(KEYS.prefs), workerNeeds: { ...needChoice(), [t.dataset.need]: t.checked } });
     renderProduction();
+    if (!saved) $("prodStatus").textContent = "Scelta non salvata: la memoria del dispositivo non risponde. Il Netto usa l'ultima scelta salvata.";
   });
   for (const id of ["prodBuilding", "prodSearch", "prodCount", "prodEfficiency", "prodCycles", "prodFee", "prodSort"])
     $(id).addEventListener("input", renderProduction);

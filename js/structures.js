@@ -28,7 +28,13 @@ function row(b, now) {
   const repair = (Array.isArray(b.repair) ? b.repair : []).filter((p) => p && typeof p.ticker === "string" && num(p.amount) !== null);
   const repairText = repair.length
     ? repair.map((p) => `<button type="button" class="tk" data-material="${escapeHTML(p.ticker)}">${escapeHTML(p.ticker)}</button> × ${escapeHTML(String(p.amount))}`).join(", ")
-    : "nessun materiale indicato da FIO";
+    : b.repairState === "empty"
+      ? "FIO manda l'elenco dei materiali vuoto per questo edificio"
+      : b.repairState === "missing"
+        ? "FIO non manda il campo dei materiali per questo edificio"
+        : b.repairState === "unreadable"
+          ? `FIO manda ${escapeHTML(String(b.repairSent))} voci ma l'app non le legge (campi diversi dal previsto)`
+          : "dato non disponibile (re-importa l'azienda da FIO)";
   return `<div class="home-queue struct-row ${cls}"><span><b>${escapeHTML(String(b.ticker || "?"))}</b> ${escapeHTML(String(b.name || ""))}<small class="mini"> · ${escapeHTML(ageText(b.created, now))}</small><br><small class="mini">Riparazione: ${repairText}</small></span><span class="home-queue-when ${cls}">${escapeHTML(pct)}</span></div>`;
 }
 
