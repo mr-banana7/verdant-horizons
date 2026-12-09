@@ -95,6 +95,15 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
 
+## Novità della v51
+- **Home e Code (M36):** la fine delle scorte dei lavoratori e degli avvisi ha la data (da 5 giorni in poi) e «fra N g H h».
+- **Produzione (M39, M25):** l'efficienza di FIO è il valore di partenza (campo vuoto; un valore scritto a mano vince). Il Netto dice quali bisogni conta.
+- **Code (M24):** la dicitura sul consumo dei lavoratori compare solo per i loro materiali.
+- **Navi (M37):** danno delle tappe in percentuale.
+- **Diagnostica (M38):** si possono copiare anche i magazzini (`/storage`).
+- **Mercati (M40):** righe dei materiali più piccole.
+- **Strutture (M27):** dice perché mancano i materiali di riparazione.
+
 ## Novità della v50
 - **Code (M24):** gli avvisi di materiale mancante tengono conto del consumo dei lavoratori (stima, intervallo = 1 giorno).
 - **Produzione (M25):** spunte per scegliere quali bisogni dei lavoratori contare nel Netto (di partenza gli essenziali).
