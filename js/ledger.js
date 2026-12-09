@@ -57,6 +57,7 @@ export function lineLedger(line, now, price) {
     building: line.building,
     state: recurring ? "giro" : "fino alla fine degli ordini",
     recurring,
+    mixed: recurring && active.some((o) => !o.recurring), // the round counts also orders that in the game run once
     period,
     revenue: revenue * k,
     materials: materials * k,
