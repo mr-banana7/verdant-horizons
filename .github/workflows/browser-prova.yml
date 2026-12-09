@@ -1,0 +1,24 @@
+name: Prova browser isolata
+on:
+  push:
+    branches: [sviluppo-test-browser]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: |
+          set -o pipefail
+          python3 tests/run.py | tee /tmp/browser-results.txt
+          grep -Fx 'Totale: 30 ok, 0 falliti' /tmp/browser-results.txt
