@@ -18,6 +18,7 @@ Ruoli, passaggi di stato (In attesa → Accettate → In corso → Fatte), conse
 Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...]. Decisione: [una riga]. Motivo: [una riga]`
 
 ## In corso
+- M7 [B] Bilancio automatico da FIO. File: `js/balance.js`, `index.html`. Decisione: approvata dall'utente il 9/12: riepilogo per base, ricavi, materiali, lavoratori e netto al giorno, calcolati dalle code reali; esclusi carburante, viaggi e riparazioni (scritto). Motivo: oggi Bilancio è tutto a mano. Dipende da M36 e M39. Stato: in corso, v51 (ultima voce).
 - M39 [A] Applicare l'efficienza di FIO ai calcoli di Produzione. File: `js/production.js`. Decisione: usare `Efficiency` di FIO come valore di partenza (1.588 = 158,8%, verificato in gioco il 9/12); il campo manuale resta e vince se lo cambi; con più linee dello stesso edificio, media, scritto. Motivo: M6 prevedeva l'efficienza reale. Stato: in corso, v51.
 - M40 [C] Mercati: icone dei materiali più piccole. File: `css/style.css`. Motivo: richiesta dell'utente, 9/12. Stato: in corso, v51.
 - M36 [A] Bug: ore di fine scorta dei lavoratori sbagliate in Home e negli avvisi. File: `js/queues.js` (o dove sta il calcolo). Decisione: correggere. Motivo: RAT 162 con consumo 22/giorno dura 7,4 giorni in gioco (verificato dall'utente il 9/12), l'app dice circa 9 ore. Stato: in corso, v51.
@@ -41,7 +42,6 @@ Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...].
 - M31 [C] Progettazione di base (strutture, guadagno possibile, materiali e costo di costruzione). Fuori per ora: è un planner e va contro M16 (esiste PrUn Planner). Si riapre solo se l'utente lo chiede, magari ridotta al costo di costruzione.
 
 ## In attesa (proposte, da approvare)
-- M7 [B] Bilancio automatico da FIO. File: `js/balance.js`. Proposta: conto giornaliero per base (ricavi, materiali, lavoratori, netto), esclusi carburante, viaggi, riparazioni. Motivo: oggi è tutto a mano. Dipende da M5 e M6; non ancora approvato.
 - M10 [B] Tutorial mobile dei comandi del gioco, dai base agli avanzati (navi, nuova base). File: nuova vista. Motivo: richiesta iniziale dell'utente. Servono le sue indicazioni d'uso da telefono; comandi da verificare sul manuale APEX. Include spiegare le voci dell'app e che per usare FIO si devono aprire certe schermate (appunto dell'utente, 8/12).
 - M11 [C] Analisi delle sezioni non ancora riviste: Profili e FIO, Notifiche, Home. Motivo: stessa discussione fatta per le altre (a cosa serve, sistemare o togliere).
 - M23 [C] Togliere il pulsante diagnostico «Copia risposta /workforce» (v47). File: `js/fio.js`, `index.html`. Motivo: era temporaneo, serviva a verificare i campi (fatto per `/workforce`). Quando: dopo la prova di M5-M6 e se `/building` non serve più.
@@ -86,7 +86,7 @@ Prima di tutto: i test del browser (si chiedono a Sviluppo) devono dare 30 ok.
 - **M28:** vista delle navi: registrazione, condizione, posizione. Se `FlightId` non è vuoto: destinazione, partenza, arrivo, tempo rimasto, tappa corrente, carburante e danno dei segmenti, `IsAborted`. Alert prima dell'arrivo, con gli stessi anticipi delle code, da notifica programmata, ricalcolata a ogni aggiornamento FIO; con dati vecchi lo dice. Carico e carburante: solo se `/storage` ha le stive `StoreId` e `StlFuelStoreId`: controllare sui dati già scaricati; se no, nota «problema» e non indovinare. Fatta quando: l'orario di arrivo coincide col gioco.
 - **M34:** `paths-ignore` per i `*.md` nel workflow, senza impedire la build quando cambia altro.
 
-**v51 (9/12/2026).** Voci: M36, M39, M25, M24, M37, M38, M40, più il punto su M27. Un commit e una nota per voce. Prima di consegnare: test del browser (30 ok).
+**v51 (9/12/2026).** Voci, in quest'ordine: M36, M39, M25, M24, M37, M38, M40, il punto su M27, e per ultima M7. Se i messaggi di Sviluppo stanno per finire: consegnare v51 senza M7 e rimandarla a v52. Un commit e una nota per voce. Prima di consegnare: test del browser (30 ok).
 - **M36:** Home, RAT 162 con consumo 22 al giorno deve dare circa 7,4 giorni, non 9 ore (DW 152: stesso problema). Spiegare nella nota cosa sbagliava. Fatta quando: il RAT della Home coincide con il gioco.
 - **M37:** in Navi il danno di ogni tappa si legge in percentuale (0,0029 = 0,29%).
 - **M38:** il menu del pulsante diagnostico ha anche «Magazzini» (`/storage`), stessa regola: solo il corpo della risposta, senza chiave.
@@ -95,3 +95,4 @@ Prima di tutto: i test del browser (si chiedono a Sviluppo) devono dare 30 ok.
 - **M40:** icone dei materiali in Mercati più piccole.
 - **M25:** nella ricetta MCG/BMP, togliendo la spunta a DW il Netto per ciclo deve salire; oggi non cambia (provato dall'utente). Riprodurre, trovare la causa e dirla nella nota.
 - **M24:** la dicitura «con il consumo dei lavoratori (intervallo = 1 giorno, ipotesi)» compare solo se il materiale mancante è un bisogno dei lavoratori (non per AL o MFK).
+- **M7:** in Bilancio, in cima, un riepilogo automatico per base e totale, al giorno: ricavi (output delle ordini in coda al Bid), materiali (input all'Ask), lavoratori (come il netto di Produzione, con le spunte di M25), netto. Usa l'efficienza di M39 e il consumo corretto di M36. Stima, dichiarata; carburante, viaggi e riparazioni esclusi e scritto. Dove manca un prezzo: «manca il prezzo di X» e la linea resta fuori dal totale, detto. Lo scenario manuale non si tocca. Fatta quando: per una base il totale coincide con la somma dei margini delle sue ricette in Produzione.
