@@ -198,6 +198,7 @@
         <section class="panel more-list">
           <button type="button" class="secondary more-item" data-nav="bilancioView">▤ <span>Bilancio<small>Margine teorico dell'azienda</small></span></button>
           <button type="button" class="secondary more-item" data-nav="profilesView">▣ <span>Profili e FIO<small>Azienda, collegamento FIO, backup</small></span></button>
+          <button type="button" class="secondary more-item" data-nav="structuresView">⚙ <span>Strutture<small>Condizione, età e riparazioni degli edifici</small></span></button>
           <button type="button" class="secondary more-item" data-nav="notifyView">🔔 <span>Notifiche<small>Code in scadenza e alert di prezzo</small></span></button>
           <button type="button" class="secondary more-item" data-nav="fxView">⇄ <span>Cambi<small>Tassi tra valute per confrontare gli Exchange</small></span></button>
           <button type="button" id="vhRefreshApp" class="secondary more-item">↻ <span><b id="updateTitle">Aggiorna app</b><small id="updateStatus">Scarica l'ultima versione</small></span></button>
@@ -209,6 +210,15 @@
             richiesta, non l’ultimo aggiornamento del mercato. Nessuna operazione viene eseguita nel gioco. Strumento non
             ufficiale.
           </p>
+        </section>
+      </div>
+
+      <!-- Strutture (M27) -->
+      <div id="structuresView" class="none" data-title="Strutture" data-tab="moreView" data-back="moreView">
+        <section class="panel">
+          <div id="structMeta" class="hint"></div>
+          <div id="structResults"></div>
+          <p class="micro-note">Condizione ed età sono dati di FIO; nessun avviso di soglia. I materiali sono quelli che FIO indica per la riparazione.</p>
         </section>
       </div>
 

@@ -7,7 +7,7 @@ import { on } from "./state.js";
 import { db, activeProfile, setActiveProfile } from "./store.js";
 import { fillProfileForm } from "./profiles.js";
 import { buildSnapshot } from "./queues.js";
-import { $ } from "./util.js";
+import { $, code, isTicker } from "./util.js";
 
 const KEY_FORMAT = /^[a-fA-F0-9-]{32,36}$/;
 let sessionKey = "";
@@ -263,6 +263,36 @@ function readBuildings(raw) {
   return [...count].sort((a, b) => a[0].localeCompare(b[0])).map(([ticker, amount]) => ({ ticker, amount }));
 }
 
+/**
+ * M27: the state of each building from /sites (fields checked on a real response, 9 Dec 2026):
+ * BuildingTicker, BuildingName, BuildingCreated (ms), Condition (0 to 1), RepairMaterials (ticker
+ * and amount). A field that is missing or out of range is dropped, never guessed: the view then
+ * says "dato non disponibile".
+ */
+const unit = (v) => (v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 1 ? Number(v) : null);
+const readRepair = (raw) =>
+  (Array.isArray(raw) ? raw : [])
+    .slice(0, 20)
+    .map((x) => ({ ticker: code(x?.MaterialTicker ?? x?.Ticker), amount: Number(x?.MaterialAmount ?? x?.Amount) }))
+    .filter((p) => isTicker(p.ticker) && Number.isFinite(p.amount) && p.amount >= 0);
+function readStructures(raw) {
+  const now = Date.now();
+  return (Array.isArray(raw) ? raw : [])
+    .filter((b) => b && typeof b === "object")
+    .slice(0, 300)
+    .map((b) => {
+      const created = Number(b.BuildingCreated);
+      return {
+        ticker: code(b.BuildingTicker).slice(0, 12),
+        name: String(b.BuildingName || "").slice(0, 60),
+        condition: unit(b.Condition),
+        created: Number.isFinite(created) && created > 0 && created <= now + 864e5 ? created : null,
+        repair: readRepair(b.RepairMaterials),
+      };
+    })
+    .filter((b) => b.ticker);
+}
+
 const readSites = (data) =>
   (Array.isArray(data) ? data : [])
     .filter((x) => x && typeof x === "object")
@@ -271,6 +301,7 @@ const readSites = (data) =>
       planet: String(s.PlanetName || s.PlanetIdentifier || s.PlanetNaturalId || "").slice(0, 80),
       siteId: String(s.SiteId || "").slice(0, 90),
       buildings: readBuildings(s.Buildings),
+      structures: readStructures(s.Buildings),
     }));
 
 function buildingsText(sites) {
