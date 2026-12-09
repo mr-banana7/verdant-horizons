@@ -57,6 +57,7 @@ export function lineLedger(line, now, price) {
     building: line.building,
     state: recurring ? "giro" : "fino alla fine degli ordini",
     recurring,
+    recurringFlags: { yes: active.filter((o) => o.recurringKnown === true && o.recurring).length, no: active.filter((o) => o.recurringKnown === true && !o.recurring).length, unknown: active.filter((o) => o.recurringKnown !== true).length },
     mixed: recurring && active.some((o) => !o.recurring), // the round counts also orders that in the game run once
     period,
     revenue: revenue * k,
@@ -67,45 +68,89 @@ export function lineLedger(line, now, price) {
   };
 }
 
-/** Workers of a base, per day: the needs the user chose to count (counts(need)), at Ask. null = no workers data. */
+/** Workers of a base, per day: selected needs at Ask. Never present incomplete costs as zero. */
 export function workersCost(base, price, counts) {
-  if (!base.workers) return null;
+  if (!Array.isArray(base.workers?.types) || !base.workers.types.length) return null;
   let cost = 0;
   const missing = new Set();
+  const invalid = new Set();
   const per = new Map();
-  for (const t of base.workers.types)
-    for (const n of t.needs) {
-      if (!(n.perInterval > 0) || !counts(n)) continue;
-      per.set(n.ticker, (per.get(n.ticker) || 0) + n.perInterval);
+  let incomplete = !!base.workers.incomplete;
+  let available = 0;
+  let selected = 0;
+  for (const t of base.workers.types) {
+    if (!Array.isArray(t.needs) || !Number.isFinite(t.population) || t.population < 0) {
+      incomplete = true;
+      continue;
     }
+    if (t.population > 0 && (t.needsIncomplete || !t.needs.length)) incomplete = true;
+    if (t.population === 0) continue;
+    for (const n of t.needs) {
+      available++;
+      if (!counts(n)) continue;
+      selected++;
+      // A reported zero with positive per-100 demand and population is inconsistent, not a free need.
+      if (!Number.isFinite(n.perInterval) || n.perInterval < 0 ||
+          (n.perInterval === 0 && n.per100 > 0)) {
+        invalid.add(n.ticker);
+        continue;
+      }
+      if (n.perInterval > 0) per.set(n.ticker, (per.get(n.ticker) || 0) + n.perInterval);
+    }
+  }
+  const counted = [];
   for (const [ticker, perInterval] of per) {
     const v = price(ticker, "ask");
     if (v === null || v === undefined || !Number.isFinite(v)) missing.add(ticker);
-    else cost += perInterval * (DAY / WORKER_INTERVAL_MS) * v;
+    else {
+      cost += perInterval * (DAY / WORKER_INTERVAL_MS) * v;
+      counted.push(ticker);
+    }
   }
-  return { cost, missing: [...missing] };
+  return {
+    cost: incomplete || missing.size || invalid.size ? null : cost,
+    missing: [...missing].sort(),
+    invalid: [...invalid].sort(),
+    counted: counted.sort(),
+    incomplete,
+    noneSelected: available > 0 && selected === 0,
+  };
 }
 
-/** The whole company: {bases: [...], total}. Net = revenue - materials - workers (null without workers data). */
+/** The whole company: net is unknown if any required worker cost is unknown. */
 export function autoBalance(snapshot, now, price, counts) {
   const bases = (snapshot?.bases || []).map((b) => {
     const lines = b.lines.map((l) => lineLedger(l, now, price));
     const w = workersCost(b, price, counts);
     const revenue = lines.reduce((a, l) => a + l.revenue, 0);
     const materials = lines.reduce((a, l) => a + l.materials, 0);
+    const workers = w?.cost ?? null;
     return {
       planet: b.planet,
       lines,
       revenue,
       materials,
-      workers: w ? w.cost : null,
-      workersMissing: w ? w.missing : [],
-      net: w ? revenue - materials - w.cost : null,
+      workers,
+      workersMissing: w?.missing || [],
+      workersInvalid: w?.invalid || [],
+      workersCounted: w?.counted || [],
+      workersIncomplete: !w || w.incomplete,
+      workersNoneSelected: !!w?.noneSelected,
+      net: workers === null ? null : revenue - materials - workers,
     };
   });
   const sum = (k) => bases.reduce((a, b) => a + (b[k] ?? 0), 0);
+  const basesWithoutWorkers = bases.filter((b) => b.workers === null).length;
   return {
     bases,
-    total: { revenue: sum("revenue"), materials: sum("materials"), workers: sum("workers"), net: bases.filter((b) => b.net !== null).reduce((a, b) => a + b.net, 0), basesWithoutWorkers: bases.filter((b) => b.workers === null).length },
+    total: {
+      revenue: sum("revenue"),
+      materials: sum("materials"),
+      workers: basesWithoutWorkers ? null : sum("workers"),
+      net: basesWithoutWorkers ? null : sum("net"),
+      basesWithoutWorkers,
+      workersCounted: [...new Set(bases.flatMap((b) => b.workersCounted))].sort(),
+      workersNoneSelected: bases.length > 0 && bases.every((b) => b.workersNoneSelected),
+    },
   };
 }
