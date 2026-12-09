@@ -3,7 +3,7 @@
 > Coda di cosa fare, a che punto è, e decisioni con il motivo. Autore: Discussione. Sviluppo lo legge, non lo modifica.
 > Numeri fissi, mai rinumerati. Prefisso libero (M, D...): se il progetto ne usa già uno, tienilo.
 > Tetto: 30.000 caratteri (da tarare), esclusa la sezione "Specifiche in corso", che ha un tetto suo di circa 15.000. Una voce fuori dalle specifiche: al massimo circa 300 caratteri. Il testo lungo (ricerche, fonti, ragionamenti) sta in `STORIA.md` e la voce lo richiama con "dettagli: STORIA.md, [numero]".
-> Note di Sviluppo lette fino a: N33
+> Note di Sviluppo lette fino a: N37
 > Archivio (`STORIA.md`): radice della repo
 
 ## Regole
@@ -18,11 +18,11 @@ Ruoli, passaggi di stato (In attesa → Accettate → In corso → Fatte), conse
 Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...]. Decisione: [una riga]. Motivo: [una riga]`
 
 ## In corso
-- M7 [B] Bilancio automatico da FIO. File: `js/balance.js`, `index.html`. Decisione: approvata dall'utente il 9/12: riepilogo per base, ricavi, materiali, lavoratori e netto al giorno, calcolati dalle code reali; esclusi carburante, viaggi e riparazioni (scritto). Motivo: oggi Bilancio è tutto a mano. Dipende da M36 e M39. Stato: v52 unita e provata dall'utente il 9/12: tre punti (sotto, «Correzioni dalla prova»), da correggere in v53.
+- M7 [B] Bilancio automatico da FIO. Stato: v53 consegnata (N34), prova: layout e costi ok; ricorrenza non disponibile e formato migliaia incoerente. Correzioni v54 approvate (specifica sotto).
 
-- M25 [B] Bisogni lavoratori nel Netto. File: `js/production.js`. Stato: v51 provata, comportamento non affidabile e selezione scomoda; riprendere v53 (specifica sotto).
+- M25 [B] Bisogni lavoratori nel Netto. Stato: v53 consegnata (N35), COF cambia il netto, altri beni no. Dettaglio per tipo di lavoratore e verifica spunte approvati per v54.
 
-- M28 [B] Navi: carico e carburante. File: `js/ships.js`, `js/fio.js`. Arrivi verificati; magazzini FIO confermati, barre approvate nello stile dell'app; completare v53 (specifica sotto).
+- M28 [B] Navi: carico e carburante. Stato: v53 consegnata (N36), barre e carico verificati; FF 300/299 anziché 300/300. Correzione approvata per v54.
 - M29 [C] Anticipo personalizzato notifiche. Stato: impostazione verificata il 9/12; consegna effettiva da provare.
 - M34 [C] `paths-ignore` per i `*.md` nel workflow. File: `.github/workflows/android.yml`. Motivo: i commit di soli documenti non devono rifare la build. Stato: consegnata v50, da provare.
 - M32 [B] Diagnostica estesa: copiare la risposta grezza di `/sites`, delle navi e dei voli di FIO. File: `js/fio.js`, `index.html`. Decisione: stesso pulsante di v47, più risposte; serve a verificare M27 e M28 su dati reali (regola 4b). Motivo: non si sa quali campi dia FIO. Temporanea, come M23. Stato: consegnata v49 (N14), da provare.
@@ -111,3 +111,8 @@ Prima di tutto: i test del browser (si chiedono a Sviluppo) devono dare 30 ok.
 **v53 — aggiunte del 9/12/2026:** ordine proposto M25, M7, M28 (M7 dipende dalla selezione M25). Solo queste tre voci da riprendere; un commit e nota per voce. Test browser richiesti prima della consegna: 30 ok attesi.
 - **M25:** mantenere la ricetta aperta quando si cambia una spunta; selezione comoda su telefono e aggiornamento immediato di Netto e «Contati ora», senza riaprire la tendina. L'utente riferisce sia un cambiamento sia un caso senza cambiamento: riprodurre e distinguere i casi, verificare DW su MCG/BMP e prezzi mancanti; indicare causa nella nota. Fatta quando le spunte aggiornano subito i valori pertinenti e restano salvate.
 - **M28:** associare le stive e i serbatoi tramite `StoreId`, `StlFuelStoreId`, `FtlFuelStoreId` = `StorageId`, verificando `AddressableId` comune e tipi `SHIP_STORE`, `STL_FUEL_STORE`, `FTL_FUEL_STORE`. Quattro barre nello stile esistente: peso, volume, SF e FF; valori e capacità da FIO, quantità carburante da `MaterialAmount`, capacità in unità da capacità/peso o volume unitario (limite più restrittivo). Elenco carico espandibile. Mostrare data FIO e dato mancante distinto da zero; non sommare gli articoli per ricavare il riempimento. Fatta quando AVI-07ND9 mostra 495,09/500 t, 281,39/500 m³, 682/1500 SF, 300/300 FF; AVI-07ND8 309,8/500 t, 154,24/500 m³, 1301/1500 SF, 300/300 FF, sui dati della prova (dettagli STORIA.md). Mantenere diagnostica temporanea.
+
+**v54 — correzioni dalla prova v53 (9/12/2026, approvate dall'utente):** M25, M7, M28. Riprendere solo queste voci; test del browser e build come da PROGETTO.md.
+- **M25:** mostrare per ciascun bisogno il tipo di lavoratore che lo usa, quantità stimata e costo imputato alla ricetta (specificare periodo/unità). Distinguere bene non consumato dai lavoratori della ricetta, prezzo/dato mancante e costo effettivo. Verificare COF e gli altri beni sui dati disponibili; ogni spunta pertinente modifica subito il Netto senza chiudere la ricetta, le altre spiegano perché non cambia. Mantenere selezione salvata e stile app.
+- **M7:** uniformare formato numerico italiano anche per Lavoratori (9.135,50). Dopo reimport completo verificare `Orders[].Recurring` su dati reali: se il campo manca, non assumere false e non inventare ricorrenza; esplicitare che il calcolo usa il periodo non ricorrente come stima in assenza del dato. Se serve, chiedere risposta grezza FIO di produzione senza chiave; non dichiarare risolto il riconoscimento senza evidenza. Layout e costi v53 verificati; scenario manuale invariato.
+- **M28:** correggere capacità FF con tolleranza numerica appropriata, senza arrotondare verso l'alto capacità realmente frazionarie. Test con 15 t / 0.05000000074505806 t e 3 m³ / 0.009999999776482582 m³: mostrare 300/300, non 300/299; SF 1301/1500 invariato. Barre, carico e stile invariati.
