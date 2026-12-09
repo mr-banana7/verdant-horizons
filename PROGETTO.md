@@ -29,6 +29,8 @@ Utente unico per ora (italiano); possibile uso da parte di altri giocatori. Repo
 | changelog | `README.md`, sezioni «Novità della vN» | Sviluppo | su richiesta |
 | `README.md` | repo, radice | Sviluppo | su richiesta (descrizione per gli utenti) |
 
+Controllo all'avvio legge solo quello che serve alla verifica.
+
 - `STORIA.md` è l'archivio (voci fatte, ricerche lunghe delle voci non in corso). Racconta cosa è successo, non cosa vale adesso: mai fonte di regole.
 - Niente cronaca di versioni qui: changelog nel `README.md`, con le voci chiuse (M-n) per ogni versione.
 - Mai segreti (chiavi, password, token) nei file: solo il promemoria che esistono. La chiave di firma è di debug e pubblica nella repo: non è un segreto.
@@ -37,10 +39,10 @@ Utente unico per ora (italiano); possibile uso da parte di altri giocatori. Repo
 - `index.html`: markup di tutte le viste (nessuno script o stile inline): Home, Mercati, Materiale, Produzione, Code, Altro, Bilancio, Profili, Notifiche, Cambi.
 - `js/main.js` avvio; `js/state.js` bus eventi `on`/`emit`; `js/nav.js` navigazione; `js/store.js` dati utente in localStorage; `js/util.js`; `js/api.js` dati pubblici FIO.
 - `js/markets.js`: lista materiali, scheda materiale, preferiti, Home (preferiti). `js/history.js`: storico e grafici CXPC.
-- `js/production.js`: ricette, margine lordo e netto dei lavoratori all'ora (input Ask, output Bid; lavoratori per edificio da `/building/allbuildings`, bisogni da `/workforce`).
+- `js/production.js`: ricette (elenco nascosto senza ricerca, tasto «Mostra elenco completo»), margine lordo e netto dei lavoratori all'ora (input Ask, output Bid; lavoratori per edificio da `/building/allbuildings`, bisogni da `/workforce`).
 - `js/queues.js`: code reali da FIO, `scheduleLine`, `simulateLine` (stima tra una lettura FIO e l'altra), `stockWarnings` (avvisi materiali, stima), `workerSupply` (scorte dei lavoratori, stima), notifiche code.
 - `js/balance.js`: Bilancio (scenario a mano) e riepilogo azienda in Home. `js/profiles.js`.
-- `js/fio.js`: collegamento FIO, import azienda (sites, storage, production, workforce), chiave (in memoria nel browser, nel Keystore nell'app), pulsante temporaneo «Copia risposta /workforce».
+- `js/fio.js`: collegamento FIO, import azienda (sites, storage, production, workforce), chiave (in memoria nel browser, nel Keystore nell'app), pulsante temporaneo «Copia risposta» (lavoratori, `/sites`, navi, voli).
 - `js/notify.js`, `js/notifyView.js`: notifiche e anticipi; `js/alerts.js`: alert di prezzo; `js/background.js`: ponte verso il controllo ad app chiusa.
 - `js/fx.js`: cambi, tassi a mano. `js/updates.js`: aggiornamenti da GitHub. `service-worker.js`: cache (solo browser). `scripts/build-www.mjs`: prepara i file per Capacitor.
 - `tests/`: 30 controlli del browser (Playwright, finte risposte FIO in `fixtures.py`); `python3 tests/run.py`, vedi 4b.
@@ -139,7 +141,7 @@ Vedi `MODIFICHE.md`. Qui non si scrive niente.
 
 ## 10. Problemi noti / cose da non rifare
 - Campi FIO verificati su risposte vere (7/12/2026): `/workforce/{utente}` è una lista per base con `SiteId`, `PlanetName`, `Timestamp` e `Workforces[]` (`WorkforceTypeName`, `Population`, `WorkforceNeeds[]` con `MaterialTicker`, `Essential`, `UnitsPerInterval` = popolazione/100 × `UnitsPerOneHundred`). `/building/allbuildings` (pubblico): `Ticker`, `Pioneers`, `Settlers`, `Technicians`, `Engineers`, `Scientists`. NON verificati: che l'intervallo sia un giorno (ipotesi, vale «stima»), il significato e la scala di `Efficiency` di `/production`.
-- Il pulsante «Copia risposta /workforce» (Profili e FIO) è temporaneo: si toglie con una voce dedicata quando i campi FIO sono verificati.
+- Il pulsante «Copia risposta» (Profili e FIO) è temporaneo (percorsi di navi e voli da doc.fnar.net, non provati): si toglie con una voce dedicata quando i campi FIO sono verificati.
 - FIO riceve i dati solo quando l'utente apre la scheda nel gioco (FIO Client attivo): dati vecchi = code incomplete e notifiche sbagliate. Non è un bug: mostrarlo, non nasconderlo.
 - Il sandbox non raggiunge FIO, Google Maven, Maven Central né Gradle: l'APK si compila solo su GitHub.
 - L'app aperta nell'anteprima di Claude non ha rete: provarla da Pages o dall'APK.
