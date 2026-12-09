@@ -303,10 +303,13 @@ function span(ms) {
   return Math.floor(h / 24) + " g " + (h % 24) + " h";
 }
 
+// M36: a weekday alone is read as "the next one": 8 days ahead "gio 03:44" looked like tomorrow. From
+// 5 days ahead (or back) the date is added too.
 function clock(t, now) {
   const d = new Date(t);
   const sameDay = new Date(now).toDateString() === d.toDateString();
-  return d.toLocaleString("it-IT", sameDay ? { hour: "2-digit", minute: "2-digit" } : { weekday: "short", hour: "2-digit", minute: "2-digit" });
+  const far = Math.abs(t - now) >= 5 * 86400e3;
+  return d.toLocaleString("it-IT", sameDay ? { hour: "2-digit", minute: "2-digit" } : far ? { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" } : { weekday: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 const productText = (o) =>
@@ -381,7 +384,7 @@ function lineCard({ line, s, state, title, warnings, hasWorkers }, now) {
   const warnHtml = (warnings || [])
     .map(
       (w) =>
-        `<div class="queue-order queue-warn">⚠ <button type="button" class="tk" data-material="${escapeHTML(w.ticker)}">${escapeHTML(w.ticker)}</button> finisce ${escapeHTML(clock(w.at, now))}: l'ordine di ${productText(w.order)} si ferma · stima${w.byWorkers ? ", per colpa del consumo dei lavoratori" : hasWorkers ? ", con il consumo dei lavoratori" : ", senza il consumo dei lavoratori (dati non disponibili)"}${hasWorkers ? " (intervallo = 1 giorno, ipotesi)" : ""}</div>`,
+        `<div class="queue-order queue-warn">⚠ <button type="button" class="tk" data-material="${escapeHTML(w.ticker)}">${escapeHTML(w.ticker)}</button> finisce ${escapeHTML(clock(w.at, now))} (fra ${span(w.at - now)}): l'ordine di ${productText(w.order)} si ferma · stima${w.byWorkers ? ", per colpa del consumo dei lavoratori" : hasWorkers ? ", con il consumo dei lavoratori" : ", senza il consumo dei lavoratori (dati non disponibili)"}${hasWorkers ? " (intervallo = 1 giorno, ipotesi)" : ""}</div>`,
     )
     .join("");
   const orders = doneHtml + currentHtml;
@@ -527,7 +530,7 @@ function supplyHtml(b, snap, since, now) {
   if (!supply.length) return note("Lavoratori: nessun consumo (popolazione 0).");
   const row = (s) => {
     const left = s.runsOut - now;
-    return `<div class="home-queue home-supply${left <= 0 ? " idle" : left <= 2 * 86400e3 ? " soon" : ""}"><span><button type="button" class="tk" data-material="${escapeHTML(s.ticker)}">${escapeHTML(s.ticker)}</button> ${escapeHTML(money(s.stock).replace(/,00$/, ""))}${s.essential ? "" : " · lusso"}</span><span class="home-queue-when">${left <= 0 ? "finita (stima)" : escapeHTML("finisce " + clock(s.runsOut, now) + " · stima")}</span></div>`;
+    return `<div class="home-queue home-supply${left <= 0 ? " idle" : left <= 2 * 86400e3 ? " soon" : ""}"><span><button type="button" class="tk" data-material="${escapeHTML(s.ticker)}">${escapeHTML(s.ticker)}</button> ${escapeHTML(money(s.stock).replace(/,00$/, ""))}${s.essential ? "" : " · lusso"}</span><span class="home-queue-when">${left <= 0 ? "finita (stima)" : escapeHTML("finisce " + clock(s.runsOut, now) + " (fra " + span(left) + ") · stima")}</span></div>`;
   };
   return `<div class="mini home-supply">Scorte per i lavoratori (le prime a finire)</div>${supply.slice(0, 3).map(row).join("")}`;
 }
