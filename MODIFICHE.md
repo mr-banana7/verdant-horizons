@@ -3,7 +3,7 @@
 > Coda di cosa fare, a che punto è, e decisioni con il motivo. Autore: Discussione. Sviluppo lo legge, non lo modifica.
 > Numeri fissi, mai rinumerati. Prefisso libero (M, D...): se il progetto ne usa già uno, tienilo.
 > Tetto: 30.000 caratteri (da tarare), esclusa la sezione "Specifiche in corso", che ha un tetto suo di circa 15.000. Una voce fuori dalle specifiche: al massimo circa 300 caratteri. Il testo lungo (ricerche, fonti, ragionamenti) sta in `STORIA.md` e la voce lo richiama con "dettagli: STORIA.md, [numero]".
-> Note di Sviluppo lette fino a: N37
+> Note di Sviluppo lette fino a: N41
 > Archivio (`STORIA.md`): radice della repo
 
 ## Regole
@@ -18,12 +18,10 @@ Ruoli, passaggi di stato (In attesa → Accettate → In corso → Fatte), conse
 Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...]. Decisione: [una riga]. Motivo: [una riga]`
 
 ## In corso
-- M7 [B] Bilancio automatico da FIO. Stato: v53 consegnata (N34), prova: layout e costi ok; ricorrenza non disponibile e formato migliaia incoerente. Correzioni v54 approvate (specifica sotto).
 
-- M25 [B] Bisogni lavoratori nel Netto. Stato: v53 consegnata (N35), COF cambia il netto, altri beni no. Dettaglio per tipo di lavoratore e verifica spunte approvati per v54.
+- M25 [B] Bisogni lavoratori nel Netto. v54 consegnata (N38), prova: lista duplicata. v55: rimuovere selezione superiore, lasciare quella nella ricetta con legenda e pallini per tipo di lavoratore (specifica sotto).
 
-- M28 [B] Navi: carico e carburante. Stato: v53 consegnata (N36), barre e carico verificati; FF 300/299 anziché 300/300. Correzione approvata per v54.
-- M29 [C] Anticipo personalizzato notifiche. Stato: impostazione verificata il 9/12; consegna effettiva da provare.
+- M29 [C] Anticipo personalizzato notifiche. Impostazione verificata; notifiche ad app chiusa funzionanti (conferma utente 9/12), ma anticipo personalizzato effettivo ancora da confermare.
 - M34 [C] `paths-ignore` per i `*.md` nel workflow. File: `.github/workflows/android.yml`. Motivo: i commit di soli documenti non devono rifare la build. Stato: consegnata v50, da provare.
 - M32 [B] Diagnostica estesa: copiare la risposta grezza di `/sites`, delle navi e dei voli di FIO. File: `js/fio.js`, `index.html`. Decisione: stesso pulsante di v47, più risposte; serve a verificare M27 e M28 su dati reali (regola 4b). Motivo: non si sa quali campi dia FIO. Temporanea, come M23. Stato: consegnata v49 (N14), da provare.
 
@@ -45,6 +43,8 @@ Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...].
 - M12 [C] Licenza per la repo (MIT proposta). File: `LICENSE`.
 
 ## Fatte
+- M7 Bilancio automatico da FIO — v54, prova 9/12 (ricorrenza FIO letta: 0 sì, 7 no; eventuale discrepanza col gioco da verificare separatamente).
+- M28 Navi, carico e carburante — v54, prova 9/12 (FF 300/300 su entrambe).
 - M1 Fine ultimo ordine in coda — v46; prova 9/12
 - M6 Lordo e netto affiancati — v48; prova 9/12
 - M24 Avvisi materiali e lavoratori — v51; prova 9/12
@@ -86,7 +86,6 @@ Prima di tutto: i test del browser (si chiedono a Sviluppo) devono dare 30 ok.
 - **M25:** nel margine netto di Produzione, spunte per scegliere quali bisogni dei lavoratori contare (di partenza solo gli essenziali), scelta salvata. Fatta quando: cambiando le spunte cambia il Netto.
 - **M29:** notifiche delle code con anticipo scritto a mano (minuti o ore), oltre ai preimpostati. Fatta quando: un anticipo libero programma la notifica.
 - **M27:** vista delle strutture per base, dalla condizione più bassa: condizione in % (`Condition` va da 0 a 1), età (`BuildingCreated`, millisecondi), `RepairMaterials`. Dato FIO con data dell'ultimo aggiornamento. Tutte le basi (`/sites` è una lista). Nessun alert di soglia: se serve, nota «proposta». Fatta quando: la condizione di un BMP coincide col gioco.
-- **M28:** vista delle navi: registrazione, condizione, posizione. Se `FlightId` non è vuoto: destinazione, partenza, arrivo, tempo rimasto, tappa corrente, carburante e danno dei segmenti, `IsAborted`. Alert prima dell'arrivo, con gli stessi anticipi delle code, da notifica programmata, ricalcolata a ogni aggiornamento FIO; con dati vecchi lo dice. Carico e carburante: solo se `/storage` ha le stive `StoreId` e `StlFuelStoreId`: controllare sui dati già scaricati; se no, nota «problema» e non indovinare. Fatta quando: l'orario di arrivo coincide col gioco.
 - **M34:** `paths-ignore` per i `*.md` nel workflow, senza impedire la build quando cambia altro.
 
 **v51 (9/12/2026).** Voci, in quest'ordine: M36, M39, M25, M24, M37, M38, M40, il punto su M27, e per ultima M7. M7 slitta a v52 (N30). Un commit e una nota per voce. Prima di consegnare: test del browser (30 ok).
@@ -98,21 +97,11 @@ Prima di tutto: i test del browser (si chiedono a Sviluppo) devono dare 30 ok.
 - **M40:** icone dei materiali in Mercati più piccole.
 - **M25:** nella ricetta MCG/BMP, togliendo la spunta a DW il Netto per ciclo deve salire; oggi non cambia (provato dall'utente). Riprodurre, trovare la causa e dirla nella nota.
 - **M24:** la dicitura «con il consumo dei lavoratori (intervallo = 1 giorno, ipotesi)» compare solo se il materiale mancante è un bisogno dei lavoratori (non per AL o MFK).
-- **M7 (v52):** in Bilancio, in cima, riepilogo automatico per base e totale, al giorno.
-  - Ordini: quelli visti da FIO (in corso e in coda). Per ogni ordine, con la sua ricetta, come in Produzione: uscite al Bid, ingressi all'Ask, efficienza di M39.
-  - Periodo: dall'ora attuale alla fine dell'ultimo ordine di ogni linea. Al giorno = totale ÷ giorni di quel periodo, per linea, poi somma per base. Una linea senza ordini conta zero e si scrive «ferma».
-  - Lavoratori: costo giornaliero di tutti i lavoratori della base (bisogni spuntati in M25, Ask), sempre, anche con le linee ferme. Netto = ricavi − materiali − lavoratori.
-  - Stima dichiarata. Carburante, viaggi, riparazioni e commissioni esclusi, e scritto. Mostrare la data dell'ultimo aggiornamento FIO.
-  - Dove manca un prezzo: «manca il prezzo di X», quell'ordine resta fuori dal totale, e lo dice.
-  - **Risposta a N32 (9/12):** (1) periodo minimo di 24 h per le linee non ricorrenti: si diluìsce, non si estrapola; una linea che finisce fra 30 minuti vale i suoi ricavi diviso 24 h; i ricorrenti restano sul giro. Togliere la scritta «breve: estrapolazione». (2) Ordine in corso contato intero: va bene, scriverlo nel dettaglio («in corso, contato intero»). (3) Linea con ordini ricorrenti e non: va bene il giro che li conta tutti, ma la riga porta la scritta «misto: stima».
-  - **Correzioni dalla prova (9/12, v52, v53):** (a) Layout: in ogni blocco etichetta e cifra escono attaccate («115.340,00Materiali»); etichetta a sinistra e cifra a destra, una riga per voce. (b) Lavoratori mostra 0,00 e il Netto è uguale a ricavi − materiali (115.340 − 53.800 = 61.540), ma i lavoratori vanno sempre contati. Trovare la causa nella nota (spunte M25 tutte tolte? `perInterval` a zero? prezzi?) e non indovinare. Sotto «Lavoratori» scrivere quali bisogni sono contati («contati: RAT, DW…»), come la riga di Produzione. Se i lavoratori non si possono calcolare: «—», mai 0,00. (c) Controllare nella nota se il BMP ha ordini ricorrenti per FIO: oggi la riga dice «fino alla fine degli ordini», non «giro». Dire quale campo FIO si legge e il valore trovato.
-  - Lo scenario manuale non si tocca. Fatta quando: per una base con una sola linea e un solo tipo di ordine, ricavi − materiali al giorno coincide col margine all'ora di Produzione × 24, a parità di prezzi ed efficienza.
 
 **v53 — aggiunte del 9/12/2026:** ordine proposto M25, M7, M28 (M7 dipende dalla selezione M25). Solo queste tre voci da riprendere; un commit e nota per voce. Test browser richiesti prima della consegna: 30 ok attesi.
 - **M25:** mantenere la ricetta aperta quando si cambia una spunta; selezione comoda su telefono e aggiornamento immediato di Netto e «Contati ora», senza riaprire la tendina. L'utente riferisce sia un cambiamento sia un caso senza cambiamento: riprodurre e distinguere i casi, verificare DW su MCG/BMP e prezzi mancanti; indicare causa nella nota. Fatta quando le spunte aggiornano subito i valori pertinenti e restano salvate.
-- **M28:** associare le stive e i serbatoi tramite `StoreId`, `StlFuelStoreId`, `FtlFuelStoreId` = `StorageId`, verificando `AddressableId` comune e tipi `SHIP_STORE`, `STL_FUEL_STORE`, `FTL_FUEL_STORE`. Quattro barre nello stile esistente: peso, volume, SF e FF; valori e capacità da FIO, quantità carburante da `MaterialAmount`, capacità in unità da capacità/peso o volume unitario (limite più restrittivo). Elenco carico espandibile. Mostrare data FIO e dato mancante distinto da zero; non sommare gli articoli per ricavare il riempimento. Fatta quando AVI-07ND9 mostra 495,09/500 t, 281,39/500 m³, 682/1500 SF, 300/300 FF; AVI-07ND8 309,8/500 t, 154,24/500 m³, 1301/1500 SF, 300/300 FF, sui dati della prova (dettagli STORIA.md). Mantenere diagnostica temporanea.
 
 **v54 — correzioni dalla prova v53 (9/12/2026, approvate dall'utente):** M25, M7, M28. Riprendere solo queste voci; test del browser e build come da PROGETTO.md.
 - **M25:** mostrare per ciascun bisogno il tipo di lavoratore che lo usa, quantità stimata e costo imputato alla ricetta (specificare periodo/unità). Distinguere bene non consumato dai lavoratori della ricetta, prezzo/dato mancante e costo effettivo. Verificare COF e gli altri beni sui dati disponibili; ogni spunta pertinente modifica subito il Netto senza chiudere la ricetta, le altre spiegano perché non cambia. Mantenere selezione salvata e stile app.
-- **M7:** uniformare formato numerico italiano anche per Lavoratori (9.135,50). Dopo reimport completo verificare `Orders[].Recurring` su dati reali: se il campo manca, non assumere false e non inventare ricorrenza; esplicitare che il calcolo usa il periodo non ricorrente come stima in assenza del dato. Se serve, chiedere risposta grezza FIO di produzione senza chiave; non dichiarare risolto il riconoscimento senza evidenza. Layout e costi v53 verificati; scenario manuale invariato.
-- **M28:** correggere capacità FF con tolleranza numerica appropriata, senza arrotondare verso l'alto capacità realmente frazionarie. Test con 15 t / 0.05000000074505806 t e 3 m³ / 0.009999999776482582 m³: mostrare 300/300, non 300/299; SF 1301/1500 invariato. Barre, carico e stile invariati.
+
+**v55 — correzione dalla prova v54 (9/12/2026, richiesta dall'utente):** solo M25. Togliere la lista dei bisogni dal menu superiore di Produzione; lasciarne una sola per ricetta aperta, sotto il riepilogo del margine. La scelta resta comune a tutte le ricette e al Bilancio, salvata e aggiornata sul posto. Inserire una legenda compatta con un pallino di colore stabile per ciascuna tipologia di lavoratore (pionieri, coloni, tecnici, ingegneri, scienziati); accanto a ogni risorsa mostrare tutti i pallini dei tipi che la usano secondo i dati disponibili, senza inventare associazioni. Legenda con nomi testuali; mantenere accessibilità, leggibilità e stile mobile dell'app. Il dettaglio v54 di quantità/costo per ciclo e pertinenza alla ricetta resta consultabile, senza duplicare la selezione. Fatta quando non compare alcuna lista nel menu superiore, i pallini corrispondono alla legenda e le spunte aggiornano subito il Netto mantenendo la ricetta aperta. Test browser e build come da PROGETTO.md.
