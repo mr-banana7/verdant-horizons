@@ -354,7 +354,7 @@
             <details class="info"><summary>Diagnostica: copia una risposta grezza di FIO</summary>
               <p>Serve a controllare i campi veri prima di usarli. Legge soltanto, non salva niente e non cambia il profilo, e non
                 interpreta nessun campo. Servono username salvato nel profilo e chiave API: nella copia finisce solo la risposta di
-                FIO, mai la chiave. Se è una lista, copia solo il primo elemento. Per i voli la documentazione FIO parla di un
+                FIO, mai la chiave. Se è una lista, copia solo il primo elemento (i magazzini: tutti, con solo i primi 2 materiali di ognuno). Per i voli la documentazione FIO parla di un
                 permesso «flight» da assegnare alla chiave.</p>
               <label>Cosa copiare
                 <select id="fioRawRoute">
@@ -362,6 +362,7 @@
                   <option value="sites">Basi ed edifici (/sites)</option>
                   <option value="ships">Navi (/ship/ships)</option>
                   <option value="flights">Voli (/ship/flights)</option>
+                  <option value="storage">Magazzini (/storage)</option>
                 </select>
               </label>
               <button id="fioCopyRaw" class="secondary" type="button">Copia risposta</button>
