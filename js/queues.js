@@ -31,6 +31,7 @@ function readOrder(o) {
     recipe: String(o.StandardRecipeName || "").slice(0, 80),
     inputs: parts(o.Inputs),
     outputs,
+    partsIncomplete: !Array.isArray(o.Inputs) || !Array.isArray(o.Outputs) || parts(o.Inputs).length !== o.Inputs.length || outputs.length !== o.Outputs.length,
     durationMs,
     started: num(o.StartedEpochMs),
     completion: num(o.CompletionEpochMs),
@@ -94,6 +95,7 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
   const baseFor = (siteId, ...names) => {
     let b = bases.find((x) => x.siteId && x.siteId === siteId) || bases.find((x) => (!siteId || !x.siteId) && names.some((n) => sameText(x.planet, n)));
     if (!b) bases.push((b = { planet: String(names.find(Boolean) || "Base").slice(0, 80), siteId: String(siteId || ""), stocks: {}, stocksKnown: false, workers: null, lines: [] }));
+    if (siteId && !b.siteId) b.siteId = String(siteId);
     return b;
   };
 

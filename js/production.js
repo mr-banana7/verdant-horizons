@@ -337,10 +337,11 @@ export function restoreRecipes() {
 function calcRecipe(r, settings) {
   const costParts = r.inputs.map((x) => ({ ...x, price: price(x.ticker, "ask") }));
   const revParts = r.outputs.map((x) => ({ ...x, price: price(x.ticker, "bid") }));
-  const complete = costParts.every((x) => x.price !== null) && revParts.length > 0 && revParts.every((x) => x.price !== null);
+  const validPrice = x => Number.isFinite(x.price) && x.price >= 0;
+  const complete = costParts.every(validPrice) && revParts.length > 0 && revParts.every(validPrice);
   const sum = (parts) => parts.reduce((s, x) => s + (x.price ?? 0) * x.amount, 0);
   const margin = complete ? sum(revParts) - sum(costParts) - settings.fee : null;
-  // M39: efficiency typed by hand wins; otherwise FIO's (1.588 = 158.8%, checked in the game on 9 Dec); otherwise 100%.
+  // FIO already includes its own factors. Simulate only with a separate hypothetical multiplier.
   const fioEffValue = fioEfficiency(r.building);
   const simulated = settings.mode === "simulation";
   const sim = simulated ? simulationFactor(staffOf.get(r.building), workerNeeds(), recipeChoice(staffOf.get(r.building), workerNeeds())) : null;
@@ -386,12 +387,12 @@ function readSettings() {
     cycles: Math.max(1, Math.floor(Number($("prodCycles").value) || 1)),
     efficiency: (() => {
       const raw = $("prodEfficiency").value.trim();
-      return raw !== "" && Number.isFinite(Number(raw)) && Number(raw) >= 0 ? Math.min(500, Number(raw)) / 100 : null; // empty = FIO's (M39)
+      return raw !== "" && Number.isFinite(Number(raw)) && Number(raw) >= 0 ? Math.min(500, Number(raw)) / 100 : null; // empty = hypothetical 100% in simulation only
     })(),
   };
 }
 
-const fmt = (x) => (x === null ? "—" : money(x));
+const fmt = (x) => Number.isFinite(x) ? money(x) : "—";
 
 function partLine(x) {
   const name = market.materials.get(x.ticker) || "";
@@ -416,7 +417,7 @@ function simulationHtml(r) {
   const eff = r.eff === null ? "—" : money(r.eff * 100) + "%";
   const status = r.eff === 0 ? "Produzione ferma" : r.eff === null ? "Efficienza non determinabile" : "Durata stimata " + duration;
   const types = r.sim?.types.map(t => `<div class="mini">${escapeHTML(workerName(t.type))}: ${t.value === null ? "soddisfazione non determinabile" : "soddisfazione stimata " + money(t.value*100) + "%"}${t.omitted.length ? " · essenziali esclusi: " + escapeHTML(t.omitted.join(", ")) : ""}${t.value === 0 ? " · categoria ferma" : ""}</div>`).join("") || "";
-  return `<div class="micro-note">${r.simulated ? "Simulazione (stime comunitarie PCT, pieno organico, media per addetti nelle categorie miste, fattori esterni ipotetici: " + money(r.fullMultiplier * 100) + "% a piena soddisfazione; nessun bonus FIO)." : "Situazione FIO (efficienza rilevata, nessun bonus riapplicato; aggregazione per edificio tra le basi)."} Efficienza: ${eff}. ${status}.</div>${types}${r.basesMissingWorkers.length ? '<div class="mini">Dati lavoratori mancanti nelle basi: ' + escapeHTML(r.basesMissingWorkers.join(", ")) + '. Definizioni teoriche dalle altre basi.</div>' : ""}<div class="micro-note">Costo lavoratori stimato al giorno/edificio: ${fmt(r.workerHour === null ? null : r.workerHour * 24)}</div>`;
+  return `<div class="micro-note">${r.simulated ? "Simulazione (stime comunitarie PCT, pieno organico, media per addetti nelle categorie miste (approssimazione, FAQ documenta la disponibilità, non soddisfazioni diverse), fattori esterni ipotetici: " + money(r.fullMultiplier * 100) + "% a piena soddisfazione; nessun bonus FIO)." : "Situazione FIO (efficienza rilevata, nessun bonus riapplicato; aggregazione per edificio tra le basi)."} Efficienza: ${eff}. ${status}.</div>${types}${r.basesMissingWorkers.length ? '<div class="mini">Dati lavoratori mancanti nelle basi: ' + escapeHTML(r.basesMissingWorkers.join(", ")) + '. Definizioni teoriche dalle altre basi.</div>' : ""}<div class="micro-note">Costo lavoratori stimato al giorno/edificio: ${fmt(r.workerHour === null ? null : r.workerHour * 24)}</div>`;
 }
 function countedHtml(r) {
   const notCounted = [...new Set(r.workerDetails.filter((d) => d.relevant && d.chosen && d.cost === null).map((d) => d.ticker))].sort();
@@ -437,15 +438,16 @@ function workerDetailHtml(r) {
     const body = rows.map((d) => {
       const type = escapeHTML(workerName(d.type));
       if (!d.relevant) return `<div class="mini">${type}: non consumato dai lavoratori della ricetta</div>`;
-      const amount = factor !== null && d.amount !== null ? d.amount * factor : null;
-      const cost = factor !== null && d.cost !== null ? d.cost * factor : null;
+      const periodFactor = factor ?? 1;
+      const amount = d.amount !== null ? d.amount * periodFactor : null;
+      const cost = d.cost !== null ? d.cost * periodFactor : null;
       const status = d.reason || (!d.chosen ? "escluso dalla selezione" : factor === null ? "durata non disponibile" : "conteggiato");
       const applied = !d.chosen ? 0 : cost;
-      return `<div class="worker-detail-row"><span>${type} · ${needQuantity(amount)} unità/ciclo</span><strong>${fmt(applied)}</strong></div><div class="mini">${escapeHTML(status)}${!d.chosen && cost !== null ? " · costo se selezionato: " + fmt(cost) : ""}</div>`;
+      return `<div class="worker-detail-row"><span>${type} · ${needQuantity(amount)} unità/${factor === null ? "giorno" : "ciclo"}</span><strong>${fmt(applied)}</strong></div><div class="mini">${escapeHTML(status)}${!d.chosen && cost !== null ? " · costo se selezionato: " + fmt(cost) : ""}</div>`;
     }).join("");
     return `<div class="worker-detail-item"><b>${escapeHTML(ticker)}</b>${body}</div>`;
   }).join("");
-  return `<div class="micro-note">Stima per ciclo, per edificio · costo imputato al Netto (Ask, valuta Exchange). Prelievi ogni 24 h per risorsa; costo medio ripartito sul ciclo, non orario reale.</div>${lines}${r.workerMissingTypes.length ? '<div class="mini">Dati mancanti per altri tipi di lavoratori: il dettaglio può essere incompleto.</div>' : ""}`;
+  return `<div class="micro-note">Stima per ${factor === null ? "giorno (ciclo non determinabile)" : "ciclo"}, per edificio · costo imputato al Netto (Ask, valuta Exchange). Prelievi ogni 24 h per risorsa; costo medio ripartito sul ciclo, non orario reale.</div>${lines}${r.workerMissingTypes.length ? '<div class="mini">Dati mancanti per altri tipi di lavoratori: il dettaglio può essere incompleto.</div>' : ""}`;
 }
 
 function refreshWorkerMargins() {

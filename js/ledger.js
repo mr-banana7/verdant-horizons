@@ -10,16 +10,17 @@ export const MIN_PERIOD_MS = DAY; // lines without recurring orders: shorter per
 
 /** Revenue and materials of one order (one run), or {missing: [tickers]} when a price is missing. */
 function orderValue(order, price) {
+  if (order.partsIncomplete) return {missing:[],reason:"materiali FIO non leggibili"};
   const missing = new Set();
   let revenue = 0, materials = 0;
   for (const p of order.outputs) {
     const v = price(p.ticker, "bid");
-    if (v === null || v === undefined || !Number.isFinite(v)) missing.add(p.ticker);
+    if (v === null || v === undefined || (!Number.isFinite(v) || v < 0)) missing.add(p.ticker);
     else revenue += p.amount * v;
   }
   for (const p of order.inputs) {
     const v = price(p.ticker, "ask");
-    if (v === null || v === undefined || !Number.isFinite(v)) missing.add(p.ticker);
+    if (v === null || v === undefined || (!Number.isFinite(v) || v < 0)) missing.add(p.ticker);
     else materials += p.amount * v;
   }
   return missing.size ? { missing: [...missing] } : { revenue, materials };
@@ -87,7 +88,7 @@ export function lineLedger(line, now, price) {
   const excluded=[];
   for(const item of p.done) {
     const v=orderValue(item.order,price);
-    if(v.missing) excluded.push({recipe:item.order.recipe,missing:v.missing});
+    if(v.missing) excluded.push({recipe:item.order.recipe,missing:v.missing,reason:v.reason});
     else {revenue+=v.revenue;materials+=v.materials;counted++;if(item.fio)runningCounted++;}
   }
   const k=DAY/p.period;
@@ -144,7 +145,7 @@ export function workersCost(base, price, counts) {
   const counted = [];
   for (const [ticker, perInterval] of per) {
     const v = price(ticker, "ask");
-    if (v === null || v === undefined || !Number.isFinite(v)) missing.add(ticker);
+    if (v === null || v === undefined || (!Number.isFinite(v) || v < 0)) missing.add(ticker);
     else {
       cost += perInterval * (DAY / WORKER_INTERVAL_MS) * v;
       counted.push(ticker);

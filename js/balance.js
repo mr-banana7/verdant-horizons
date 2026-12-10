@@ -140,7 +140,7 @@ function renderAuto() {
     if (b.productionIncomplete) warnings.push("Dati FIO di produzione non disponibili.");
     if (b.partialBases?.length) warnings.push("Basi incomplete: " + b.partialBases.join(", "));
     for (const l of b.lines || []) for (const issue of l.issues || []) warnings.push(l.building + ": " + issue);
-    for (const l of b.lines || []) for (const e of l.excluded) warnings.push(`manca il prezzo di ${e.missing.join(", ")}: un ordine ${l.building} (${e.recipe || "ricetta ignota"}) è fuori dal totale`);
+    for (const l of b.lines || []) for (const e of l.excluded) warnings.push(`${e.reason || "manca il prezzo di " + e.missing.join(", ")}: un ordine ${l.building} (${e.recipe || "ricetta ignota"}) è fuori dal totale`);
     for (const t of b.workersMissing || []) warnings.push(`manca il prezzo di ${t}: costo dei lavoratori non calcolabile`);
     for (const t of b.workersInvalid || []) warnings.push(`consumo FIO mancante o incoerente per ${t}`);
     if (b.workersIncomplete) warnings.push("Dati dei lavoratori incompleti: re-importa l'azienda da FIO.");
