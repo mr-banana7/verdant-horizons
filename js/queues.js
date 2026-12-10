@@ -253,7 +253,7 @@ export function stockWarnings(base, now, since) {
   if (!base.stocksKnown) return [];
   const drain = new Map(); // ticker -> theoretical units per 24 h
   for (const t of base.workers?.types || [])
-    for (const n of t.needs) if (n.perInterval > 0) drain.set(n.ticker, (drain.get(n.ticker) || 0) + n.perInterval);
+    for (const n of t.population===0?[]:t.needs || []) if (Number.isFinite(n.perInterval) && n.perInterval > 0) drain.set(n.ticker, (drain.get(n.ticker) || 0) + n.perInterval);
   const run = (withWorkers) => {
     const events = [];
     for (const line of base.lines)
@@ -282,7 +282,7 @@ export function stockWarnings(base, now, since) {
       for (const p of e.it.order.inputs) {
         const have = stocks[p.ticker] || 0;
         if (have + 1e-8 < p.amount && !seen.has(p.ticker)) {
-          seen.add(p.ticker);
+          if (e.t >= now) seen.add(p.ticker);
           if (e.t >= now) warnings.push({ line: e.line, order: e.it.order, ticker: p.ticker, at: e.t, missing: p.amount - have });
         }
         stocks[p.ticker] = Math.max(0, have - p.amount);
@@ -305,10 +305,10 @@ export function stockWarnings(base, now, since) {
  * no workers data or no stock data.
  */
 export function workerSupply(base, since) {
-  if (!base.workers || !base.stocksKnown) return null;
+  if (!base.workers || !base.stocksKnown || base.workers.incomplete || !base.workers.types?.length || base.workers.types.some(t=>!demandComplete(t))) return null;
   const use = new Map();
   for (const t of base.workers.types)
-    for (const n of t.needs) {
+    for (const n of t.population===0?[]:t.needs) {
       if (!(n.perInterval > 0)) continue;
       const cur = use.get(n.ticker) || { perInterval: 0, essential: false };
       cur.perInterval += n.perInterval;
@@ -371,7 +371,7 @@ function allLines(now) {
     const warnings = stockWarnings(b, now, since);
     return b.lines.map((line) => {
       const s = scheduleLine(line, now);
-      return { base: b, line, s, state: lineState(s, now), title: line.building + (b.planet ? " · " + b.planet : ""), warnings: warnings.filter((w) => w.line === line), hasWorkers: !!b.workers };
+      return { base: b, line, s, state: lineState(s, now), title: line.building + (b.planet ? " · " + b.planet : ""), warnings: warnings.filter((w) => w.line === line), hasWorkers: !!b.workers && !b.workers.incomplete && !!b.workers.types?.length && b.workers.types.every(demandComplete) };
     });
   });
 }
@@ -414,7 +414,7 @@ function lineCard({ line, s, state, title, warnings, hasWorkers }, now) {
   const warnHtml = (warnings || [])
     .map(
       (w) =>
-        `<div class="queue-order queue-warn">⚠ <button type="button" class="tk" data-material="${escapeHTML(w.ticker)}">${escapeHTML(w.ticker)}</button> finisce ${escapeHTML(clock(w.at, now))} (fra ${span(w.at - now)}): l'ordine di ${productText(w.order)} si ferma · stima${!hasWorkers ? ", senza il consumo dei lavoratori (dati non disponibili)" : !w.workerNeed ? "" : (w.byWorkers ? ", per colpa del consumo dei lavoratori" : ", con il consumo dei lavoratori") + " (prelievi ogni 24 h, fase ignota: stima prudenziale)"}</div>`,
+        `<div class="queue-order queue-warn">⚠ <button type="button" class="tk" data-material="${escapeHTML(w.ticker)}">${escapeHTML(w.ticker)}</button> finisce ${escapeHTML(clock(w.at, now))} (fra ${span(w.at - now)}): l'ordine di ${productText(w.order)} si ferma · stima${!hasWorkers ? ", con dati dei lavoratori assenti o incompleti" : !w.workerNeed ? "" : (w.byWorkers ? ", per colpa del consumo dei lavoratori" : ", con il consumo dei lavoratori") + " (prelievi ogni 24 h, fase ignota: stima prudenziale)"}</div>`,
     )
     .join("");
   const orders = doneHtml + currentHtml;
@@ -561,7 +561,8 @@ function supplyHtml(b, snap, since, now) {
   }
   if (!b.stocksKnown) return note("Lavoratori: le scorte della base non sono disponibili da FIO.");
   const supply = workerSupply(b, since);
-  if (!supply.length) return note("Lavoratori: nessun consumo (popolazione 0).");
+  if (supply === null) return note("Lavoratori: consumo non disponibile o incompleto; autonomia non calcolabile. Reimporta FIO.");
+  if (!supply.length) return note(b.workers.types.every(t=>t.population===0)?"Lavoratori: popolazione 0 verificata.":"Lavoratori: fabbisogno zero noto.");
   const row = (s) => {
     const left = s.runsOut - now;
     return `<div class="home-queue home-supply${left <= 0 ? " idle" : left <= 2 * 86400e3 ? " soon" : ""}"><span><button type="button" class="tk" data-material="${escapeHTML(s.ticker)}">${escapeHTML(s.ticker)}</button> ${escapeHTML(money(s.stock).replace(/,00$/, ""))}${s.essential ? "" : " · lusso"} · ${money(s.autonomyDays)} g</span><span class="home-queue-when">${left <= 0 ? "carenza possibile (stima)" : escapeHTML("carenza da " + clock(s.runsOut, now) + " (fra " + span(left) + ") · stima")}</span></div>`;
