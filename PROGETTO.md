@@ -17,7 +17,7 @@ Utente unico per ora (italiano); possibile uso da parte di altri giocatori. Repo
 - Compila: GitHub Actions `.github/workflows/android.yml` (Node 24, Java 21; esegue `testDebugUnitTest`). Su `main`
   pubblica la release `apk`: `.../releases/latest/download/verdant-horizons.apk`. In locale: `npm ci`, `npm run android`.
 - Versione: alzare insieme `js/version.js`, `package.json`, `android/app/build.gradle` (code e name), `service-worker.js`
-  (CACHE); se non coincidono la build si ferma. Attuale: **56**. Firma: keystore di debug fisso `android/app/verdant-debug.keystore`.
+  (CACHE); se non coincidono la build si ferma. Attuale: **57**. Firma: keystore di debug fisso `android/app/verdant-debug.keystore`.
 
 ## 2b. Documenti: dove stanno, chi li scrive, quando si leggono
 | File | Dove sta | Autore | Letto |
@@ -40,12 +40,12 @@ Controllo all'avvio legge solo quello che serve alla verifica.
 - `js/main.js` avvio; `js/state.js` bus eventi `on`/`emit`; `js/nav.js` navigazione; `js/store.js` dati utente in localStorage; `js/util.js`; `js/api.js` dati pubblici FIO.
 - `js/markets.js`: lista materiali, scheda materiale, preferiti, Home (preferiti). `js/history.js`: storico e grafici CXPC.
 - `js/production.js`: ricette (elenco nascosto senza ricerca), margine lordo e netto all'ora (input Ask, output Bid); situazione FIO ponderata per capacità, simulazione separata con bisogni pertinenti e soddisfazione teorica (formule comunitarie PCT, ipotesi dichiarate). Lavoratori da `/building/allbuildings`, bisogni da `/workforce`.
-- `js/queues.js`: code reali da FIO, `scheduleLine`, `simulateLine` (stima tra una lettura FIO e l'altra), `stockWarnings` (avvisi materiali con il consumo dei lavoratori, stima), `workerSupply` (scorte dei lavoratori, stima), notifiche code.
-- `js/balance.js`: Bilancio (automatico da FIO in cima, scenario a mano) e riepilogo azienda in Home. `js/ledger.js`: calcolo del bilancio automatico: previsione code `projectLine`, fabbisogni teorici per base, dati parziali espliciti; indipendente dalle spunte di simulazione. `js/profiles.js`.
-- `js/fio.js`: collegamento FIO, import azienda (sites, storage, production, workforce, navi, voli), chiave (in memoria nel browser, nel Keystore nell'app), pulsante temporaneo «Copia risposta» (lavoratori, `/sites`, magazzini, navi, voli).
+- `js/queues.js`: code reali da FIO, `productionEvents` (motore condiviso), `scheduleLine`, `simulateLine` (stima tra letture FIO, fallback all'ora di import), `stockWarnings` (avvisi materiali con il consumo dei lavoratori, stima), `workerSupply` (scorte dei lavoratori, stima), notifiche code.
+- `js/balance.js`: Bilancio (automatico da FIO in cima, scenario a mano) e riepilogo azienda in Home. `js/ledger.js`: calcolo del bilancio automatico: previsione code `projectLine` dagli eventi condivisi, fabbisogni teorici per base, dati parziali espliciti; indipendente dalle spunte di simulazione. `js/profiles.js`.
+- `js/fio.js`: collegamento FIO, import azienda (sites, storage, production, workforce, navi, voli), chiave (in memoria nel browser, nel Keystore nell'app), pulsante temporaneo «Copia risposta» (lavoratori, `/sites`, magazzini, navi, voli, linea completa `/production`).
 - `js/structures.js`: Strutture (`/sites`). `js/ships.js`: Navi, carico e carburante (`/ship/*`, `/storage`), avviso d'arrivo. `js/notify.js`, `js/notifyView.js`: notifiche e anticipi (anche a mano); `js/alerts.js`: alert di prezzo; `js/background.js`: controllo ad app chiusa.
 - `js/fx.js`: cambi, tassi a mano. `js/updates.js`: aggiornamenti da GitHub. `service-worker.js`: cache (solo browser). `scripts/build-www.mjs`: prepara i file per Capacitor.
-- `tests/`: 30 controlli del browser (Playwright, finte risposte FIO in `fixtures.py`); `python3 tests/run.py`, vedi 4b.
+- `tests/`: suite browser permanente (30 standard e regressioni economiche v56/v57, Playwright e risposte FIO simulate in `fixtures.py`); `python3 tests/run.py`, vedi 4b.
 - `android/app/src/main/java/.../`: `MainActivity`, `VerdantNativePlugin` (ponte JS-Java), `SecureKeyStore` (chiave cifrata AES-256-GCM),
   `BackgroundCheckWorker` (WorkManager: code e prezzi ad app chiusa), `QueueLogic` e `PriceLogic` (logica pura, test JUnit in `src/test/`).
 

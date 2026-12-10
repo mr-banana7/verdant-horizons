@@ -1,7 +1,7 @@
 # NOTE DI SVILUPPO: Verdant Horizons
 
 > Autore: Sviluppo. Lettore: Discussione. Servono a segnalare cosa è stato fatto senza toccare `MODIFICHE.md`.
-> Ultimo numero usato: N52 (il contatore non si azzera mai, nemmeno se il file si svuota)
+> Ultimo numero usato: N60 (il contatore non si azzera mai, nemmeno se il file si svuota)
 > Sviluppo cancella le note già lette (fino al numero scritto in `MODIFICHE.md`) a ogni "Addios".
 
 Formati:
@@ -51,3 +51,11 @@ Formati:
 - N50 consegnata. M48 v56: lotti 24 h per materiale, fase ignota; prima carenza prudenziale e autonomia media. Test costo a linee ferme e autonomia a lotti verdi. Fonte: https://handbook.apex.prosperousuniverse.com/wiki/efficiency-factors/.
 - N51 consegnata. M25 v56: solo bisogni delle categorie pertinenti, tutti deselezionabili in simulazione, legenda invariata; preferenze comuni tra ricette, separate da Bilancio. Test mono/misto, ricetta aperta, persistenza e Bilancio invariato verdi.
 - N52 consegnata. Verifiche v56: suite 30/30 e 14 riscontri mirati verdi (run 48583243495, ramo test-v56-browser, codice applicativo identico a 9b6d6eb); build Android PR 48583091089 verde su 9b6d6eb. Vecchie workerNeeds conservate, non reinterpretate come forniture; nuove preferenze separate. Reimportare FIO e provare su telefono; verifica indipendente Controllo ancora da effettuare. Workflow ufficiale invariato.
+- N53 problema. M35 v57: regressioni v56 portate identiche in CI prima delle modifiche applicative (run 48592080500 verde, 30+14 e build Android); runner bloccante anche per crash/asserzioni mancanti/errori pagina, workflow pubblicazione e firma invariati. Regressioni v57 e stive integrate; collaudo finale in corso.
+- N54 problema. M50 v57: diagnostica Produzioni e code copia la linea scelta con tutti gli ordini senza troncamento né chiave. Identità e forniture effettive non dimostrate da FIO reale; incertezza esplicita, nessun link dedotto da ricetta/durata. Verifica sospesa: servono estratti /production e /workforce, screenshot corrispondenti e, se possibile, attivo a efficienza zero.
+- N55 problema. M49 v57: eventi condivisi per Code/Bilancio/avvisi, ricorrenze riaccodate all'avvio, previsione prudenziale senza copie speculative quando altre ricorrenze non identificabili sono visibili. Efficienza zero blocca nuovi avvii, attivi incerti; correzione fallback all'ora import dopo regressione temporale. Test finali in corso.
+- N56 problema. M51 v57: forma HTTP 200, presenza Orders, elenchi attesi e validità dati, parzialità esplicita; vecchie snapshot senza provenienza richiedono reimport. Test finali in corso.
+- N57 problema. M52 v57: Home distingue popolazione zero verificata, fabbisogno zero noto e consumo ignoto; non calcola autonomia se incompleta. Test finali in corso.
+- N58 problema. M53 v57: ricalcolo classifica completa con criteri e filtri correnti, ricette e dettagli aperti per ID, focus preservato. Test finali in corso.
+- N59 problema. M54 v57: previsione ricorrente prossime 24 h distinta da regime, orizzonte e normalizzazione finite, materiali produttivi disponibili come ipotesi e fabbisogno completo incluso lusso. Test finali in corso.
+- N60 problema. Voce rapida: spunte selezionabili/deselezionabili in Simulazione, griglia rettangolare mobile a due colonne, legenda, dettaglio e ricetta aperta. Checkbox native esplicite; se dati FIO mancano, indicazione di reimport. Causa della scomparsa su telefono non confermata, test browser in corso.

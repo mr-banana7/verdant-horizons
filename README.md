@@ -95,6 +95,13 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
 
+## Novità della v57
+- **M35:** test browser permanenti in CI prima della build, con regressioni economiche v56 e controlli v57.
+- **M49–M50:** motore condiviso tra Code, Bilancio e avvisi scorte; diagnostica della linea di produzione completa, ricorrenze non verificate esplicitamente incerte; attivi a efficienza zero non considerati completati.
+- **M51–M52:** risposta FIO invalida o incompleta distinta da zero verificato, fabbisogni e autonomia non determinabili se mancano dati.
+- **M53–M54:** ordinamento aggiornato senza chiudere ricetta/dettagli; orizzonti di previsione e ipotesi dichiarati nel Bilancio.
+- **UI Produzione:** spunte native e griglia mobile di due colonne, con legenda e dettaglio conservati.
+
 ## Novità della v56
 - **Produzione (M41, M25, M43–M45):** situazione FIO separata dalla simulazione, bisogni pertinenti e preferenze ipotetiche indipendenti; soddisfazione stimata con formule comunitarie dichiarate, efficienza FIO ponderata per edifici, zero distinto dal dato mancante.
 - **Bilancio (M42, M43, M46, M47):** esclude completamenti passati, proietta code ricorrenti e parallele senza ripetere ordini una tantum, indica parzialità e costi teorici; nessuna influenza delle spunte della simulazione.
