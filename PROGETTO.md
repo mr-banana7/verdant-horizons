@@ -45,7 +45,7 @@ Controllo all'avvio legge solo quello che serve alla verifica.
 - `js/fio.js`: collegamento FIO, import azienda (sites, storage, production, workforce, navi, voli), chiave (in memoria nel browser, nel Keystore nell'app), pulsante temporaneo «Copia risposta» (lavoratori, `/sites`, magazzini, navi, voli, linea completa `/production`).
 - `js/structures.js`: Strutture (`/sites`). `js/ships.js`: Navi, carico e carburante (`/ship/*`, `/storage`), avviso d'arrivo. `js/notify.js`, `js/notifyView.js`: notifiche e anticipi (anche a mano); `js/alerts.js`: alert di prezzo; `js/background.js`: controllo ad app chiusa.
 - `js/fx.js`: cambi, tassi a mano. `js/updates.js`: aggiornamenti da GitHub. `service-worker.js`: cache (solo browser). `scripts/build-www.mjs`: prepara i file per Capacitor.
-- `tests/`: suite browser permanente (30 standard e regressioni economiche v56/v57, Playwright e risposte FIO simulate in `fixtures.py`); `python3 tests/run.py`, vedi 4b.
+- `tests/`: suite browser permanente (30 standard + 23 regressioni v57, Playwright, risposte FIO simulate); `python3 tests/run.py`, vedi 4b.
 - `android/app/src/main/java/.../`: `MainActivity`, `VerdantNativePlugin` (ponte JS-Java), `SecureKeyStore` (chiave cifrata AES-256-GCM),
   `BackgroundCheckWorker` (WorkManager: code e prezzi ad app chiusa), `QueueLogic` e `PriceLogic` (logica pura, test JUnit in `src/test/`).
 
@@ -136,15 +136,15 @@ Stanno in `MODIFICHE.md`, con il motivo. Qui non si scrive niente.
 
 ## 8. Stato attuale
 - Funziona: Home per base (code in scadenza e scorte dei lavoratori, stima), Mercati («I miei materiali»), scheda materiale, alert, Produzione (lordo e netto, stima), Code da FIO con stima e avvisi materiali (stima), notifiche code, Bilancio automatico, Strutture, Navi con avviso d'arrivo, Cambi con comandi APEX, aggiornamenti dall'app, chiave salvata.
-- In lavorazione: v57 M35, M49–M54 e voce rapida UI (collaudi automatici verdi; M50 solo diagnostica, verifica FIO reale sospesa). Prove utente v56/v57 pendenti. M7 e M28: prove v54 in MODIFICHE.md.
-- Rotto o incompleto: controllo ad app chiusa mai verificato su telefono; Bilancio e Cambi manuali; la suite originale non copre tutte le viste; regressioni economiche mirate eseguite su dati finti nel ramo di test v56.
+- In lavorazione: v57 unita (PR #45); M35, M49–M54 e voce rapida UI consegnate da provare, M50 solo diagnostica con verifica reale sospesa. Prove utente v56/v57 pendenti; coda in MODIFICHE.md.
+- Rotto o incompleto: anticipo personalizzato delle notifiche da confermare sul telefono (M29); dati FIO reali M50 e prova UI v57 pendenti. CI permanente su dati simulati, non sostituisce le prove reali.
 
 ## 9. Prossimi passi
 Vedi `MODIFICHE.md`. Qui non si scrive niente.
 
 ## 10. Problemi noti / cose da non rifare
 - Campi FIO verificati su risposte vere (7/12/2026): `/workforce/{utente}` è una lista per base con `SiteId`, `PlanetName`, `Timestamp` e `Workforces[]` (`WorkforceTypeName`, `Population`, `WorkforceNeeds[]` con `MaterialTicker`, `Essential`, `UnitsPerInterval` = popolazione/100 × `UnitsPerOneHundred`). `/building/allbuildings` (pubblico): `Ticker`, `Pioneers`, `Settlers`, `Technicians`, `Engineers`, `Scientists`. Intervallo documentato: 24 h per materiale, anche a linee ferme; orari dei prelievi ignoti, autonomia/scadenze stimate (https://handbook.apex.prosperousuniverse.com/wiki/efficiency-factors/). Efficiency: frazione FIO verificata dall'utente (1,588 = 158,8%); la simulazione non riapplica fattori a quel valore.
-- Il pulsante «Copia risposta» (Profili e FIO) è temporaneo: si toglie con una voce dedicata quando i campi FIO sono verificati.
+- Il pulsante «Copia risposta» (Profili e FIO) è temporaneo: si toglie con una voce dedicata. M50: identità delle ricorrenze, fornitura effettiva dei bisogni e attivi a 0% da verificare su estratti reali senza chiave; non dedurre identità da ricetta o durata. Reimportare FIO per snapshot prive delle nuove informazioni di completezza.
 - Campi di `/sites`, navi e voli: STORIA.md (9/12). Non verificato: `FlightId` sul volo (lega volo e nave). Il workflow salta la build per soli `*.md`.
 - FIO riceve i dati solo quando l'utente apre la scheda nel gioco (FIO Client attivo): dati vecchi = code incomplete e notifiche sbagliate. Non è un bug: mostrarlo, non nasconderlo.
 - Il sandbox non raggiunge FIO, Google Maven, Maven Central né Gradle: l'APK si compila solo su GitHub.
