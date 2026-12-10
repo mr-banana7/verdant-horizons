@@ -69,7 +69,7 @@ Controllo all'avvio legge solo quello che serve alla verifica.
 - I campi FIO nuovi (es. `/workforce`) vanno verificati su dati reali dell'utente, non assunti: il sandbox non raggiunge FIO.
 - Ogni versione nuova: alza il numero nei 4 punti (sezione 2), aggiungi «Novità della vN» nel README, aspetta la build verde.
 - Le modifiche passano da un ramo e da una pull request; la PR da GraphQL non funziona: usa `gh api repos/mr-banana7/verdant-horizons/pulls`.
-- Test del browser: `pip install playwright && playwright install chromium`, poi `python3 tests/run.py` (con `CHROME_PATH=...` se c'è già un Chrome). Si lanciano solo se l'utente lo chiede, salvo per il merge autonomo di Sviluppo (5b), per cui sono obbligatori e già autorizzati. Usano dati finti: non provano il FIO vero.
+- Test del browser: obbligatori in CI prima della build APK su PR/push che richiedono build (M35); un fallimento blocca la pubblicazione. In locale: `pip install playwright && playwright install chromium`, poi `python3 tests/run.py` (con `CHROME_PATH=...` se c'è già un Chrome). Nel sandbox solo su richiesta, salvo merge autonomo. Usano dati finti: non provano il FIO vero.
 - Dati salvati (chiavi di localStorage, formato del backup, profili): prima di cambiarli verifica l'impatto sui dati esistenti e prevedi una migrazione esplicita; i backup vecchi devono continuare a importarsi.
 - Prima del commit rileggi il diff (niente cancellazioni o riscritture accidentali). Non dire che un test è passato se non l'hai lanciato.
 - Niente compravendite o automazioni del gioco: rischio per l'account dell'utente. Solo comandi APEX da copiare.
