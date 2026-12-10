@@ -437,7 +437,12 @@ details.fold[open] > summary { margin-bottom: 10px; }
 .check-row input { width: auto; min-height: 0; margin: 0; }
 .need-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 5px; margin: 6px 0; }
 .need-grid .need-option { margin: 0; min-height: 40px; padding: 5px 8px; border: 1px solid #3b5a75; border-radius: 5px; background: var(--tile); font-size: 0.79rem; cursor: pointer; }
-.need-grid .need-option input { flex: 0 0 auto; }
+.need-grid .need-option input[type="checkbox"] { appearance: auto; -webkit-appearance: checkbox; display: inline-block; flex: 0 0 18px; width: 18px; height: 18px; min-height: 18px; padding: 0; margin: 0; accent-color: var(--orange); cursor: pointer; }
+@media (max-width: 620px) {
+  .need-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; }
+  .need-grid .need-option { min-width: 0; min-height: 44px; gap: 7px; }
+  .need-option-content { overflow-wrap: anywhere; }
+}
 .recipe-needs { margin: 8px 0; }
 .worker-legend { display: flex; flex-wrap: wrap; gap: 5px 12px; margin: 7px 0; font-size: 0.75rem; }
 .worker-legend > span, .worker-dots { display: inline-flex; align-items: center; gap: 4px; }
