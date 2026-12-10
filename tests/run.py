@@ -5,7 +5,7 @@ CHROME_PATH opzionale. Qualsiasi crash, errore pagina o controllo mancante falli
 import glob, os, subprocess, sys
 here = os.path.dirname(os.path.abspath(__file__))
 standard = sorted(glob.glob(os.path.join(here, "test_*.py")))
-groups = [("Suite originale", standard, 30), ("Economia v56", [os.path.join(here, "economia_v56.py")], 14)]
+groups = [("Suite originale", standard, 30), ("Economia v56 e regressioni v57", [os.path.join(here, "economia_v56.py")], 23)]
 ok = bad = 0
 for group, files, minimum in groups:
     total = 0

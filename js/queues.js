@@ -347,6 +347,7 @@ const productText = (o) =>
 
 /** Status of a line for colours and sorting. */
 function lineState(s, now) {
+  if (s.uncertainActive) return {kind:"idle",label:"attivo FIO a 0%: esito incerto",sortKey:Infinity};
   if (s.recurring) return { kind: "", label: "↻ ricorrente", sortKey: Infinity };
   if (s.lastEnd <= now) return { kind: "idle", label: "ferma", sortKey: s.firstIdle };
   if (s.firstIdle <= now) return { kind: "idle", label: "edificio senza ordini", sortKey: s.firstIdle };
@@ -371,7 +372,7 @@ function allLines(now) {
     const warnings = stockWarnings(b, now, since);
     return b.lines.map((line) => {
       const s = scheduleLine(line, now);
-      return { base: b, line, s, state: lineState(s, now), title: line.building + (b.planet ? " · " + b.planet : ""), warnings: warnings.filter((w) => w.line === line), hasWorkers: !!b.workers && !b.workers.incomplete && !!b.workers.types?.length && b.workers.types.every(demandComplete) };
+      return { base: b, line, s, state: line.ordersKnown!==true ? {kind:"idle",label:"ordini non disponibili",sortKey:Infinity} : lineState(s, now), title: line.building + (b.planet ? " · " + b.planet : ""), warnings: warnings.filter((w) => w.line === line), hasWorkers: !!b.workers && !b.workers.incomplete && !!b.workers.types?.length && b.workers.types.every(demandComplete) };
     });
   });
 }
@@ -420,7 +421,7 @@ function lineCard({ line, s, state, title, warnings, hasWorkers }, now) {
   const orders = doneHtml + currentHtml;
   const idleSlots = s.slots - s.running;
   const more = [
-    waiting.length ? `In coda: ${waiting.length === 1 ? "1 ordine, finisce" : waiting.length + " ordini, l'ultimo finisce"} ${clock(lastEnd, now)}` : "Nessun ordine in coda",
+    line.ordersKnown!==true ? "Coda FIO non disponibile" : waiting.length ? `In coda: ${waiting.length === 1 ? "1 ordine, finisce" : waiting.length + " ordini, l'ultimo finisce"} ${clock(lastEnd, now)}` : "Nessun ordine in coda",
     idleSlots > 0 && !s.queued ? `${idleSlots} di ${s.slots} edifici senza ordini` : "",
     s.ambiguous ? "⚠ Identità ricorrenze incerta: proiezione prudenziale" : "",
     s.stopped ? "Efficienza 0%: nessun nuovo avvio previsto" : "",

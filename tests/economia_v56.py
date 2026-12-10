@@ -33,16 +33,31 @@ sites=[{"SiteId":"s1","PlanetName":"s1","Buildings":[{"BuildingTicker":"BMP"}]},
 workforces=[{"SiteId":"s1","PlanetName":"s1","Workforces":[worker("PIONEER",100,P)]},
             {"SiteId":"s2","PlanetName":"s2","Workforces":[worker("PIONEER",320,P),worker("SETTLER",130,S)]}]
 production=[prod("s1","BMP",1,1,"MCG"),prod("s2","BMP",3,2,"MCG"),prod("s2","PPF",1,0,"MFK"),prod("s2","MCA",1,None,"AL")]
+def item(t, a, w, v):
+    return {"MaterialTicker": t, "MaterialAmount": a, "MaterialWeight": w, "MaterialVolume": v}
+def store(id, addr, type, weight, wc, volume, vc, items):
+    return {"StorageId": id, "AddressableId": addr, "Type": type, "WeightLoad": weight, "WeightCapacity": wc, "VolumeLoad": volume, "VolumeCapacity": vc, "StorageItems": items, "Timestamp": "2026-11-18T20:00:00Z"}
+ships = [{"Registration":"AVI-07ND9","StoreId":"c9","StlFuelStoreId":"s9","FtlFuelStoreId":"f9","Condition":1,"Location":"Promitor"},
+         {"Registration":"AVI-07ND8","StoreId":"c8","StlFuelStoreId":"s8","FtlFuelStoreId":"f8","Condition":1,"Location":"Promitor"}]
+stores = [fixtures.storage()[0],
+          store("c9","9","SHIP_STORE",495.09,500,281.39,500,[item("AL",2,1,1)]),
+          store("s9","9","STL_FUEL_STORE",40.92,90,40.92,90,[item("SF",682,.06,.06)]),
+          store("f9","9","FTL_FUEL_STORE",15,15,3,3,[item("FF",300,0.05000000074505806,0.009999999776482582)]),
+          store("c8","8","SHIP_STORE",309.8,500,154.24,500,[]),
+          store("s8","8","STL_FUEL_STORE",78.06,90,78.06,90,[item("SF",1301,.06,.06)]),
+          store("f8","8","FTL_FUEL_STORE",15,15,3,3,[item("FF",300,0.05000000074505806,0.009999999776482582)])]
+
 storage=[{"StorageId":s,"AddressableId":s,"Name":s,"Type":"STORE","StorageItems":[{"MaterialTicker":"RAT","MaterialAmount":162},{"MaterialTicker":"DW","MaterialAmount":2}]} for s in ["s1","s2"]]
 def handle(route):
     path=urlparse(route.request.url).path
     auth=route.request.headers.get("authorization")
     if path=="/building/allbuildings": st,data=200,[staff("BMP",100,0),staff("PPF",0,100),staff("MCA",20,30)]
     elif auth==fixtures.KEY and path=="/sites/tester": st,data=200,sites
-    elif auth==fixtures.KEY and path=="/storage/tester": st,data=200,storage
+    elif auth==fixtures.KEY and path=="/storage/tester": st,data=200,storage+stores[1:]
     elif auth==fixtures.KEY and path=="/production/tester": st,data=200,production
     elif auth==fixtures.KEY and path=="/workforce/tester": st,data=200,workforces
-    elif auth==fixtures.KEY and path in ("/ship/ships/tester","/ship/flights/tester"): st,data=200,[]
+    elif auth==fixtures.KEY and path=="/ship/ships/tester": st,data=200,ships
+    elif auth==fixtures.KEY and path=="/ship/flights/tester": st,data=200,[]
     else: st,data=fixtures.route(path,auth)
     route.fulfill(status=st,headers={"content-type":"application/json","access-control-allow-origin":"*"},body=json.dumps(data) if data is not None else "")
 
@@ -61,7 +76,7 @@ with sync_playwright() as p:
     page.wait_for_function("document.getElementById('status').className === 'success'")
     page.wait_for_function("Array.from(document.querySelectorAll('#prodBuilding option')).some(o => o.value === 'BMP')")
     def nav(v):
-        if v in ("profilesView","bilancioView"):
+        if v in ("profilesView","bilancioView","shipsView"):
             page.click('.tabbar [data-nav="moreView"]')
             page.click(f'#moreView [data-nav="{v}"]')
         else: page.click(f'.tabbar [data-nav="{v}"]')
@@ -347,6 +362,21 @@ with sync_playwright() as p:
     expect(page.locator("#bilancioView")).to_contain_text("inclusi i lussi")
     expect(page.locator("#bilancioView")).to_contain_text("non rendimento a regime")
     print("OK M54: ipotesi esplicite nel Bilancio")
+    # Prior v54/v55 cargo regression retained, independently of economic changes.
+    nav("shipsView")
+    cards = page.locator("#shipsResults .recipe-section")
+    expect(cards).to_have_count(2)
+    for i, wanted in enumerate([[(495.09,500),(281.39,500),(682,1500),(300,300)],[(309.8,500),(154.24,500),(1301,1500),(300,300)]]):
+        card = cards.nth(i)
+        expect(card.locator('[role="progressbar"]')).to_have_count(4)
+        actual = []
+        for v in card.locator(".ship-load-label strong").all_text_contents():
+            left, right = v.split("/")
+            actual.append((num(left),num(right.split()[0])))
+        assert actual == wanted, (actual,wanted)
+    cards.first.locator("[data-ship-cargo] summary").click()
+    expect(cards.first.locator("[data-ship-cargo]")).to_contain_text("AL × 2")
+    print("OK M28: otto valori attesi e carico espandibile")
     assert not errors,errors
     assert "NaN" not in page.locator("#prodResults").inner_text() and "Infinity" not in page.locator("#prodResults").inner_text()
     print("OK nessun errore pagina, NaN o Infinity")
