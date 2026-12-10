@@ -206,8 +206,9 @@ function recipeNeedControls(building, simulated) {
   const needs = workerNeeds();
   if (!staff || !needs) return "";
   if (!simulated) return '<div class="micro-note">Situazione FIO: costo teorico a pieno fabbisogno (tutti i beni), non consumo effettivo; le spunte della simulazione non si applicano.</div>';
-  const controls = needControls(needs);
-  return controls ? `<div class="micro-note">Simulazione · scelta salvata separatamente, comune alle ricette; non modifica FIO o Bilancio. Di partenza contano solo gli essenziali.</div><div class="micro-note">Pallini: tipi che usano il bene secondo FIO.</div>${controls}` : "";
+  const relevant = Object.fromEntries(Object.entries(needs).filter(([type]) => staff[type] > 0));
+  const controls = needControls(relevant);
+  return controls ? `<div class="micro-note">Simulazione · scelta salvata separatamente, comune alle ricette; non modifica FIO o Bilancio. Di partenza contano solo gli essenziali.</div><div class="micro-note">Pallini: tipi richiesti da questo edificio che usano il bene secondo FIO.</div>${controls}` : '<div class="micro-note">Nessun bisogno pertinente disponibile; verificare i dati dei lavoratori FIO.</div>';
 }
 
 /** Merge per-100 demand by type/ticker, never populations or per-base totals.
@@ -252,6 +253,7 @@ function workerCost(building, simulated = false) {
   const details = [];
   for (const [type, list] of Object.entries(needs)) {
     const n = staff[type];
+    if (!(n > 0)) continue;
     for (const need of list) {
       const relevant = Number.isFinite(n) && n > 0;
       const chosen = chosenNeed(need);
