@@ -3,7 +3,7 @@
 > Coda di cosa fare, a che punto è, e decisioni con il motivo. Autore: Discussione. Sviluppo lo legge, non lo modifica.
 > Numeri fissi, mai rinumerati. Prefisso libero (M, D...): se il progetto ne usa già uno, tienilo.
 > Tetto: 30.000 caratteri (da tarare), esclusa la sezione "Specifiche in corso", che ha un tetto suo di circa 15.000. Una voce fuori dalle specifiche: al massimo circa 300 caratteri. Il testo lungo (ricerche, fonti, ragionamenti) sta in `STORIA.md` e la voce lo richiama con "dettagli: STORIA.md, [numero]".
-> Note di Sviluppo lette fino a: N52
+> Note di Sviluppo lette fino a: N60
 > Archivio (`STORIA.md`): radice della repo
 
 ## Regole
@@ -18,13 +18,14 @@ Ruoli, passaggi di stato (In attesa → Accettate → In corso → Fatte), conse
 Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...]. Decisione: [una riga]. Motivo: [una riga]`
 
 ## In corso
-- M35 [B] Test browser permanenti in CI prima dell'APK, inclusi test economici v56. Prima attività v57. Specifica sotto.
-- M49 [A] Motore unico per Bilancio, Code e avvisi scorte; ricorrenti riaccodati all'avvio. Specifica v57.
-- M50 [A] Identità delle ricorrenze: diagnostica FIO reale, senza deduplicazioni arbitrarie. Verifica ordini attivi a efficienza zero. Specifica v57.
-- M51 [B] Validare completezza produzione e fabbisogni; dati invalidi non equivalgono a zero. Specifica v57.
-- M52 [B] Home: distinguere consumi sconosciuti da consumi nulli. Specifica v57.
-- M53 [B] Riordinare ricette dopo modifica dei margini senza chiuderle. Specifica v57.
-- M54 [C] Esplicitare orizzonte, disponibilità materiali e costi teorici del Bilancio. Specifica v57.
+- M55 [B] UI Produzione: spunte in Simulazione e griglia mobile a due colonne. Voce rapida N60, consegnata v57; da provare sul telefono. Dettagli sotto.
+- M35 [B] Test browser permanenti in CI prima dell'APK, inclusi test economici v56. Prima attività v57. Specifica sotto. Consegnata v57 (N53): CI permanente 53/53, build verde; da confermare.
+- M49 [A] Motore unico per Bilancio, Code e avvisi scorte; ricorrenti riaccodati all'avvio. Specifica v57. Consegnata v57 (N55), da provare su FIO reale.
+- M50 [A] Identità delle ricorrenze: diagnostica FIO reale, senza deduplicazioni arbitrarie. Verifica ordini attivi a efficienza zero. Specifica v57. N54: diagnostica consegnata v57; verifica reale SOSPESA, non risolta. Servono /production, /workforce e screenshot senza chiave.
+- M51 [B] Validare completezza produzione e fabbisogni; dati invalidi non equivalgono a zero. Specifica v57. Consegnata v57 (N56), reimport FIO e prova necessari.
+- M52 [B] Home: distinguere consumi sconosciuti da consumi nulli. Specifica v57. Consegnata v57 (N57), da provare.
+- M53 [B] Riordinare ricette dopo modifica dei margini senza chiuderle. Specifica v57. Consegnata v57 (N58), da provare.
+- M54 [C] Esplicitare orizzonte, disponibilità materiali e costi teorici del Bilancio. Specifica v57. Consegnata v57 (N59), da provare.
 
 - M41 [A] Simulazione economica con soddisfazione ed efficienza. Distinguere dati FIO da ipotesi e non applicare due volte i bonus. Specifica v56. Consegnata v56 (N43), da provare.
 - M42 [A] Bilancio: escludere ordini non ricorrenti già terminati dalla previsione. Specifica v56. Consegnata v56 (N44), da provare.
@@ -35,7 +36,7 @@ Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...].
 - M47 [B] Bilancio parziale esplicito quando mancano dati o prezzi. Specifica v56. Consegnata v56 (N49), da provare.
 - M48 [C] Consumi ogni 24 ore: correggere testi e distinguere tempi di prelievo stimati. Specifica v56. Consegnata v56 (N50), da provare.
 
-- M25 [B] Bisogni pertinenti e spunte. Consegnata v56 (N51), controllo positivo salvo ordinamento (M53); da provare sul telefono.
+- M25 [B] Bisogni pertinenti e spunte. Consegnata v56 (N51), controllo positivo salvo ordinamento (M53); utente segnala spunte non visibili in screenshot Situazione FIO, correzione UI consegnata v57 (M55/N60); da provare in Simulazione.
 
 - M29 [C] Anticipo personalizzato notifiche. Impostazione verificata; notifiche ad app chiusa funzionanti (conferma utente 9/12), ma anticipo personalizzato effettivo ancora da confermare.
 - M34 [C] `paths-ignore` per i `*.md` nel workflow. File: `.github/workflows/android.yml`. Motivo: i commit di soli documenti non devono rifare la build. Stato: consegnata v50, da provare.
@@ -119,3 +120,5 @@ Prima di tutto: i test del browser (si chiedono a Sviluppo) devono dare 30 ok.
 - **M52 [B]:** Home: popolazione zero verificata e consumo zero noto distinti da popolazione/consumo assenti, non leggibili o incompleti. Mostrare dato non disponibile e non calcolare autonomia fittizia. Conservare autonomia media/lotto 24 h. Test popolazione zero, positiva con consumo valido, bisogno assente/invalido.
 - **M53 [B]:** ricalcolare ordinamento delle ricette secondo criterio attivo quando cambiano spunte e margini; preservare ricetta aperta per ID stabile, filtri, preferenze, legenda e aggiornamento immediato. Test due ricette che si scambiano posizione, ricetta aperta e Bilancio invariato.
 - **M54 [C]:** Bilancio: etichettare esplicitamente «previsione prossime 24 h» per ricorrenti, orizzonte/normalizzazione effettiva per finite; non chiamarlo rendimento medio a regime. Caso ciclo 30 h senza completamenti: ricavi previsti zero nelle 24 h non implica ricetta non redditizia. Dichiarare previsione condizionata a materiali produttivi disponibili (non garantisce avvio), costo lavoratori teorico completo inclusi lussi se FIO non prova fornitura reale, e dati/prelievi stimati. Non aggiungere rendimento a regime o nuovo modello di arresto in v57. Test testi e orizzonti in casi ricorrente/lungo/finito, costi indipendenti dalle spunte.
+
+**M55 — aggiunta v57 del 10/12/2026, voce rapida N60:** in Simulazione checkbox selezionabili/deselezionabili anche per essenziali, griglia rettangolare mobile a due elementi per riga; legenda, dettagli, ricetta aperta e ricalcolo immediato conservati. Situazione FIO descrittiva, indipendente dalle spunte. Fatta quando provata sul telefono; test Chromium 320/390/540 px riferiti verdi, causa della precedente assenza sul telefono non accertata. Formule economiche v56 invariate.
