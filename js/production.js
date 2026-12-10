@@ -259,13 +259,11 @@ function workerCost(building) {
   return problems.length ? { ...result, why: problems.join("; ") } : { ...result, perHour: perInterval / (WORKER_INTERVAL_MS / 3600e3) };
 }
 
-/** Efficiency FIO reports for the company's lines of a building (raw value), or null. */
+/** Capacity-weighted FIO efficiency across all matching building lines. */
 function fioEfficiency(building) {
-  const e = (activeProfile()?.fioSnapshot?.bases || [])
-    .flatMap((b) => b.lines || [])
-    .filter((l) => l.building === building && l.efficiency !== null && l.efficiency !== undefined)
-    .map((l) => l.efficiency);
-  return e.length ? e.reduce((a, b) => a + b, 0) / e.length : null;
+  const lines = (activeProfile()?.fioSnapshot?.bases || []).flatMap(b => b.lines || []).filter(l => l.building === building);
+  if (!lines.length || lines.some(l => !Number.isFinite(l.efficiency) || l.efficiency < 0 || !Number.isFinite(l.capacity) || l.capacity <= 0)) return null;
+  return lines.reduce((sum,l) => sum + l.efficiency * l.capacity,0) / lines.reduce((sum,l) => sum + l.capacity,0);
 }
 
 const cleanPart = (p) => p && typeof p.ticker === "string" && Number.isFinite(p.amount);
@@ -350,7 +348,7 @@ const list = (parts) => parts.map((p) => p.amount + " " + p.ticker).join(" + ");
 function fioEff(r) {
   const e = fioEfficiency(r.building);
   const pct = (x) => Number.isFinite(x) ? escapeHTML(money(x * 100).replace(/,00$/, "") + "%") : "—";
-  return ` Efficienza applicata: ${pct(r.eff)} (${escapeHTML(r.effSource)}).${e !== null ? ` FIO riporta ${escapeHTML(String(Math.round(e * 1000) / 1000))} per le tue linee ${escapeHTML(r.building)} (media se sono più di una).` : ""}`;
+  return ` Efficienza applicata: ${pct(r.eff)} (${escapeHTML(r.effSource)}).${e !== null ? ` FIO riporta ${escapeHTML(String(Math.round(e * 1000) / 1000))} per le tue linee ${escapeHTML(r.building)} (media ponderata per edifici di tutte le basi).` : ""}`;
 }
 
 function netHtml(r) {
