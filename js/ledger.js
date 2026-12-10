@@ -33,6 +33,7 @@ function orderValue(order, price) {
  * queued, counts whole. Per day = total / days of the period.
  */
 export function lineLedger(line, now, price) {
+  if (line.efficiency === 0) return { building: line.building, state: "ferma", stoppedEfficiency: true, revenue: 0, materials: 0, orders: 0, excluded: [], finishedExcluded: 0 };
   // Only definite or estimated future work belongs in the forecast. Keep unknown recurrence explicit.
   const active = line.orders.filter((o) => !o.halted && !(o.recurringKnown === true && o.recurring === false && o.started && (o.completion ?? o.started + o.durationMs) <= now));
   const finishedExcluded = line.orders.filter((o) => !o.halted && o.recurringKnown === true && o.recurring === false && o.started && (o.completion ?? o.started + o.durationMs) <= now).length;

@@ -282,13 +282,13 @@ function calcRecipe(r, settings) {
   const margin = complete ? sum(revParts) - sum(costParts) - settings.fee : null;
   // M39: efficiency typed by hand wins; otherwise FIO's (1.588 = 158.8%, checked in the game on 9 Dec); otherwise 100%.
   const fioEffValue = fioEfficiency(r.building);
-  const useFio = settings.efficiency === null && fioEffValue !== null && fioEffValue > 0 && fioEffValue <= 5;
-  const eff = settings.efficiency ?? (useFio ? fioEffValue : 1);
+  const useFio = settings.efficiency === null && fioEffValue !== null && fioEffValue >= 0;
+  const eff = settings.efficiency ?? (useFio ? fioEffValue : null);
   const effSource = settings.efficiency !== null ? "manuale" : useFio ? "FIO" : "FIO non la dà";
-  const hours = r.hours ? r.hours / eff : null;
+  const hours = r.hours && eff !== null && eff > 0 ? r.hours / eff : null;
   // Net of the workers (M6): they use goods for as long as the cycle lasts.
   const w = workerCost(r.building);
-  const perHour = margin !== null && hours ? margin / hours : null;
+  const perHour = eff === 0 ? 0 : margin !== null && hours ? margin / hours : null;
   return {
     ...r,
     eff,
@@ -305,9 +305,9 @@ function calcRecipe(r, settings) {
     costParts,
     revParts,
     cost: complete ? sum(costParts) : null,
-    margin,
+    margin: eff === 0 ? null : margin,
     perHour,
-    total: margin !== null ? margin * settings.count * settings.cycles : null,
+    total: eff === 0 ? 0 : hours !== null && margin !== null ? margin * settings.count * settings.cycles : null,
     complete,
   };
 }
@@ -319,7 +319,7 @@ function readSettings() {
     cycles: Math.max(1, Math.floor(Number($("prodCycles").value) || 1)),
     efficiency: (() => {
       const raw = $("prodEfficiency").value.trim();
-      return raw !== "" && Number(raw) > 0 ? Math.min(500, Number(raw)) / 100 : null; // empty = FIO's (M39)
+      return raw !== "" && Number.isFinite(Number(raw)) && Number(raw) >= 0 ? Math.min(500, Number(raw)) / 100 : null; // empty = FIO's (M39)
     })(),
   };
 }
@@ -336,12 +336,12 @@ const list = (parts) => parts.map((p) => p.amount + " " + p.ticker).join(" + ");
 /** Where the efficiency applied to a recipe comes from (M39). FIO gives a fraction: 1.588 = 158.8%. */
 function fioEff(r) {
   const e = fioEfficiency(r.building);
-  const pct = (x) => escapeHTML(money(x * 100).replace(/,00$/, "") + "%");
+  const pct = (x) => Number.isFinite(x) ? escapeHTML(money(x * 100).replace(/,00$/, "") + "%") : "—";
   return ` Efficienza applicata: ${pct(r.eff)} (${escapeHTML(r.effSource)}).${e !== null ? ` FIO riporta ${escapeHTML(String(Math.round(e * 1000) / 1000))} per le tue linee ${escapeHTML(r.building)} (media se sono più di una).` : ""}`;
 }
 
 function netHtml(r) {
-  return `<b>Netto dei lavoratori (stima)</b>${r.workerWhy ? `<span class="mini">non disponibile: ${escapeHTML(r.workerWhy)}</span>` : `<span>per ciclo <strong>${fmt(r.net)}</strong></span><span>per ora/edificio <strong>${fmt(r.netPerHour)}</strong></span>`}`;
+  return `<b>Netto dei lavoratori (stima)</b>${r.eff === 0 ? '<span class="mini">Produzione ferma: nessun ciclo futuro; i lavoratori mantengono i bisogni.</span>' : r.eff === null ? '<span class="mini">Efficienza non disponibile.</span>' : ""}${r.workerWhy ? `<span class="mini">non disponibile: ${escapeHTML(r.workerWhy)}</span>` : `<span>per ciclo <strong>${fmt(r.net)}</strong></span><span>per ora/edificio <strong>${fmt(r.netPerHour)}</strong></span>`}`;
 }
 
 function countedHtml(r) {
