@@ -27,23 +27,23 @@ function orderValue(order, price) {
 }
 
 /** Ledger view of the shared events, with its own horizon and day normalization. */
-export function projectLine(line, now) {
+export function projectLine(line, now, observedAt = null) {
   const recurring=line.orders.some(o=>!o.halted&&o.recurringKnown===true&&o.recurring===true);
-  const p=productionEvents(line,now,recurring?now+DAY:Infinity);
+  const p=productionEvents(line,now,recurring?now+DAY:Infinity,observedAt);
   const done=p.items.filter(it=>!it.uncertain&&it.end>now&&(!recurring||it.end<=now+DAY));
   const last=done.reduce((t,it)=>Math.max(t,it.end),now);
   const past=p.items.filter(it=>!it.uncertain&&it.end<=now&&!(it.order.recurringKnown===true&&it.order.recurring===true)).length;
   return {...p,done,past,horizon:recurring?DAY:last-now,period:recurring?DAY:Math.max(DAY,last-now)};
 }
 
-export function lineLedger(line, now, price) {
+export function lineLedger(line, now, price, observedAt = null) {
   const ordersComplete=line.ordersKnown===true&&line.fioOrders===line.orders.length;
   if (ordersComplete && line.efficiency === 0 && !line.orders.some(o=>!o.halted&&o.started))
     return { building: line.building, state: "ferma", stoppedEfficiency: true, revenue: 0, materials: 0, orders: 0, excluded: [], finishedExcluded: 0 };
   // No active orders and no unreadable orders: zero production is known independently of efficiency/capacity.
   if (ordersComplete && !line.orders.some(o => !o.halted))
     return { building: line.building, state: "ferma", revenue: 0, materials: 0, orders: 0, excluded: [], finishedExcluded: 0 };
-  const p = projectLine(line, now);
+  const p = projectLine(line, now, observedAt);
   let revenue=0,materials=0,counted=0,runningCounted=0;
   const excluded=[];
   for(const item of p.done) {
@@ -125,7 +125,7 @@ export function workersCost(base, price, counts) {
 /** The whole company: net is unknown if any required worker cost is unknown. */
 export function autoBalance(snapshot, now, price) {
   const bases = (snapshot?.bases || []).map((b) => {
-    const lines = b.lines.map((l) => lineLedger(l, now, price));
+    const lines = b.lines.map((l) => lineLedger(l, now, price, Date.parse(snapshot.syncedAt)));
     const w = workersCost(b, price, () => true);
     const productionUnknown = snapshot.productionStatus !== 200 || snapshot.productionComplete !== true;
     const subtotal = key => (!lines.length && productionUnknown || lines.length && lines.every(l => l[key] === null)) ? null : lines.reduce((a,l) => a + (l[key] ?? 0),0);

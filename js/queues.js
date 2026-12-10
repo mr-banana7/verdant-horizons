@@ -113,6 +113,7 @@ const sameText = (a, b) => !!a && !!b && String(a).toLowerCase() === String(b).t
  * `sites` are the already-parsed /sites entries ({planet, siteId}).
  */
 export function buildSnapshot(sites, storage, production, workforce = { status: 0 }) {
+  const observedAt=Date.now();
   const bases = sites.map((s) => ({ planet: s.planet, siteId: s.siteId, stocks: {}, stocksKnown: false, workers: null, lines: [] }));
   const baseFor = (siteId, ...names) => {
     let b = bases.find((x) => x.siteId && x.siteId === siteId) || bases.find((x) => (!siteId || !x.siteId) && names.some((n) => sameText(x.planet, n)));
@@ -135,6 +136,7 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
         capacityKnown: Number.isInteger(num(line.Capacity)) && num(line.Capacity) > 0 && num(line.Capacity) <= 200,
         efficiency: num(line.Efficiency),
         seenAt: fioTime(line.Timestamp), // when FIO last saw this line in the game
+        observedAt, // local receipt; fallback only, never presented as FIO Timestamp
         ordersKnown: Array.isArray(line.Orders),
         fioOrders: Array.isArray(line.Orders) ? raw.length : null, // absent Orders is not a known empty queue
         orders,
@@ -163,7 +165,7 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
     }
 
   return {
-    syncedAt: new Date().toISOString(),
+    syncedAt: new Date(observedAt).toISOString(),
     productionStatus: production.status,
     productionComplete,
     storageStatus: storage.status,
@@ -182,12 +184,12 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
  * recurring orders, keep every visible order, do not add a speculative copy;
  * mark the forecast uncertain (one conservative scenario, not an identity claim).
  */
-export function productionEvents(line, now, horizon = now + 14 * WORKER_INTERVAL_MS) {
+export function productionEvents(line, now, horizon = now + 14 * WORKER_INTERVAL_MS, observedAt = null) {
   const active = line.orders.filter(o => !o.halted);
   const rec = o => o.recurringKnown === true && o.recurring === true;
   const flags = { yes:active.filter(rec).length, no:active.filter(o=>o.recurringKnown===true&&o.recurring===false).length, unknown:active.filter(o=>o.recurringKnown!==true).length };
   const recurring = flags.yes > 0;
-  const anchor = Number.isFinite(line.seenAt) && line.seenAt <= now ? line.seenAt : now;
+  const anchor = [line.seenAt,line.observedAt,observedAt].find(t=>Number.isFinite(t)&&t<=now) ?? now;
   const running=active.filter(o=>o.started), pending=active.filter(o=>!o.started);
   const queue=pending.map(order=>({order,again:false}));
   const slots=Math.max(line.capacity||1,running.length,1);
@@ -228,14 +230,14 @@ export function productionEvents(line, now, horizon = now + 14 * WORKER_INTERVAL
 }
 
 /** Scheduling summary for notifications, based on the same production events. */
-export function scheduleLine(line, now) {
-  const p=productionEvents(line,now,line.orders.some(o=>!o.halted&&o.recurringKnown===true&&o.recurring===true)?now+14*WORKER_INTERVAL_MS:Infinity);
+export function scheduleLine(line, now, observedAt = null) {
+  const p=productionEvents(line,now,line.orders.some(o=>!o.halted&&o.recurringKnown===true&&o.recurring===true)?now+14*WORKER_INTERVAL_MS:Infinity,observedAt);
   const future=p.items.filter(it=>!it.uncertain&&it.end>now);
   const firstIdle=p.stopped?now:p.recurring?Infinity:Math.min(...p.idle);
   const lastEnd=future.length?Math.max(...future.map(it=>it.end)):now;
   return {...p,plan:p.items,firstIdle,lastEnd,recurring:p.recurring&&!p.stopped};
 }
-export function simulateLine(line, now) {return productionEvents(line,now).items; }
+export function simulateLine(line, now, observedAt = null) {return productionEvents(line,now,now+14*WORKER_INTERVAL_MS,observedAt).items; }
 
 /**
  * Estimate: materials that run out before an order can start (M3). Starts from the FIO stocks of
@@ -257,7 +259,7 @@ export function stockWarnings(base, now, since) {
   const run = (withWorkers) => {
     const events = [];
     for (const line of base.lines)
-      for (const it of simulateLine(line, now)) {
+      for (const it of simulateLine(line, now, since)) {
         if (it.uncertain) continue;
         if (it.end > since) events.push({ t: it.end, kind: 0, it, line });
         if (!it.fio && it.start >= since) events.push({ t: it.start, kind: 1, it, line });
@@ -371,7 +373,7 @@ function allLines(now) {
   return snap.bases.flatMap((b) => {
     const warnings = stockWarnings(b, now, since);
     return b.lines.map((line) => {
-      const s = scheduleLine(line, now);
+      const s = scheduleLine(line, now, since);
       return { base: b, line, s, state: line.ordersKnown!==true ? {kind:"idle",label:"ordini non disponibili",sortKey:Infinity} : lineState(s, now), title: line.building + (b.planet ? " · " + b.planet : ""), warnings: warnings.filter((w) => w.line === line), hasWorkers: !!b.workers && !b.workers.incomplete && !!b.workers.types?.length && b.workers.types.every(demandComplete) };
     });
   });
@@ -496,6 +498,7 @@ export function applyBackgroundProduction(raw, at) {
   const snap = p?.fioSnapshot;
   if (!snap || !Array.isArray(raw) || !(at > new Date(snap.syncedAt).getTime())) return false;
   const next = buildSnapshot(p.fioSites || [], { status: 0 }, { status: 200, data: raw });
+  for(const b of next.bases) for(const line of b.lines) line.observedAt=at;
   for (const b of next.bases) {
     const old = snap.bases.find((x) => (x.siteId && x.siteId === b.siteId) || x.planet === b.planet);
     if (old) Object.assign(b, { stocks: old.stocks, stocksKnown: old.stocksKnown, workers: old.workers ?? null });
