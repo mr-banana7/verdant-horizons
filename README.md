@@ -95,6 +95,11 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
 
+## Novità della v56
+- **Produzione (M41, M25, M43–M45):** situazione FIO separata dalla simulazione, bisogni pertinenti e preferenze ipotetiche indipendenti; soddisfazione stimata con formule comunitarie dichiarate, efficienza FIO ponderata per edifici, zero distinto dal dato mancante.
+- **Bilancio (M42, M43, M46, M47):** esclude completamenti passati, proietta code ricorrenti e parallele senza ripetere ordini una tantum, indica parzialità e costi teorici; nessuna influenza delle spunte della simulazione.
+- **Consumi (M48):** prelievi a lotti ogni 24 h, fase ignota per materiale; autonomia teorica e carenze possibili stimate anche a linee ferme.
+
 ## Novità della v55
 - **Produzione (M25):** una sola selezione dei bisogni nella ricetta, con pallini colorati e legenda dei tipi di lavoratori; dettaglio dei costi e preferenze salvate invariati.
 
