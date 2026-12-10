@@ -128,7 +128,7 @@ function renderAuto() {
     `Dati FIO aggiornati il ${Number.isFinite(at) ? new Date(at).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "?"}` +
     (old ? " (vecchi: gli ordini messi in coda dopo non compaiono)" : "") +
     `. Prezzi ${ex}${hasPrices ? "" : ": premi Aggiorna per scaricarli, senza prezzi nessun ordine è calcolabile"}.`;
-  const r = autoBalance(snap, now, price, countsNeed);
+  const r = autoBalance(snap, now, price, () => true);
   const cur = CURRENCY[ex] || "";
   // Italian grouping defaults to "min2" in some engines; force the thousands separator even at 4 digits.
   const m = (x) => Number.isFinite(x)
@@ -154,7 +154,7 @@ function renderAuto() {
       )
       .join("");
     return `<div class="home-base"><b>${escapeHTML(title)}</b>
-<div class="dash-auto-stats"><div><span>Ricavi</span><strong>${m(b.revenue)}</strong></div><div><span>Materiali</span><strong>${m(b.materials)}</strong></div><div><span>Lavoratori</span><strong>${m(b.workers)}</strong></div><p class="micro-note">Contati: ${escapeHTML(workerNote)}.</p><div><span>Netto</span><strong class="${b.net === null ? "" : b.net >= 0 ? "pos" : "neg"}">${m(b.net)}</strong></div></div>
+<div class="dash-auto-stats"><div><span>Ricavi</span><strong>${m(b.revenue)}</strong></div><div><span>Materiali</span><strong>${m(b.materials)}</strong></div><div><span>Lavoratori</span><strong>${m(b.workers)}</strong></div><p class="micro-note">Fabbisogno teorico completo (non consumo effettivo): ${escapeHTML(workerNote)}.</p><div><span>Netto</span><strong class="${b.net === null ? "" : b.net >= 0 ? "pos" : "neg"}">${m(b.net)}</strong></div></div>
 ${warnings.map((w) => `<div class="incomplete">${escapeHTML(w)}</div>`).join("")}${b.lines ? `<details class="info"><summary>Linee (${b.lines.length})</summary>${lineRows}</details>` : ""}</div>`;
   };
   const t = r.total;

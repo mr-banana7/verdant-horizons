@@ -130,11 +130,11 @@ function restoreBuildings() {
  * choice made, only the essential ones count (N11).
  */
 const needChoice = () => {
-  const c = readJSON(KEYS.prefs).workerNeeds;
+  const c = readJSON(KEYS.prefs).simulationWorkerNeeds;
   return c && typeof c === "object" && !Array.isArray(c) ? c : {};
 };
-/** Does the Net count this need? (M25; also used by the automatic balance, M7.) */
-export const countsNeed = (need) => counts(need);
+/** The automatic balance uses theoretical full demand, never simulation preferences. */
+export const countsNeed = () => true;
 const counts = (need, choice = needChoice()) => (typeof choice[need.ticker] === "boolean" ? choice[need.ticker] : need.essential);
 
 const WORKER_NAMES = { PIONEER: "Pionieri", SETTLER: "Coloni", TECHNICIAN: "Tecnici", ENGINEER: "Ingegneri", SCIENTIST: "Scienziati" };
@@ -145,6 +145,37 @@ function workerDot(type) {
   return `<span class="worker-dot worker-dot-${workerClass(type)}" aria-hidden="true"></span>`;
 }
 
+// Community estimates, not official coefficients: https://pct.fnar.net/workforce/
+const SATISFACTION = {
+  PIONEER: { DW: 10/3, RAT: 4, OVE: 5/6, PWO: 1/11, COF: 2/13 },
+  SETTLER: { DW: 10/3, RAT: 4, EXO: 1, PT: 5/6, REP: 1/11, KOM: 2/13 },
+  TECHNICIAN: { DW: 10/3, RAT: 4, MED: 5/6, HMS: 1, SCN: 1, ALE: 2/13, SC: 1/11 },
+  ENGINEER: { DW: 10/3, FIM: 4, MED: 5/6, HSS: 1, PDA: 1, GIN: 2/13, VG: 1/11 },
+  // Scientist intermediate coefficients are explicitly not fully verified by PCT.
+};
+function satisfaction(type, needs, choice) {
+  if (!needs?.length || needs.some(n => !Number.isFinite(n.per100) || n.per100 < 0)) return null;
+  const essential = needs.filter(n => n.essential && n.per100 > 0);
+  if (!essential.length) return null;
+  if (!essential.some(n => counts(n, choice))) return 0;
+  const provided = new Set(needs.filter(n => n.per100 > 0 && counts(n, choice)).map(n => n.ticker));
+  const required = new Set(needs.filter(n => n.per100 > 0).map(n => n.ticker));
+  const coefficients = SATISFACTION[type];
+  // An incomplete list cannot establish full satisfaction. Scientist: only no essentials is verified.
+  if (!coefficients || required.size !== Object.keys(coefficients).length || Object.keys(coefficients).some(t => !required.has(t))) return null;
+  return Object.entries(coefficients).reduce((s,[ticker,c]) => s * (provided.has(ticker) ? 1 : 1 / (1 + c)), 1);
+}
+function simulationFactor(staff, needs, choice) {
+  if (!staff) return { factor: null, types: [] };
+  const types = Object.entries(staff).filter(([,n]) => n > 0).map(([type,n]) => ({
+    type, n, value: satisfaction(type, needs?.[type], choice),
+    omitted: (needs?.[type] || []).filter(x => x.essential && x.per100 > 0 && !counts(x,choice)).map(x => x.ticker)
+  }));
+  const total = types.reduce((a,t) => a + t.n,0);
+  // Hypothetical full staffing, other factors 1 unless a separate full-satisfaction multiplier is set.
+  // A nonworking tier contributes zero; mixed satisfaction weighting is an explicit estimate.
+  return { factor: types.some(t => t.value === null) ? null : total ? types.reduce((a,t) => a+t.n*t.value,0)/total : 1, types };
+}
 function needControls(needs) {
   const byTicker = new Map();
   for (const [type, list] of Object.entries(needs)) for (const n of list) {
@@ -170,12 +201,13 @@ function needControls(needs) {
   return `<div class="worker-legend" aria-label="Legenda tipi di lavoratori">${legend}</div><div class="need-grid">${controls}</div>`;
 }
 
-function recipeNeedControls(building) {
+function recipeNeedControls(building, simulated) {
   const staff = staffOf.get(building);
   const needs = workerNeeds();
   if (!staff || !needs) return "";
+  if (!simulated) return '<div class="micro-note">Situazione FIO: costo teorico a pieno fabbisogno (tutti i beni), non consumo effettivo; le spunte della simulazione non si applicano.</div>';
   const controls = needControls(needs);
-  return controls ? `<div class="micro-note">Bisogni dei lavoratori · scelta comune a tutte le ricette e al Bilancio, salvata sul dispositivo. Di partenza contano solo gli essenziali.</div><div class="micro-note">I pallini indicano i tipi che usano il bene secondo i bisogni FIO; il costo della ricetta dipende dai lavoratori dell'edificio.</div>${controls}` : "";
+  return controls ? `<div class="micro-note">Simulazione · scelta salvata separatamente, comune alle ricette; non modifica FIO o Bilancio. Di partenza contano solo gli essenziali.</div><div class="micro-note">Pallini: tipi che usano il bene secondo FIO.</div>${controls}` : "";
 }
 
 /** Merge per-100 demand by type/ticker, never populations or per-base totals.
@@ -208,12 +240,13 @@ function workerNeeds() {
  * (UnitsPerOneHundred / 100 per interval). Estimate: the interval is taken as one day (see WORKER_INTERVAL_MS).
  * {perHour} or {why: reason it cannot be computed}.
  */
-function workerCost(building) {
+function workerCost(building, simulated = false) {
   const staff = staffOf.get(building);
   if (!staff) return { why: "numero di lavoratori dell'edificio non disponibile da FIO" };
   const needs = workerNeeds();
   if (!needs) return { why: "servono i dati dei lavoratori: importa l'azienda da FIO" };
   const choice = needChoice();
+  const chosenNeed = n => !simulated || counts(n, choice);
   let perInterval = 0;
   const counted = new Set(), selected = new Set(), missing = new Set(), invalid = new Set(), missingTypes = [];
   const details = [];
@@ -221,7 +254,7 @@ function workerCost(building) {
     const n = staff[type];
     for (const need of list) {
       const relevant = Number.isFinite(n) && n > 0;
-      const chosen = counts(need, choice);
+      const chosen = chosenNeed(need);
       const amount = relevant && Number.isFinite(need.per100) && need.per100 >= 0 ? n * need.per100 / 100 : null;
       const ask = price(need.ticker, "ask");
       const cost = amount === null ? null : amount === 0 ? 0 : Number.isFinite(ask) && ask >= 0 ? amount * ask : null;
@@ -235,7 +268,7 @@ function workerCost(building) {
       missingTypes.push(type.toLowerCase());
       continue;
     }
-    for (const need of needs[type].filter((x) => counts(x, choice))) {
+    for (const need of needs[type].filter(chosenNeed)) {
       selected.add(need.ticker);
       if (!Number.isFinite(need.per100) || need.per100 < 0) {
         invalid.add(need.ticker);
@@ -293,17 +326,21 @@ function calcRecipe(r, settings) {
   const margin = complete ? sum(revParts) - sum(costParts) - settings.fee : null;
   // M39: efficiency typed by hand wins; otherwise FIO's (1.588 = 158.8%, checked in the game on 9 Dec); otherwise 100%.
   const fioEffValue = fioEfficiency(r.building);
-  const useFio = settings.efficiency === null && fioEffValue !== null && fioEffValue >= 0;
-  const eff = settings.efficiency ?? (useFio ? fioEffValue : null);
-  const effSource = settings.efficiency !== null ? "manuale" : useFio ? "FIO" : "FIO non la dà";
+  const simulated = settings.mode === "simulation";
+  const sim = simulated ? simulationFactor(staffOf.get(r.building), workerNeeds(), needChoice()) : null;
+  const fullMultiplier = settings.efficiency ?? 1;
+  const eff = simulated ? sim.factor === null ? null : sim.factor * fullMultiplier : fioEffValue;
+  const effSource = simulated ? "simulazione, pieno organico e fattori esterni ipotetici" : eff === null ? "FIO non la dà" : "FIO";
   const hours = r.hours && eff !== null && eff > 0 ? r.hours / eff : null;
   // Net of the workers (M6): they use goods for as long as the cycle lasts.
-  const w = workerCost(r.building);
+  const w = workerCost(r.building, simulated);
   const perHour = eff === 0 ? 0 : margin !== null && hours ? margin / hours : null;
   return {
     ...r,
     eff,
     effSource,
+    simulated,
+    sim,
     workerHour: w.perHour ?? null,
     workerCounted: w.counted || [],
     workerSelected: w.selected || [],
@@ -325,6 +362,7 @@ function calcRecipe(r, settings) {
 
 function readSettings() {
   return {
+    mode: $("prodMode").value,
     fee: Math.max(0, Number($("prodFee").value) || 0),
     count: Math.max(1, Math.floor(Number($("prodCount").value) || 1)),
     cycles: Math.max(1, Math.floor(Number($("prodCycles").value) || 1)),
@@ -355,6 +393,13 @@ function netHtml(r) {
   return `<b>Netto dei lavoratori (stima)</b>${r.eff === 0 ? '<span class="mini">Produzione ferma: nessun ciclo futuro; i lavoratori mantengono i bisogni.</span>' : r.eff === null ? '<span class="mini">Efficienza non disponibile.</span>' : ""}${r.workerWhy ? `<span class="mini">non disponibile: ${escapeHTML(r.workerWhy)}</span>` : `<span>per ciclo <strong>${fmt(r.net)}</strong></span><span>per ora/edificio <strong>${fmt(r.netPerHour)}</strong></span>`}`;
 }
 
+function simulationHtml(r) {
+  const duration = r.workerCycleHours === null ? "—" : money(r.workerCycleHours) + " h";
+  const eff = r.eff === null ? "—" : money(r.eff * 100) + "%";
+  const status = r.eff === 0 ? "Produzione ferma" : r.eff === null ? "Efficienza non determinabile" : "Durata stimata " + duration;
+  const types = r.sim?.types.map(t => `<div class="mini">${escapeHTML(workerName(t.type))}: ${t.value === null ? "soddisfazione non determinabile" : "soddisfazione stimata " + money(t.value*100) + "%"}${t.omitted.length ? " · essenziali esclusi: " + escapeHTML(t.omitted.join(", ")) : ""}${t.value === 0 ? " · categoria ferma" : ""}</div>`).join("") || "";
+  return `<div class="micro-note">${r.simulated ? "Simulazione (formule comunitarie PCT, pieno organico; fattori esterni ipotetici, non bonus FIO)." : "Situazione FIO (efficienza rilevata, nessun bonus riapplicato)."} Efficienza: ${eff}. ${status}.</div>${types}<div class="micro-note">Costo lavoratori stimato al giorno/edificio: ${fmt(r.workerHour === null ? null : r.workerHour * 24)}</div>`;
+}
 function countedHtml(r) {
   const notCounted = [...new Set(r.workerDetails.filter((d) => d.relevant && d.chosen && d.cost === null).map((d) => d.ticker))].sort();
   return `Contati ora: ${r.workerCounted.join(", ") || "nessuno"}.${notCounted.length ? ` Selezionati ma non calcolabili: ${notCounted.join(", ")}.` : ""}`;
@@ -401,6 +446,14 @@ function refreshWorkerMargins() {
     const r = calculated.get(id);
     if (!r) continue;
     row.querySelector("[data-worker-net]").innerHTML = netHtml(r);
+    row.querySelector("[data-worker-gross]").innerHTML = `<b>Lordo</b><span>per ciclo <strong>${fmt(r.margin)}</strong></span><span>per ora/edificio <strong>${fmt(r.perHour)}</strong></span>`;
+    row.querySelector("[data-worker-sim]").innerHTML = simulationHtml(r);
+    const sort = $("prodSort").value;
+    const value = sort === "margin" ? r.margin : r.perHour;
+    const badge = row.querySelector(".rr-value");
+    badge.textContent = value === null ? "—" : money(value) + (sort === "margin" ? "/ciclo" : "/h");
+    badge.className = "rr-value " + (value === null ? "" : value >= 0 ? "pos" : "neg");
+    row.querySelector("[data-worker-total]").textContent = fmt(r.total);
     row.querySelector("[data-worker-counted]").textContent = countedHtml(r);
     row.querySelector("[data-worker-detail]").innerHTML = workerDetailHtml(r);
   }
@@ -412,13 +465,13 @@ function card(r, s, sort) {
   const unit = sort === "margin" ? "/ciclo" : "/h";
   return `<details class="recipe-row" data-recipe-id="${r.id}"><summary><span class="rr-name"><b>${escapeHTML(r.building)}</b> ${escapeHTML(list(r.outputs) || r.name)} ← ${escapeHTML(list(r.inputs) || "—")}</span><b class="rr-value ${cls}">${value === null ? "—" : money(value) + unit}</b></summary>
 <div class="recipe-card"><div class="muted">${escapeHTML(r.name)} · Durata base: ${r.hours ? money(r.hours) + " h" : "non disponibile"}</div>
-<div class="margins"><div><b>Lordo</b><span>per ciclo <strong>${fmt(r.margin)}</strong></span><span>per ora/edificio <strong>${fmt(r.perHour)}</strong></span></div><div data-worker-net>${netHtml(r)}</div></div>
-<div class="recipe-needs">${recipeNeedControls(r.building)}<div class="micro-note" data-worker-counted>${escapeHTML(countedHtml(r))}</div><details class="info"><summary>Dettaglio bisogni per lavoratore</summary><div data-worker-detail>${workerDetailHtml(r)}</div></details></div>
-<div class="stats"><span>Costo input/ciclo<br><strong>${fmt(r.cost)}</strong></span><span>Margine simulato (lordo)<br><strong>${fmt(r.total)}</strong></span></div>
+<div class="margins"><div data-worker-gross><b>Lordo</b><span>per ciclo <strong>${fmt(r.margin)}</strong></span><span>per ora/edificio <strong>${fmt(r.perHour)}</strong></span></div><div data-worker-net>${netHtml(r)}</div></div><div data-worker-sim>${simulationHtml(r)}</div>
+<div class="recipe-needs">${recipeNeedControls(r.building, r.simulated)}<div class="micro-note" data-worker-counted>${escapeHTML(countedHtml(r))}</div><details class="info"><summary>Dettaglio bisogni per lavoratore</summary><div data-worker-detail>${workerDetailHtml(r)}</div></details></div>
+<div class="stats"><span>Costo input/ciclo<br><strong>${fmt(r.cost)}</strong></span><span>Margine scenario (lordo)<br><strong data-worker-total>${fmt(r.total)}</strong></span></div>
 ${r.complete ? "" : '<div class="incomplete">Prezzi incompleti: margine non calcolabile.</div>'}
 <div class="row"><div><b>Input (Ask)</b><ul>${r.costParts.map(partLine).join("") || "<li>Nessuno</li>"}</ul></div><div><b>Output (Bid)</b><ul>${r.revParts.map(partLine).join("")}</ul></div></div>
-<div class="micro-note">${s.count} edifici × ${s.cycles} cicli; l'efficienza (quella di FIO, o quella scritta a mano nel campo) accorcia la durata, e quindi anche il tempo in cui i lavoratori consumano. Commissione manuale: ${fmt(s.fee)} per ciclo. Nessuna conversione valutaria.</div>
-<div class="micro-note">Netto = lordo meno i beni usati dai lavoratori durante il ciclo (i bisogni spuntati in questa scheda, di partenza gli essenziali; prezzi Ask). Esclusi carburante, viaggi e riparazioni. È una stima: il consumo di FIO è preso per giorno e i lavoratori sono quelli dell'elenco edifici FIO.${fioEff(r)}</div></div></details>`;
+<div class="micro-note">${s.count} edifici × ${s.cycles} cicli; commissione manuale: ${fmt(s.fee)} per ciclo. Nessuna conversione valutaria.</div>
+<div class="micro-note">Netto = lordo meno il costo medio stimato dei beni durante il ciclo (Ask). Esclusi carburante, viaggi e riparazioni. È una stima: il consumo di FIO è preso per giorno e i lavoratori sono quelli dell'elenco edifici FIO.${fioEff(r)}</div></div></details>`;
 }
 
 function section(heading, subtitle, rows, s, sort) {
@@ -523,10 +576,14 @@ export function initProduction() {
   $("productionView").addEventListener("change", (e) => {
     const t = e.target.closest("[data-need]");
     if (!t) return;
-    const saved = writeJSON(KEYS.prefs, { ...readJSON(KEYS.prefs), workerNeeds: { ...needChoice(), [t.dataset.need]: t.checked } });
+    const saved = writeJSON(KEYS.prefs, { ...readJSON(KEYS.prefs), simulationWorkerNeeds: { ...needChoice(), [t.dataset.need]: t.checked } });
     refreshWorkerMargins();
-    emit("worker-needs");
     if (!saved) $("prodStatus").textContent = "Scelta non salvata: la memoria del dispositivo non risponde. Il Netto usa l'ultima scelta salvata.";
+  });
+  $("prodMode").value = readJSON(KEYS.prefs).productionMode === "simulation" ? "simulation" : "fio";
+  $("prodMode").addEventListener("change", () => {
+    writeJSON(KEYS.prefs, { ...readJSON(KEYS.prefs), productionMode: $("prodMode").value });
+    renderProduction(true);
   });
   for (const id of ["prodBuilding", "prodSearch", "prodCount", "prodEfficiency", "prodCycles", "prodFee", "prodSort"])
     $(id).addEventListener("input", renderProduction);

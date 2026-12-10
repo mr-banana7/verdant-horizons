@@ -154,6 +154,9 @@
             <label>Cerca materiale o ricetta<input id="prodSearch" type="search" placeholder="BEA, RAT, Protein Beans…" /></label>
             <label>Edificio<select id="prodBuilding"><option value="">Tutti gli edifici</option></select></label>
           </div>
+          <label>Modalità economica
+            <select id="prodMode"><option value="fio">Situazione FIO</option><option value="simulation">Simulazione</option></select>
+          </label>
           <label>Ordina per
             <select id="prodSort">
               <option value="marginHour">Margine all'ora</option>
@@ -165,7 +168,7 @@
             <summary>Parametri del calcolo</summary>
             <div class="row">
               <label>Edifici attivi<input id="prodCount" type="number" min="1" max="500" value="1" /></label>
-              <label>Efficienza (%)<input id="prodEfficiency" type="number" min="0" max="500" placeholder="da FIO" /></label>
+              <label>Efficienza a piena soddisfazione (solo simulazione, %)<input id="prodEfficiency" type="number" min="0" max="500" placeholder="100 ipotetico" /></label>
               <label>Cicli per edificio<input id="prodCycles" type="number" min="1" max="999" value="1" /></label>
               <label>Commissione per ciclo<input id="prodFee" type="number" min="0" step="0.01" value="0" /></label>
             </div>
