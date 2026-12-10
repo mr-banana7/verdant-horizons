@@ -83,6 +83,9 @@ export function projectLine(line, now) {
 
 export function lineLedger(line, now, price) {
   if (line.efficiency === 0) return { building: line.building, state: "ferma", stoppedEfficiency: true, revenue: 0, materials: 0, orders: 0, excluded: [], finishedExcluded: 0 };
+  // No active orders and no unreadable orders: zero production is known independently of efficiency/capacity.
+  if (!line.orders.some(o => !o.halted) && line.fioOrders === line.orders.length)
+    return { building: line.building, state: "ferma", revenue: 0, materials: 0, orders: 0, excluded: [], finishedExcluded: 0 };
   const p = projectLine(line, now);
   let revenue=0,materials=0,counted=0,runningCounted=0;
   const excluded=[];
@@ -92,7 +95,7 @@ export function lineLedger(line, now, price) {
     else {revenue+=v.revenue;materials+=v.materials;counted++;if(item.fio)runningCounted++;}
   }
   const k=DAY/p.period;
-  const noKnownValues = counted === 0 && (excluded.length || p.truncated || p.flags.unknown || (line.fioOrders != null && line.fioOrders !== line.orders.length) || !Number.isFinite(line.efficiency) || line.capacityKnown !== true);
+  const noKnownValues = counted === 0 && (excluded.length || p.truncated || p.flags.unknown || p.ambiguous || (line.fioOrders != null && line.fioOrders !== line.orders.length) || !Number.isFinite(line.efficiency) || line.capacityKnown !== true);
   return {
     building:line.building,
     state:p.recurring?"previsione ricorrente nelle prossime 24 h":p.flags.unknown?"ricorrenza non disponibile: periodo non ricorrente (stima)":p.done.length?"fino alla fine degli ordini":"ferma",
@@ -162,10 +165,10 @@ export function workersCost(base, price, counts) {
 }
 
 /** The whole company: net is unknown if any required worker cost is unknown. */
-export function autoBalance(snapshot, now, price, counts) {
+export function autoBalance(snapshot, now, price) {
   const bases = (snapshot?.bases || []).map((b) => {
     const lines = b.lines.map((l) => lineLedger(l, now, price));
-    const w = workersCost(b, price, counts);
+    const w = workersCost(b, price, () => true);
     const productionUnknown = snapshot.productionStatus !== undefined && snapshot.productionStatus !== 200;
     const subtotal = key => (!lines.length && productionUnknown || lines.length && lines.every(l => l[key] === null)) ? null : lines.reduce((a,l) => a + (l[key] ?? 0),0);
     const revenue = subtotal("revenue");

@@ -108,7 +108,11 @@ with sync_playwright() as p:
     expect(row.locator("[data-worker-gross] strong").nth(1)).to_have_text("—")
     print("OK M43: 0%, efficienza assente e costi a linee ferme")
     row=open_recipe("MCG")
+    # Old cost-selection preferences are intentionally NOT reinterpreted as actual supply.
+    page.evaluate("async () => { const {KEYS}=await import('./js/store.js'); const p=JSON.parse(localStorage.getItem(KEYS.prefs)||'{}'); p.workerNeeds={DW:false,COF:true}; localStorage.setItem(KEYS.prefs,JSON.stringify(p)); }")
     page.select_option("#prodMode","simulation")
+    expect(row.locator('input[data-need="DW"]')).to_be_checked()
+    expect(row.locator('input[data-need="COF"]')).not_to_be_checked()
     expect(row).to_have_attribute("open","")
     expect(row.locator(".worker-legend > span")).to_have_count(5)
     expect(row.locator("input[data-need]")).to_have_count(5)
@@ -150,7 +154,11 @@ with sync_playwright() as p:
     expect(dw.locator(".worker-dots")).to_have_attribute("aria-label","Pionieri, Coloni")
     expect(dw.locator(".worker-dot")).to_have_count(2)
     expect(sim_text(row)).to_contain_text("Coloni")
-    print("OK M25/M44: mono/misto, bisogni della seconda base, scelta invisibile conservata")
+    mixed_factor=(20+30*(143/360))/50
+    expect(sim_text(row)).to_contain_text("63,83%")
+    mixed_gross=page.evaluate("async () => { const {price}=await import('./js/state.js'); return 10*price('AL','bid')-2*price('H2O','ask'); }")
+    approx(gross(row),mixed_gross*mixed_factor/6)
+    print("OK M25/M44: mono/misto, bisogni della seconda base, scelta invisibile conservata; fattore misto verificato")
     page.reload()
     row=open_recipe("MCG")
     expect(page.locator("#prodMode")).to_have_value("simulation")
@@ -159,6 +167,21 @@ with sync_playwright() as p:
     expect(row.locator('input[data-need="EXO"]')).not_to_be_checked()
     assert balance_values()==initial_balance
     print("OK M25/M41: preferenze persistenti e Bilancio FIO invariato")
+    row=open_recipe("MCG")
+    # Exercise incomplete/conflicting definitions in the actual production view.
+    page.evaluate("""async () => { const {activeProfile}=await import('./js/store.js'); const {renderProduction}=await import('./js/production.js'); const n=activeProfile().fioSnapshot.bases[1].workers.types.find(t=>t.type==='PIONEER').needs.find(n=>n.ticker==='DW'); n.per100=999; renderProduction(true); }""")
+    expect(sim_text(row)).to_contain_text("Efficienza non determinabile")
+    expect(row.locator("[data-worker-net]")).to_contain_text("consumo FIO non disponibile per DW")
+    page.evaluate("""async () => { const {activeProfile}=await import('./js/store.js'); const {renderProduction}=await import('./js/production.js'); activeProfile().fioSnapshot.bases[1].workers.types.find(t=>t.type==='PIONEER').needs.find(n=>n.ticker==='DW').per100=4; renderProduction(true); }""")
+    print("OK M44: conflitto tra fabbisogni per 100 esplicito, non sommato")
+    page.select_option("#prodMode","fio")
+    page.evaluate("""async () => { const {activeProfile}=await import('./js/store.js'); const {renderProduction}=await import('./js/production.js'); activeProfile().fioSnapshot.bases[0].lines.find(l=>l.building==='BMP').efficiency=0; renderProduction(true); }""")
+    expect(sim_text(row)).to_contain_text("150,00%")
+    page.evaluate("""async () => { const {activeProfile}=await import('./js/store.js'); const {renderProduction}=await import('./js/production.js'); activeProfile().fioSnapshot.bases[0].lines.find(l=>l.building==='BMP').efficiency=null; renderProduction(true); }""")
+    expect(sim_text(row)).to_contain_text("Efficienza non determinabile")
+    page.evaluate("""async () => { const {activeProfile}=await import('./js/store.js'); const {renderProduction}=await import('./js/production.js'); activeProfile().fioSnapshot.bases[0].lines.find(l=>l.building==='BMP').efficiency=1; renderProduction(true); }""")
+    page.select_option("#prodMode","simulation")
+    print("OK M45: zero ponderato, valore assente non sostituito")
     row=open_recipe("MCG")
     page.evaluate("async () => { const {market,emit}=await import('./js/state.js'); market.current.find(p=>p.ticker==='COF').ask=null; emit('market'); }")
     row=open_recipe("MCG")
@@ -184,6 +207,8 @@ with sync_playwright() as p:
       eq(val(line([o(1,null)])).partial,true,'unknown recurrence');
       eq(val(line([o(1,false)],1,now,0)).revenue,0,'zero efficiency');
       eq(val(line([])).revenue,0,'idle');
+      eq(val({...line([]),efficiency:null,capacityKnown:false}).revenue,0,'known idle despite missing efficiency');
+      eq(val({...line([]),fioOrders:1,efficiency:null}).revenue,null,'unreadable order not zero');
       eq(val(line([o(1,false,null,null,'bad','MISSING')])).revenue,null,'all missing prices');
       const workers={types:[{population:100,needs:[{ticker:'DW',per100:4,perInterval:4,essential:true}]}]};
       const snap={productionStatus:200,bases:[{planet:'A',lines:[line([o(1,false)])],workers},{planet:'B',lines:[line([o(1,false,null,null,'bad','MISSING')])],workers:null}]};
@@ -194,6 +219,7 @@ with sync_playwright() as p:
       eq(b.total.revenue,10,'known subtotal');
       const idle=autoBalance({productionStatus:200,bases:[{planet:'A',lines:[],workers}]},now,price,()=>true);
       eq(idle.total.net,-40,'idle workers');
+      eq(autoBalance({productionStatus:200,bases:[{planet:'A',lines:[],workers}]},now,price,()=>false).total.net,-40,'balance cannot accept simulation choice');
       const supply=workerSupply({stocksKnown:true,stocks:{RAT:162,DW:2},workers:{types:[{needs:[{ticker:'RAT',perInterval:22,essential:true},{ticker:'DW',perInterval:4,essential:true}]}]},lines:[]},now);
       eq(supply[0].ticker,'DW','first shortage');
       eq(supply[0].runsOut,now,'phase unknown');
@@ -202,6 +228,9 @@ with sync_playwright() as p:
       const wf=(id,pop)=>({SiteId:id,PlanetName:'Same',Workforces:[{WorkforceTypeName:'PIONEER',Population:pop,WorkforceNeeds:[{MaterialTicker:'DW',UnitsPerInterval:pop*.04,UnitsPerOneHundred:4,Essential:true}]}]});
       const s=buildSnapshot([{siteId:'a',planet:'Same'},{siteId:'b',planet:'Same'}],{status:200,data:[]},{status:200,data:[]},{status:200,data:[wf('a',100),wf('b',300)]});
       eq(s.bases.length,2,'distinct sites');eq(s.bases[0].workers.types[0].population,100,'site A');eq(s.bases[1].workers.types[0].population,300,'site B');
+      const duplicate=wf('a',100);duplicate.Workforces.push(wf('a',200).Workforces[0]);
+      const d=buildSnapshot([{siteId:'a',planet:'Same'}],{status:200,data:[]},{status:200,data:[]},{status:200,data:[duplicate]});
+      eq(d.bases[0].workers.types.length,1,'duplicate type not summed');eq(d.bases[0].workers.incomplete,true,'duplicate explicit');
       return true;
     }""")
     assert results
