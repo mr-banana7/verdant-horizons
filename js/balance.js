@@ -2,7 +2,7 @@
 import { market, recipes, price, CURRENCY, on } from "./state.js";
 import { KEYS, db, setActiveProfile } from "./store.js";
 import { showView } from "./nav.js";
-import { recipeLabel, findRecipe, countsNeed } from "./production.js";
+import { recipeLabel, findRecipe } from "./production.js";
 import { autoBalance } from "./ledger.js";
 import { $, escapeHTML, fillSelect, isPlainObject, isTicker, money, moneyOrDash, readJSON, writeJSON } from "./util.js";
 
@@ -128,7 +128,7 @@ function renderAuto() {
     `Dati FIO aggiornati il ${Number.isFinite(at) ? new Date(at).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "?"}` +
     (old ? " (vecchi: gli ordini messi in coda dopo non compaiono)" : "") +
     `. Prezzi ${ex}${hasPrices ? "" : ": premi Aggiorna per scaricarli, senza prezzi nessun ordine è calcolabile"}.`;
-  const r = autoBalance(snap, now, price, countsNeed);
+  const r = autoBalance(snap, now, price, () => true);
   const cur = CURRENCY[ex] || "";
   // Italian grouping defaults to "min2" in some engines; force the thousands separator even at 4 digits.
   const m = (x) => Number.isFinite(x)
@@ -136,7 +136,11 @@ function renderAuto() {
     : "—";
   const block = (title, b) => {
     const warnings = [];
-    for (const l of b.lines || []) for (const e of l.excluded) warnings.push(`manca il prezzo di ${e.missing.join(", ")}: un ordine ${l.building} (${e.recipe || "ricetta ignota"}) è fuori dal totale`);
+    if (b.partial) warnings.push("Bilancio parziale/incompleto: ricavi e materiali sono subtotali disponibili; netto non determinabile.");
+    if (b.productionIncomplete) warnings.push("Dati FIO di produzione non disponibili.");
+    if (b.partialBases?.length) warnings.push("Basi incomplete: " + b.partialBases.join(", "));
+    for (const l of b.lines || []) for (const issue of l.issues || []) warnings.push(l.building + ": " + issue);
+    for (const l of b.lines || []) for (const e of l.excluded) warnings.push(`${e.reason || "manca il prezzo di " + e.missing.join(", ")}: un ordine ${l.building} (${e.recipe || "ricetta ignota"}) è fuori dal totale`);
     for (const t of b.workersMissing || []) warnings.push(`manca il prezzo di ${t}: costo dei lavoratori non calcolabile`);
     for (const t of b.workersInvalid || []) warnings.push(`consumo FIO mancante o incoerente per ${t}`);
     if (b.workersIncomplete) warnings.push("Dati dei lavoratori incompleti: re-importa l'azienda da FIO.");
@@ -148,13 +152,13 @@ function renderAuto() {
     };
     const lineRows = (b.lines || [])
       .map((l) =>
-        l.state === "ferma"
-          ? `<div class="mini">${escapeHTML(l.building)} · ferma (nessun ordine in corso o in coda): conta zero</div>`
-          : `<div class="mini">${escapeHTML(l.building)} · ${escapeHTML(l.state)}${l.mixed ? " · misto: stima" : ""}, periodo ${escapeHTML(hoursText(l.period))} · ricavi ${m(l.revenue)}, materiali ${m(l.materials)} · ${l.orders} ordini${l.running ? ` (${l.running} in corso, contati interi)` : ""}${flags(l)}</div>`,
+        l.state === "ferma" && !l.partial
+          ? `<div class="mini">${escapeHTML(l.building)} · ferma (nessuna produzione futura prevista): conta zero${l.stoppedEfficiency ? " · efficienza 0%" : ""}${l.finishedExcluded ? " · conclusi stimati esclusi: " + l.finishedExcluded : ""}</div>`
+          : `<div class="mini">${escapeHTML(l.building)} · ${escapeHTML(l.state)}${l.partial ? " · parziale" : ""}${l.mixed ? " · misto: stima" : ""}, periodo ${escapeHTML(hoursText(l.period))} · ricavi ${m(l.revenue)}, materiali ${m(l.materials)} · ${l.orders} ordini${l.running ? ` (${l.running} in corso, contati interi)` : ""}${l.finishedExcluded ? " · conclusi stimati esclusi: " + l.finishedExcluded : ""}${l.ambiguous ? " · copia ricorrente equivalente: stima" : ""}${l.truncated ? " · limite simulazione raggiunto" : ""}${flags(l)}</div>`,
       )
       .join("");
-    return `<div class="home-base"><b>${escapeHTML(title)}</b>
-<div class="dash-auto-stats"><div><span>Ricavi</span><strong>${m(b.revenue)}</strong></div><div><span>Materiali</span><strong>${m(b.materials)}</strong></div><div><span>Lavoratori</span><strong>${m(b.workers)}</strong></div><p class="micro-note">Contati: ${escapeHTML(workerNote)}.</p><div><span>Netto</span><strong class="${b.net === null ? "" : b.net >= 0 ? "pos" : "neg"}">${m(b.net)}</strong></div></div>
+    return `<div class="home-base"><b>${escapeHTML(title)}${b.partial ? " · parziale" : ""}</b>
+<div class="dash-auto-stats"><div><span>Ricavi</span><strong>${m(b.revenue)}</strong></div><div><span>Materiali</span><strong>${m(b.materials)}</strong></div><div><span>Lavoratori</span><strong>${m(b.workers)}</strong></div><p class="micro-note">Fabbisogno teorico completo (non consumo effettivo): ${escapeHTML(workerNote)}.</p><div><span>Netto</span><strong class="${b.net === null ? "" : b.net >= 0 ? "pos" : "neg"}">${m(b.net)}</strong></div></div>
 ${warnings.map((w) => `<div class="incomplete">${escapeHTML(w)}</div>`).join("")}${b.lines ? `<details class="info"><summary>Linee (${b.lines.length})</summary>${lineRows}</details>` : ""}</div>`;
   };
   const t = r.total;
@@ -315,7 +319,6 @@ export function initBalance() {
   });
   on("recipes", syncRecipes);
   on("market", renderBalance);
-  on("worker-needs", renderAuto);
   on("view", (name) => {
     if (name === "bilancioView") renderBalance();
     if (name === "dashboardView") renderHome();

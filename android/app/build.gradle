@@ -13,8 +13,8 @@ android {
     defaultConfig {
         applicationId "io.github.mrbanana7.verdanthorizons"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 55
-        versionName "55"
+        versionCode 56
+        versionName "56"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
