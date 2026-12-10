@@ -3,7 +3,7 @@
 import { getArray } from "./api.js";
 import { market, recipes, price, emit, on } from "./state.js";
 import { KEYS, activeProfile } from "./store.js";
-import { WORKER_INTERVAL_MS } from "./queues.js";
+import { WORKER_INTERVAL_MS, needsComplete } from "./queues.js";
 import { showView } from "./nav.js";
 import { $, code, dateValue, escapeHTML, fillSelect, money, readJSON, validNum, writeJSON } from "./util.js";
 
@@ -214,11 +214,11 @@ function needControls(needs) {
 function recipeNeedControls(building, simulated) {
   const staff = staffOf.get(building);
   const needs = workerNeeds();
-  if (!staff || !needs) return '<div class="micro-note">Bisogni non disponibili: dati edificio o lavoratori FIO mancanti.</div>';
-  if (!simulated) return '<div class="micro-note">Situazione FIO: costo teorico a pieno fabbisogno (tutti i beni), non consumo effettivo; le spunte della simulazione non si applicano.</div>';
+  if (!simulated) return '<div class="micro-note">Situazione FIO: costo teorico a pieno fabbisogno (tutti i beni), non consumo effettivo; passa a Simulazione per selezionare i bisogni.</div>';
+  if (!staff || !needs) return '<div class="micro-note">Spunte della simulazione non disponibili: mancano i dati FIO dell’edificio o dei lavoratori. Aggiorna i dati in Produzione e reimporta l’azienda in Profili.</div>';
   const relevant = Object.fromEntries(Object.entries(needs).filter(([type]) => staff[type] > 0));
   const controls = needControls(relevant);
-  return controls ? `<div class="micro-note">Simulazione · scelta salvata separatamente, comune alle ricette; non modifica FIO o Bilancio. Di partenza contano solo gli essenziali.</div><div class="micro-note">Pallini: tipi richiesti da questo edificio che usano il bene secondo FIO.</div>${controls}` : '<div class="micro-note">Nessun bisogno pertinente disponibile; verificare i dati dei lavoratori FIO.</div>';
+  return controls ? `<div class="micro-note">Simulazione · seleziona o deseleziona ciascun bisogno. Scelta salvata separatamente, comune alle ricette; non modifica FIO o Bilancio. Di partenza contano solo gli essenziali.</div><div class="micro-note">Pallini: tipi richiesti da questo edificio che usano il bene secondo FIO.</div>${controls}` : '<div class="micro-note">Nessun bisogno pertinente disponibile; verificare i dati dei lavoratori FIO.</div>';
 }
 
 /** Merge per-100 demand by type/ticker, never populations or per-base totals.
@@ -280,10 +280,8 @@ function workerCost(building, simulated = false) {
   }
   for (const [type, n] of Object.entries(staff)) {
     if (!(n > 0)) continue;
-    if (!needs[type]?.length) {
-      missingTypes.push(type.toLowerCase());
-      continue;
-    }
+    if (!needsComplete(type, needs[type])) missingTypes.push(type.toLowerCase());
+    if (!needs[type]?.length) continue;
     for (const need of needs[type].filter(chosenNeed)) {
       selected.add(need.ticker);
       if (!Number.isFinite(need.per100) || need.per100 < 0) {
@@ -301,7 +299,7 @@ function workerCost(building, simulated = false) {
     }
   }
   const problems = [];
-  if (missingTypes.length) problems.push("FIO non ha ancora i bisogni dei " + missingTypes.join(", "));
+  if (missingTypes.length) problems.push("FIO non ha un elenco completo o valido dei bisogni dei " + missingTypes.join(", "));
   if (invalid.size) problems.push("consumo FIO non disponibile per " + [...invalid].sort().join(", "));
   if (missing.size) problems.push("manca il prezzo di " + [...missing].sort().join(", "));
   const result = { counted: [...counted].sort(), selected: [...selected].sort(), details, missingTypes };
@@ -450,35 +448,10 @@ function workerDetailHtml(r) {
   return `<div class="micro-note">Stima per ${factor === null ? "giorno (ciclo non determinabile)" : "ciclo"}, per edificio · costo imputato al Netto (Ask, valuta Exchange). Prelievi ogni 24 h per risorsa; costo medio ripartito sul ciclo, non orario reale.</div>${lines}${r.workerMissingTypes.length ? '<div class="mini">Dati mancanti per altri tipi di lavoratori: il dettaglio può essere incompleto.</div>' : ""}`;
 }
 
+// Recompute the complete filtered ranking, including recipes outside the visible limit.
 function refreshWorkerMargins() {
-  const s = readSettings();
-  const choice = needChoice();
-  document.querySelectorAll("#productionView [data-need]").forEach((el) => {
-    el.checked = counts({ ticker: el.dataset.need, essential: el.dataset.essential === "true" }, choice);
-  });
-  const calculated = new Map();
-  for (const row of $("prodResults").querySelectorAll(".recipe-row")) {
-    const id = row.dataset.recipeId;
-    if (!calculated.has(id)) {
-      const recipe = findRecipe(id);
-      if (recipe) calculated.set(id, calcRecipe(recipe, s));
-    }
-    const r = calculated.get(id);
-    if (!r) continue;
-    row.querySelector("[data-worker-net]").innerHTML = netHtml(r);
-    row.querySelector("[data-worker-gross]").innerHTML = `<b>Lordo</b><span>per ciclo <strong>${fmt(r.margin)}</strong></span><span>per ora/edificio <strong>${fmt(r.perHour)}</strong></span>`;
-    row.querySelector("[data-worker-sim]").innerHTML = simulationHtml(r);
-    const sort = $("prodSort").value;
-    const value = sort === "margin" ? r.margin : r.perHour;
-    const badge = row.querySelector(".rr-value");
-    badge.textContent = value === null ? "—" : money(value) + (sort === "margin" ? "/ciclo" : "/h");
-    badge.className = "rr-value " + (value === null ? "" : value >= 0 ? "pos" : "neg");
-    row.querySelector("[data-worker-total]").textContent = fmt(r.total);
-    row.querySelector("[data-worker-counted]").textContent = countedHtml(r);
-    row.querySelector("[data-worker-detail]").innerHTML = workerDetailHtml(r);
-  }
+  renderProduction(true);
 }
-
 function card(r, s, sort) {
   const value = sort === "margin" ? r.margin : r.perHour;
   const cls = value === null ? "" : value >= 0 ? "pos" : "neg";
@@ -494,16 +467,19 @@ ${r.complete ? "" : '<div class="incomplete">Prezzi incompleti: margine non calc
 <div class="micro-note">Netto = lordo meno il costo medio stimato dei beni durante il ciclo (Ask). Esclusi carburante, viaggi e riparazioni. È una stima: fabbisogni teorici FIO, prelievi ogni 24 h anche a linee ferme e organico previsto dall'elenco edifici FIO.${fioEff(r)}</div></div></details>`;
 }
 
-function section(heading, subtitle, rows, s, sort) {
+function section(heading, subtitle, rows, s, sort, openIds = new Set()) {
+  const visible = rows.filter((r,i) => i < MAX_PER_SECTION || openIds.has(String(r.id)));
   const body = rows.length
-    ? rows.slice(0, MAX_PER_SECTION).map((r) => card(r, s, sort)).join("") +
-      (rows.length > MAX_PER_SECTION ? `<p class="micro-note">Mostrate le prime ${MAX_PER_SECTION} ricette di questa sezione.</p>` : "")
+    ? visible.map((r) => card(r, s, sort)).join("") +
+      (rows.length > MAX_PER_SECTION ? `<p class="micro-note">Mostrate le prime ${MAX_PER_SECTION} ricette di questa sezione, più quelle già aperte.</p>` : "")
     : '<div class="recipe-empty">Nessuna ricetta trovata.</div>';
   return `<section class="recipe-section"><h3>${heading} (${rows.length})</h3><p class="micro-note">${subtitle}</p>${body}</section>`;
 }
 
 export function renderProduction(preserveOpen = false) {
-  const open = preserveOpen === true ? [...$("prodResults").querySelectorAll(".recipe-row[open]")].map((el) => [Array.from(el.parentElement.parentElement.children).indexOf(el.parentElement), el.dataset.recipeId]) : [];
+  const open = preserveOpen === true ? [...$("prodResults").querySelectorAll(".recipe-row[open]")].map(el=>({section:[...$("prodResults").querySelectorAll(".recipe-section")].indexOf(el.closest(".recipe-section")), id:el.dataset.recipeId, detail:!!el.querySelector(".recipe-needs details[open]")})) : [];
+  const openIds = i => new Set(open.filter(o=>o.section===i).map(o=>o.id));
+  const focused = document.activeElement?.matches("[data-need]") ? {id:document.activeElement.closest(".recipe-row")?.dataset.recipeId, ticker:document.activeElement.dataset.need, section:[...$("prodResults").querySelectorAll(".recipe-section")].indexOf(document.activeElement.closest(".recipe-section"))} : null;
   const summary = $("prodSummary");
   const target = $("prodResults");
   const status = $("prodStatus");
@@ -559,14 +535,15 @@ export function renderProduction(preserveOpen = false) {
   const hideButton = !search && !building ? '<button type="button" class="secondary" data-prod-toggle="hide">Nascondi elenco</button>' : "";
   target.innerHTML =
     hideButton +
-    section("Ricette per produrre" + what, "Il materiale cercato compare tra i prodotti finali.", producers, s, sort) +
-    section("Ricette che utilizzano" + what, "Il materiale cercato compare tra gli ingredienti.", consumers, s, sort) +
-    (other.length ? section("Altre ricette corrispondenti", "Corrispondenze nel nome della ricetta o dell’edificio.", other, s, sort) : "");
-  for (const [sectionIndex, id] of open) {
-    const group = target.children[sectionIndex];
-    const row = group && [...group.querySelectorAll(".recipe-row")].find((el) => el.dataset.recipeId === id);
-    if (row) row.open = true;
+    section("Ricette per produrre" + what, "Il materiale cercato compare tra i prodotti finali.", producers, s, sort, openIds(0)) +
+    section("Ricette che utilizzano" + what, "Il materiale cercato compare tra gli ingredienti.", consumers, s, sort, openIds(1)) +
+    (other.length ? section("Altre ricette corrispondenti", "Corrispondenze nel nome della ricetta o dell’edificio.", other, s, sort, openIds(2)) : "");
+  const findRow=(section,id)=>[...(target.querySelectorAll(".recipe-section")[section]?.querySelectorAll(".recipe-row")||[])].find(el=>el.dataset.recipeId===id);
+  for (const entry of open) {
+    const row=findRow(entry.section,entry.id);
+    if(row){row.open=true;if(entry.detail)row.querySelector(".recipe-needs details").open=true;}
   }
+  if(focused) [...(findRow(focused.section,focused.id)?.querySelectorAll("[data-need]")||[])].find(el=>el.dataset.need===focused.ticker)?.focus({preventScroll:true});
 }
 
 /** Recipes that make / use a material, best margin per hour first (for the material sheet). */

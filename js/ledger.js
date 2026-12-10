@@ -3,7 +3,7 @@
 // Excluded: fuel, trips, repairs, fees. Missing price: the order stays out of the totals and is listed.
 // The duration of each order is the one FIO sends (already the real one, efficiency included): the
 // efficiency is NOT applied again (answer of the user, 9 Dec 2026).
-import { WORKER_INTERVAL_MS } from "./queues.js";
+import { WORKER_INTERVAL_MS, productionEvents, demandComplete } from "./queues.js";
 
 const DAY = 86400e3;
 export const MIN_PERIOD_MS = DAY; // lines without recurring orders: shorter periods are diluted over 24 h, not stretched
@@ -26,67 +26,24 @@ function orderValue(order, price) {
   return missing.size ? { missing: [...missing] } : { revenue, materials };
 }
 
-/** Forecast whole completions from the FIO observation, without reapplying efficiency.
- * Recurring horizon: 24h. Finite queue: until last completion, min 24h.
- * Recurring templates are appended on start (APEX FAQ), not after completion.
- * A matching visible pending template is not duplicated; identity is unavailable.
- */
-export function projectLine(line, now) {
-  const active = line.orders.filter(o => !o.halted);
-  const knownRecurring = o => o.recurringKnown === true && o.recurring === true;
-  const flags = {
-    yes: active.filter(knownRecurring).length,
-    no: active.filter(o => o.recurringKnown === true && o.recurring === false).length,
-    unknown: active.filter(o => o.recurringKnown !== true).length,
-  };
-  const recurring = flags.yes > 0;
-  const anchor = Number.isFinite(line.seenAt) && line.seenAt <= now ? line.seenAt : now;
-  const running = active.filter(o => o.started);
-  const pending = active.filter(o => !o.started).slice();
-  const slots = Math.max(line.capacity || 1, running.length, 1);
-  const busy = Array(slots).fill(null), done = [];
-  let ambiguous = false, truncated = false, past = 0, last = now;
-  const signature = o => JSON.stringify([o.recipe, o.durationMs, o.inputs, o.outputs]);
-  const hasCopy = new Set(pending.filter(knownRecurring).map(signature));
-  const seeded = new Set();
-  for (let i=0;i<running.length;i++) {
-    const order=running[i], end=order.completion ?? order.started + order.durationMs;
-    busy[i]={order,start:order.started,end,fio:true};
-    if (knownRecurring(order)) {
-      const key=signature(order);
-      if (!seeded.has(key) && !hasCopy.has(key)) pending.push(order);
-      if (seeded.has(key) || hasCopy.has(key)) ambiguous=true;
-      seeded.add(key);
-    }
-  }
-  const cutoff = recurring ? now + DAY : Infinity;
-  function start(slot,t) {
-    const order=pending.shift();
-    if (!order) {busy[slot]=null;return;}
-    busy[slot]={order,start:t,end:t+order.durationMs,fio:false};
-    if (knownRecurring(order)) pending.push(order);
-  }
-  for(let i=running.length;i<slots;i++) start(i,anchor);
-  let steps=0;
-  while(true) {
-    let i=-1;
-    for(let k=0;k<slots;k++) if(busy[k] && (i<0 || busy[k].end<busy[i].end)) i=k;
-    if(i<0 || busy[i].end>cutoff) break;
-    if(++steps>10000){truncated=true;break;}
-    const item=busy[i];
-    if(item.end>now){done.push(item);last=Math.max(last,item.end);}
-    else if(!knownRecurring(item.order)) past++;
-    start(i,Math.max(anchor,item.end));
-  }
-  return {done,flags,recurring,period:recurring?DAY:Math.max(DAY,last-now),past,ambiguous,truncated};
+/** Ledger view of the shared events, with its own horizon and day normalization. */
+export function projectLine(line, now, observedAt = null) {
+  const recurring=line.orders.some(o=>!o.halted&&o.recurringKnown===true&&o.recurring===true);
+  const p=productionEvents(line,now,recurring?now+DAY:Infinity,observedAt);
+  const done=p.items.filter(it=>!it.uncertain&&it.end>now&&(!recurring||it.end<=now+DAY));
+  const last=done.reduce((t,it)=>Math.max(t,it.end),now);
+  const past=p.items.filter(it=>!it.uncertain&&it.end<=now&&!(it.order.recurringKnown===true&&it.order.recurring===true)).length;
+  return {...p,done,past,horizon:recurring?DAY:last-now,period:recurring?DAY:Math.max(DAY,last-now)};
 }
 
-export function lineLedger(line, now, price) {
-  if (line.efficiency === 0) return { building: line.building, state: "ferma", stoppedEfficiency: true, revenue: 0, materials: 0, orders: 0, excluded: [], finishedExcluded: 0 };
+export function lineLedger(line, now, price, observedAt = null) {
+  const ordersComplete=line.ordersKnown===true&&line.fioOrders===line.orders.length;
+  if (ordersComplete && line.efficiency === 0 && !line.orders.some(o=>!o.halted&&o.started))
+    return { building: line.building, state: "ferma", stoppedEfficiency: true, revenue: 0, materials: 0, orders: 0, excluded: [], finishedExcluded: 0 };
   // No active orders and no unreadable orders: zero production is known independently of efficiency/capacity.
-  if (!line.orders.some(o => !o.halted) && line.fioOrders === line.orders.length)
+  if (ordersComplete && !line.orders.some(o => !o.halted))
     return { building: line.building, state: "ferma", revenue: 0, materials: 0, orders: 0, excluded: [], finishedExcluded: 0 };
-  const p = projectLine(line, now);
+  const p = projectLine(line, now, observedAt);
   let revenue=0,materials=0,counted=0,runningCounted=0;
   const excluded=[];
   for(const item of p.done) {
@@ -95,21 +52,22 @@ export function lineLedger(line, now, price) {
     else {revenue+=v.revenue;materials+=v.materials;counted++;if(item.fio)runningCounted++;}
   }
   const k=DAY/p.period;
-  const noKnownValues = counted === 0 && (excluded.length || p.truncated || p.flags.unknown || p.ambiguous || (line.fioOrders != null && line.fioOrders !== line.orders.length) || !Number.isFinite(line.efficiency) || line.capacityKnown !== true);
+  const noKnownValues = counted === 0 && (excluded.length || p.truncated || p.flags.unknown || p.ambiguous || p.uncertainActive || !ordersComplete || (!Number.isFinite(line.efficiency) || line.efficiency < 0) || line.capacityKnown !== true);
   return {
     building:line.building,
-    state:p.recurring?"previsione ricorrente nelle prossime 24 h":p.flags.unknown?"ricorrenza non disponibile: periodo non ricorrente (stima)":p.done.length?"fino alla fine degli ordini":"ferma",
+    state:p.uncertainActive?"attivi FIO a efficienza zero: completamento non verificabile":p.recurring?p.done.length?"previsione ricorrente nelle prossime 24 h":"previsione prossime 24 h: nessun completamento, non redditività a regime":p.flags.unknown?"ricorrenza non disponibile: periodo non ricorrente (stima)":p.done.length?"fino alla fine degli ordini":"ferma",
     recurring:p.recurring, recurringFlags:p.flags,
     mixed:p.recurring && (p.flags.no>0 || p.flags.unknown>0),
-    period:p.period, revenue:noKnownValues ? null : revenue*k, materials:noKnownValues ? null : materials*k,orders:counted,running:runningCounted,excluded,
+    period:p.period, horizon:p.horizon, revenue:noKnownValues ? null : revenue*k, materials:noKnownValues ? null : materials*k,orders:counted,running:runningCounted,excluded,
     finishedExcluded:p.past, ambiguous:p.ambiguous,truncated:p.truncated,
-    partial: !!(excluded.length || p.truncated || p.flags.unknown || p.ambiguous || (line.fioOrders != null && line.fioOrders !== line.orders.length) || !Number.isFinite(line.efficiency) || line.capacityKnown !== true),
+    partial: !!(excluded.length || p.truncated || p.flags.unknown || p.ambiguous || p.uncertainActive || !ordersComplete || (!Number.isFinite(line.efficiency) || line.efficiency < 0) || line.capacityKnown !== true),
     issues: [
       ...(p.flags.unknown ? ["ricorrenza non disponibile"] : []),
-      ...(p.ambiguous ? ["identità delle copie ricorrenti non verificabile"] : []),
+      ...(p.ambiguous ? ["identità delle copie ricorrenti non verificabile; nessuna copia aggiunta se altre ricorrenze sono visibili"] : []),
+      ...(p.uncertainActive ? ["ordine attivo con efficienza 0%: esito e durata non verificati"] : []),
       ...(p.truncated ? ["limite simulazione raggiunto"] : []),
-      ...(line.fioOrders != null && line.fioOrders !== line.orders.length ? ["ordini FIO non leggibili"] : []),
-      ...(!Number.isFinite(line.efficiency) ? ["efficienza FIO mancante; durata da ordini"] : []),
+      ...(!ordersComplete ? ["lista ordini FIO assente o incompleta: reimporta"] : []),
+      ...((!Number.isFinite(line.efficiency) || line.efficiency < 0) ? ["efficienza FIO mancante; durata da ordini"] : []),
       ...(line.capacityKnown !== true ? ["capacità FIO non verificabile: reimporta"] : []),
     ],
   };
@@ -130,7 +88,7 @@ export function workersCost(base, price, counts) {
       incomplete = true;
       continue;
     }
-    if (t.population > 0 && (t.needsIncomplete || !t.needs.length)) incomplete = true;
+    if (!demandComplete(t)) incomplete = true;
     if (t.population === 0) continue;
     for (const n of t.needs) {
       available++;
@@ -167,14 +125,14 @@ export function workersCost(base, price, counts) {
 /** The whole company: net is unknown if any required worker cost is unknown. */
 export function autoBalance(snapshot, now, price) {
   const bases = (snapshot?.bases || []).map((b) => {
-    const lines = b.lines.map((l) => lineLedger(l, now, price));
+    const lines = b.lines.map((l) => lineLedger(l, now, price, Date.parse(snapshot.syncedAt)));
     const w = workersCost(b, price, () => true);
-    const productionUnknown = snapshot.productionStatus !== undefined && snapshot.productionStatus !== 200;
+    const productionUnknown = snapshot.productionStatus !== 200 || snapshot.productionComplete !== true;
     const subtotal = key => (!lines.length && productionUnknown || lines.length && lines.every(l => l[key] === null)) ? null : lines.reduce((a,l) => a + (l[key] ?? 0),0);
     const revenue = subtotal("revenue");
     const materials = subtotal("materials");
     const workers = w?.cost ?? null;
-    const partial = workers === null || lines.some(l => l.partial) || (snapshot.productionStatus !== undefined && snapshot.productionStatus !== 200);
+    const partial = workers === null || lines.some(l => l.partial) || productionUnknown;
     return {
       planet: b.planet,
       lines,
@@ -187,7 +145,7 @@ export function autoBalance(snapshot, now, price) {
       workersIncomplete: !w || w.incomplete,
       workersNoneSelected: !!w?.noneSelected,
       partial,
-      productionIncomplete: snapshot.productionStatus !== undefined && snapshot.productionStatus !== 200,
+      productionIncomplete: productionUnknown,
       net: partial ? null : revenue - materials - workers,
     };
   });

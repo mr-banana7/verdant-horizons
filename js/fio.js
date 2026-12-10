@@ -194,6 +194,7 @@ async function testConnection() {
 const RAW_LIMIT = 16000;
 const RAW_ROUTES = {
   workforce: { path: "/workforce/", what: "i lavoratori" },
+  production: { path: "/production/", what: "le produzioni", completeLine: true },
   sites: { path: "/sites/", what: "le basi" },
   ships: { path: "/ship/ships/", what: "le navi" },
   flights: { path: "/ship/flights/", what: "i voli" },
@@ -220,9 +221,13 @@ async function copyRaw() {
       if (r.status !== 200) return say(`FIO ha risposto HTTP ${r.status}: dati non presenti o non autorizzati.`, "error");
       const list = Array.isArray(r.data);
       const shortItems = (e) => (e && typeof e === "object" && Array.isArray(e.StorageItems) ? { ...e, StorageItems: e.StorageItems.slice(0, 2) } : e);
-      const shown = list ? (route.all ? r.data.slice(0, 12).map(shortItems) : r.data.slice(0, 1)) : r.data;
+      // M50: copy a whole selected production line, including every order, not a truncated JSON fragment.
+      const lineNumber = Number($("fioRawLine").value);
+      if (route.completeLine && list && r.data.length && (!Number.isInteger(lineNumber) || lineNumber < 1 || lineNumber > r.data.length))
+        return say("Scegli una linea da 1 a " + r.data.length + ".", "error");
+      const shown = list ? (route.completeLine ? r.data.slice(lineNumber - 1, lineNumber) : route.all ? r.data.slice(0, 12).map(shortItems) : r.data.slice(0, 1)) : r.data;
       const full = JSON.stringify(shown, null, 1);
-      const text = full.slice(0, RAW_LIMIT);
+      const text = route.completeLine ? full : full.slice(0, RAW_LIMIT);
       out.value = text;
       out.hidden = false;
       let copied = false;
@@ -231,7 +236,7 @@ async function copyRaw() {
         copied = true;
       } catch {}
       say(
-        `Risposta su ${route.what} ricevuta${list ? (route.all ? ` (${r.data.length} elementi, copiati i primi ${shown.length} con solo i primi 2 materiali di ognuno)` : ` (${r.data.length} elementi, copiato il primo)`) : ""}${full.length > text.length ? `, tagliata a ${RAW_LIMIT} caratteri` : ""}. ` +
+        `Risposta su ${route.what} ricevuta${list ? (route.completeLine ? ` (${r.data.length} linee, copiata la linea ${lineNumber} con tutti gli ordini)` : route.all ? ` (${r.data.length} elementi, copiati i primi ${shown.length} con solo i primi 2 materiali di ognuno)` : ` (${r.data.length} elementi, copiato il primo)`) : ""}${full.length > text.length ? `, tagliata a ${RAW_LIMIT} caratteri` : ""}. ` +
           (copied ? "Copiata negli appunti: incollala in chat." : "Non riesco a copiare da sola: tieni premuto sul testo qui sotto, seleziona tutto e copia."),
         "ok",
       );
@@ -391,6 +396,7 @@ export async function initFio() {
   $("fioImportCompany").addEventListener("click", importCompany);
   $("fioTestConnection").addEventListener("click", testConnection);
   $("fioCopyRaw").addEventListener("click", copyRaw);
+  $("fioRawRoute").addEventListener("change", () => { $("fioRawLineLabel").hidden = $("fioRawRoute").value !== "production"; });
   $("fioDisconnect").addEventListener("click", () => disconnectFio(true));
   $("fioRememberRow").hidden = !keystore;
   if (!keystore) return;

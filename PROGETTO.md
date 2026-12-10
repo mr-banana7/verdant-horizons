@@ -17,7 +17,7 @@ Utente unico per ora (italiano); possibile uso da parte di altri giocatori. Repo
 - Compila: GitHub Actions `.github/workflows/android.yml` (Node 24, Java 21; esegue `testDebugUnitTest`). Su `main`
   pubblica la release `apk`: `.../releases/latest/download/verdant-horizons.apk`. In locale: `npm ci`, `npm run android`.
 - Versione: alzare insieme `js/version.js`, `package.json`, `android/app/build.gradle` (code e name), `service-worker.js`
-  (CACHE); se non coincidono la build si ferma. Attuale: **56**. Firma: keystore di debug fisso `android/app/verdant-debug.keystore`.
+  (CACHE); se non coincidono la build si ferma. Attuale: **57**. Firma: keystore di debug fisso `android/app/verdant-debug.keystore`.
 
 ## 2b. Documenti: dove stanno, chi li scrive, quando si leggono
 | File | Dove sta | Autore | Letto |
@@ -40,12 +40,12 @@ Controllo all'avvio legge solo quello che serve alla verifica.
 - `js/main.js` avvio; `js/state.js` bus eventi `on`/`emit`; `js/nav.js` navigazione; `js/store.js` dati utente in localStorage; `js/util.js`; `js/api.js` dati pubblici FIO.
 - `js/markets.js`: lista materiali, scheda materiale, preferiti, Home (preferiti). `js/history.js`: storico e grafici CXPC.
 - `js/production.js`: ricette (elenco nascosto senza ricerca), margine lordo e netto all'ora (input Ask, output Bid); situazione FIO ponderata per capacità, simulazione separata con bisogni pertinenti e soddisfazione teorica (formule comunitarie PCT, ipotesi dichiarate). Lavoratori da `/building/allbuildings`, bisogni da `/workforce`.
-- `js/queues.js`: code reali da FIO, `scheduleLine`, `simulateLine` (stima tra una lettura FIO e l'altra), `stockWarnings` (avvisi materiali con il consumo dei lavoratori, stima), `workerSupply` (scorte dei lavoratori, stima), notifiche code.
-- `js/balance.js`: Bilancio (automatico da FIO in cima, scenario a mano) e riepilogo azienda in Home. `js/ledger.js`: calcolo del bilancio automatico: previsione code `projectLine`, fabbisogni teorici per base, dati parziali espliciti; indipendente dalle spunte di simulazione. `js/profiles.js`.
-- `js/fio.js`: collegamento FIO, import azienda (sites, storage, production, workforce, navi, voli), chiave (in memoria nel browser, nel Keystore nell'app), pulsante temporaneo «Copia risposta» (lavoratori, `/sites`, magazzini, navi, voli).
+- `js/queues.js`: code reali da FIO, `productionEvents` (motore condiviso), `scheduleLine`, `simulateLine` (stima tra letture FIO, fallback all'ora di import), `stockWarnings` (avvisi materiali con il consumo dei lavoratori, stima), `workerSupply` (scorte dei lavoratori, stima), notifiche code.
+- `js/balance.js`: Bilancio (automatico da FIO in cima, scenario a mano) e riepilogo azienda in Home. `js/ledger.js`: calcolo del bilancio automatico: previsione code `projectLine` dagli eventi condivisi, fabbisogni teorici per base, dati parziali espliciti; indipendente dalle spunte di simulazione. `js/profiles.js`.
+- `js/fio.js`: collegamento FIO, import azienda (sites, storage, production, workforce, navi, voli), chiave (in memoria nel browser, nel Keystore nell'app), pulsante temporaneo «Copia risposta» (lavoratori, `/sites`, magazzini, navi, voli, linea completa `/production`).
 - `js/structures.js`: Strutture (`/sites`). `js/ships.js`: Navi, carico e carburante (`/ship/*`, `/storage`), avviso d'arrivo. `js/notify.js`, `js/notifyView.js`: notifiche e anticipi (anche a mano); `js/alerts.js`: alert di prezzo; `js/background.js`: controllo ad app chiusa.
 - `js/fx.js`: cambi, tassi a mano. `js/updates.js`: aggiornamenti da GitHub. `service-worker.js`: cache (solo browser). `scripts/build-www.mjs`: prepara i file per Capacitor.
-- `tests/`: 30 controlli del browser (Playwright, finte risposte FIO in `fixtures.py`); `python3 tests/run.py`, vedi 4b.
+- `tests/`: suite browser permanente (30 standard e regressioni economiche v56/v57, Playwright e risposte FIO simulate in `fixtures.py`); `python3 tests/run.py`, vedi 4b.
 - `android/app/src/main/java/.../`: `MainActivity`, `VerdantNativePlugin` (ponte JS-Java), `SecureKeyStore` (chiave cifrata AES-256-GCM),
   `BackgroundCheckWorker` (WorkManager: code e prezzi ad app chiusa), `QueueLogic` e `PriceLogic` (logica pura, test JUnit in `src/test/`).
 
@@ -69,7 +69,7 @@ Controllo all'avvio legge solo quello che serve alla verifica.
 - I campi FIO nuovi (es. `/workforce`) vanno verificati su dati reali dell'utente, non assunti: il sandbox non raggiunge FIO.
 - Ogni versione nuova: alza il numero nei 4 punti (sezione 2), aggiungi «Novità della vN» nel README, aspetta la build verde.
 - Le modifiche passano da un ramo e da una pull request; la PR da GraphQL non funziona: usa `gh api repos/mr-banana7/verdant-horizons/pulls`.
-- Test del browser: `pip install playwright && playwright install chromium`, poi `python3 tests/run.py` (con `CHROME_PATH=...` se c'è già un Chrome). Si lanciano solo se l'utente lo chiede, salvo per il merge autonomo di Sviluppo (5b), per cui sono obbligatori e già autorizzati. Usano dati finti: non provano il FIO vero.
+- Test del browser: obbligatori in CI prima della build APK su PR/push che richiedono build (M35); un fallimento blocca la pubblicazione. In locale: `pip install playwright && playwright install chromium`, poi `python3 tests/run.py` (con `CHROME_PATH=...` se c'è già un Chrome). Nel sandbox solo su richiesta, salvo merge autonomo. Usano dati finti: non provano il FIO vero.
 - Dati salvati (chiavi di localStorage, formato del backup, profili): prima di cambiarli verifica l'impatto sui dati esistenti e prevedi una migrazione esplicita; i backup vecchi devono continuare a importarsi.
 - Prima del commit rileggi il diff (niente cancellazioni o riscritture accidentali). Non dire che un test è passato se non l'hai lanciato.
 - Niente compravendite o automazioni del gioco: rischio per l'account dell'utente. Solo comandi APEX da copiare.
@@ -135,7 +135,7 @@ Stanno in `MODIFICHE.md`, con il motivo. Qui non si scrive niente.
 
 ## 8. Stato attuale
 - Funziona: Home per base (code in scadenza e scorte dei lavoratori, stima), Mercati («I miei materiali»), scheda materiale, alert, Produzione (lordo e netto, stima), Code da FIO con stima e avvisi materiali (stima), notifiche code, Bilancio automatico, Strutture, Navi con avviso d'arrivo, Cambi con comandi APEX, aggiornamenti dall'app, chiave salvata.
-- In lavorazione: M41–M48 e M25 (v56, collaudi automatici verdi; da provare con FIO reale e verifica indipendente di Controllo). M7 e M28: prove v54 registrate in MODIFICHE.md.
+- In lavorazione: v57 M35, M49–M54 e voce rapida UI (collaudi automatici verdi; M50 solo diagnostica, verifica FIO reale sospesa). Prove utente v56/v57 pendenti. M7 e M28: prove v54 in MODIFICHE.md.
 - Rotto o incompleto: controllo ad app chiusa mai verificato su telefono; Bilancio e Cambi manuali; la suite originale non copre tutte le viste; regressioni economiche mirate eseguite su dati finti nel ramo di test v56.
 
 ## 9. Prossimi passi

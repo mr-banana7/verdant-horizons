@@ -15,7 +15,7 @@ const OLD_SNAPSHOT_MS = 6 * 3600e3;
 
 // ---- Parsing FIO data into a compact snapshot ----
 
-const num = (v) => (v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v)) ? Number(v) : null);
+const num = (v) => ((typeof v === "number" || typeof v === "string" && v.trim() !== "") && Number.isFinite(Number(v)) ? Number(v) : null);
 
 const parts = (raw) =>
   (Array.isArray(raw) ? raw : [])
@@ -50,6 +50,26 @@ function readOrder(o) {
  * A field that is missing or not a number is dropped, never replaced by a guess.
  */
 export const WORKER_INTERVAL_MS = 86400e3;
+
+// Expected material sets from the verified v56 workforce model; no new coefficients.
+const EXPECTED_NEEDS = {
+  PIONEER:["DW","RAT","OVE","PWO","COF"],
+  SETTLER:["DW","RAT","EXO","PT","REP","KOM"],
+  TECHNICIAN:["DW","RAT","MED","HMS","SCN","ALE","SC"],
+  ENGINEER:["DW","FIM","MED","HSS","PDA","GIN","VG"],
+  SCIENTIST:["DW","MEA","MED","LC","WS","WIN","NST"],
+};
+export function needsComplete(type, needs) {
+  const expected=Object.hasOwn(EXPECTED_NEEDS,type)?EXPECTED_NEEDS[type]:null;
+  if(!expected||!Array.isArray(needs)||needs.length!==expected.length)return false;
+  const keys=new Set(needs.map(n=>n.ticker));
+  return expected.every(t=>keys.has(t))&&needs.every(n=>Number.isFinite(n.per100)&&n.per100>=0&&typeof n.essential==="boolean"&&n.essentialKnown!==false);
+}
+export function demandComplete(t) {
+  if(!Number.isFinite(t.population)||t.population<0)return false;
+  if(t.population===0)return true;
+  return !t.needsIncomplete&&needsComplete(t.type,t.needs)&&t.needs.every(n=>Number.isFinite(n.perInterval)&&n.perInterval>=0&&!(n.perInterval===0&&n.per100>0));
+}
 
 function readWorkers(site) {
   const types = (Array.isArray(site?.Workforces) ? site.Workforces : [])
@@ -93,6 +113,7 @@ const sameText = (a, b) => !!a && !!b && String(a).toLowerCase() === String(b).t
  * `sites` are the already-parsed /sites entries ({planet, siteId}).
  */
 export function buildSnapshot(sites, storage, production, workforce = { status: 0 }) {
+  const observedAt=Date.now();
   const bases = sites.map((s) => ({ planet: s.planet, siteId: s.siteId, stocks: {}, stocksKnown: false, workers: null, lines: [] }));
   const baseFor = (siteId, ...names) => {
     let b = bases.find((x) => x.siteId && x.siteId === siteId) || bases.find((x) => (!siteId || !x.siteId) && names.some((n) => sameText(x.planet, n)));
@@ -102,9 +123,11 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
   };
 
   const anyData = storage.status === 200 || production.status === 200 || workforce.status === 200;
+  const productionComplete = production.status===200 && Array.isArray(production.data) && production.data.length<=200 &&
+    production.data.every(line=>line&&typeof line==="object"&&!Array.isArray(line)&&(line.SiteId||line.PlanetName||line.PlanetNaturalId||line.PlanetIdentifier));
   if (production.status === 200 && Array.isArray(production.data))
     for (const line of production.data.slice(0, 200)) {
-      if (!line || typeof line !== "object") continue;
+      if (!line || typeof line !== "object" || Array.isArray(line)) continue;
       const raw = Array.isArray(line.Orders) ? line.Orders : [];
       const orders = raw.slice(0, 200).map(readOrder).filter(Boolean);
       baseFor(line.SiteId, line.PlanetName, line.PlanetNaturalId, line.PlanetIdentifier).lines.push({
@@ -113,7 +136,9 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
         capacityKnown: Number.isInteger(num(line.Capacity)) && num(line.Capacity) > 0 && num(line.Capacity) <= 200,
         efficiency: num(line.Efficiency),
         seenAt: fioTime(line.Timestamp), // when FIO last saw this line in the game
-        fioOrders: raw.length, // orders as FIO sent them, to spot any the app could not read
+        observedAt, // local receipt; fallback only, never presented as FIO Timestamp
+        ordersKnown: Array.isArray(line.Orders),
+        fioOrders: Array.isArray(line.Orders) ? raw.length : null, // absent Orders is not a known empty queue
         orders,
       });
     }
@@ -140,8 +165,9 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
     }
 
   return {
-    syncedAt: new Date().toISOString(),
+    syncedAt: new Date(observedAt).toISOString(),
     productionStatus: production.status,
+    productionComplete,
     storageStatus: storage.status,
     workforceStatus: workforce.status,
     bases: anyData ? bases : [],
@@ -150,77 +176,68 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
 
 // ---- Scheduling ----
 
-/**
- * Real timeline of one line: running orders end at CompletionEpochMs; queued orders take the
- * first building that frees up (as the game does). Inputs are not checked here: see stockWarnings.
+/** Shared production events: same observation, slots and chronology in all views.
+ * Durations already include FIO efficiency. No material-availability simulation.
+ * For an observed running recurrence its next copy may already be visible.
+ * recurrenceIdentity is an internal, VERIFIED linkage only, never inferred from
+ * matching recipes or raw unverified FIO fields. With no link and pending
+ * recurring orders, keep every visible order, do not add a speculative copy;
+ * mark the forecast uncertain (one conservative scenario, not an identity claim).
  */
-export function scheduleLine(line, now) {
-  const active = line.orders.filter((o) => !o.halted);
-  const running = active.filter((o) => o.started);
-  const queued = active.filter((o) => !o.started);
-  const slots = Math.max(line.capacity, running.length, 1);
-  const ends = [];
-  const plan = [];
-  running.forEach((o, i) => {
-    const end = o.completion ?? o.started + o.durationMs;
-    ends[i] = end;
-    plan.push({ order: o, slot: i, start: o.started, end, running: true });
-  });
-  for (let i = running.length; i < slots; i++) ends[i] = now; // idle buildings
-  for (const o of queued) {
-    const i = ends.indexOf(Math.min(...ends));
-    const start = ends[i];
-    ends[i] = start + o.durationMs;
-    plan.push({ order: o, slot: i, start, end: ends[i], running: false });
+export function productionEvents(line, now, horizon = now + 14 * WORKER_INTERVAL_MS, observedAt = null) {
+  const active = line.orders.filter(o => !o.halted);
+  const rec = o => o.recurringKnown === true && o.recurring === true;
+  const flags = { yes:active.filter(rec).length, no:active.filter(o=>o.recurringKnown===true&&o.recurring===false).length, unknown:active.filter(o=>o.recurringKnown!==true).length };
+  const recurring = flags.yes > 0;
+  const anchor = [line.seenAt,line.observedAt,observedAt].find(t=>Number.isFinite(t)&&t<=now) ?? now;
+  const running=active.filter(o=>o.started), pending=active.filter(o=>!o.started);
+  const queue=pending.map(order=>({order,again:false}));
+  const slots=Math.max(line.capacity||1,running.length,1);
+  const busy=Array(slots).fill(null), idle=Array(slots).fill(anchor), items=[];
+  let ambiguous=false,truncated=false, uncertainActive=false;
+  const stopped=line.efficiency===0;
+  for(let i=0;i<running.length;i++){
+    const order=running[i],end=order.completion??order.started+order.durationMs;
+    const it={order,slot:i,start:order.started,end,fio:true,again:false,uncertain:stopped};
+    items.push(it);busy[i]=it;
+    if(it.uncertain) uncertainActive=true;
+    if(!stopped&&rec(order)){
+      const key=order.recurrenceIdentity;
+      const candidates=pending.filter(rec);
+      const linked=key!=null&&candidates.some(o=>o.recurrenceIdentity===key);
+      const unknown=candidates.some(o=>key==null||o.recurrenceIdentity==null);
+      if(!linked&&unknown) ambiguous=true;
+      else if(!linked) { queue.push({order,again:true}); if(key==null) ambiguous=true; }
+    }
   }
-  return {
-    plan,
-    slots,
-    running: running.length,
-    queued: queued.length,
-    halted: line.orders.length - active.length,
-    recurring: active.some((o) => o.recurring),
-    firstIdle: Math.min(...ends), // a building runs out of work
-    lastEnd: Math.max(...ends),
-  };
+  function start(slot,t){
+    if(stopped||!queue.length||t>horizon){busy[slot]=null;idle[slot]=t;return;}
+    const {order,again}=queue.shift();
+    const it={order,slot,start:t,end:t+order.durationMs,fio:false,again};
+    items.push(it);busy[slot]=it;
+    if(rec(order)) queue.push({order,again:true});
+  }
+  for(let i=running.length;i<slots;i++) start(i,anchor);
+  let steps=0;
+  while(true){
+    let i=-1;
+    for(let k=0;k<slots;k++) if(busy[k]&&!busy[k].uncertain&&(i<0||busy[k].end<busy[i].end)) i=k;
+    if(i<0||busy[i].end>horizon)break;
+    if(++steps>10000){truncated=true;break;}
+    start(i,Math.max(anchor,busy[i].end));
+  }
+  return {items:items.sort((a,b)=>a.end-b.end||a.start-b.start||a.slot-b.slot),flags,recurring,slots,idle,ambiguous,truncated,uncertainActive,stopped,running:running.length,queued:pending.length,halted:line.orders.length-active.length};
 }
 
-/**
- * What is probably happening now, for display only: from the FIO data the line moves on by
- * itself. Finished orders free their building, queued orders start in turn and recurring orders
- * go back to the end of the queue (as in the game). Stops after 14 days or 400 steps.
- */
-export function simulateLine(line, now) {
-  const active = line.orders.filter((o) => !o.halted);
-  const running = active.filter((o) => o.started);
-  const queue = active.filter((o) => !o.started).map((o) => ({ order: o, fio: false }));
-  const slots = Math.max(line.capacity, running.length, 1);
-  const busy = []; // per slot: the item in progress
-  const items = [];
-  running.forEach((o, i) => {
-    const it = { order: o, slot: i, start: o.started, end: o.completion ?? o.started + o.durationMs, fio: true };
-    items.push(it);
-    busy[i] = it;
-  });
-  const limit = now + 14 * 86400e3;
-  const start = (slot, t) => {
-    const next = queue.shift();
-    if (!next) return (busy[slot] = null);
-    const it = { order: next.order, slot, start: t, end: t + next.order.durationMs, fio: false, again: next.again };
-    items.push(it);
-    busy[slot] = it;
-  };
-  for (let i = running.length; i < slots; i++) start(i, now);
-  for (let step = 0; step < 400; step++) {
-    let i = -1;
-    busy.forEach((it, k) => { if (it && (i < 0 || it.end < busy[i].end)) i = k; });
-    if (i < 0 || busy[i].end > limit) break;
-    const done = busy[i];
-    if (done.order.recurring) queue.push({ order: done.order, again: true });
-    start(i, done.end);
-  }
-  return items.sort((a, b) => a.end - b.end || a.start - b.start);
+/** Scheduling summary for notifications, based on the same production events. */
+export function scheduleLine(line, now, observedAt = null) {
+  const p=productionEvents(line,now,line.orders.some(o=>!o.halted&&o.recurringKnown===true&&o.recurring===true)?now+14*WORKER_INTERVAL_MS:Infinity,observedAt);
+  const future=p.items.filter(it=>!it.uncertain&&it.end>now);
+  const firstIdle=p.stopped?now:p.recurring?Infinity:Math.min(...p.idle);
+  const lastEnd=future.length?Math.max(...future.map(it=>it.end)):now;
+  return {...p,plan:p.items,firstIdle,lastEnd,recurring:p.recurring&&!p.stopped};
 }
+export function simulateLine(line, now, observedAt = null) {return productionEvents(line,now,now+14*WORKER_INTERVAL_MS,observedAt).items; }
 
 /**
  * Estimate: materials that run out before an order can start (M3). Starts from the FIO stocks of
@@ -238,13 +255,14 @@ export function stockWarnings(base, now, since) {
   if (!base.stocksKnown) return [];
   const drain = new Map(); // ticker -> theoretical units per 24 h
   for (const t of base.workers?.types || [])
-    for (const n of t.needs) if (n.perInterval > 0) drain.set(n.ticker, (drain.get(n.ticker) || 0) + n.perInterval);
+    for (const n of t.population===0?[]:t.needs || []) if (Number.isFinite(n.perInterval) && n.perInterval > 0) drain.set(n.ticker, (drain.get(n.ticker) || 0) + n.perInterval);
   const run = (withWorkers) => {
     const events = [];
     for (const line of base.lines)
-      for (const it of simulateLine(line, now)) {
+      for (const it of simulateLine(line, now, since)) {
+        if (it.uncertain) continue;
         if (it.end > since) events.push({ t: it.end, kind: 0, it, line });
-        if (!it.fio && it.start >= now) events.push({ t: it.start, kind: 1, it, line });
+        if (!it.fio && it.start >= since) events.push({ t: it.start, kind: 1, it, line });
       }
     events.sort((a, b) => a.t - b.t || a.kind - b.kind); // at the same time products come in before inputs go out
     const stocks = { ...base.stocks };
@@ -266,8 +284,8 @@ export function stockWarnings(base, now, since) {
       for (const p of e.it.order.inputs) {
         const have = stocks[p.ticker] || 0;
         if (have + 1e-8 < p.amount && !seen.has(p.ticker)) {
-          seen.add(p.ticker);
-          warnings.push({ line: e.line, order: e.it.order, ticker: p.ticker, at: e.t, missing: p.amount - have });
+          if (e.t >= now) seen.add(p.ticker);
+          if (e.t >= now) warnings.push({ line: e.line, order: e.it.order, ticker: p.ticker, at: e.t, missing: p.amount - have });
         }
         stocks[p.ticker] = Math.max(0, have - p.amount);
       }
@@ -289,10 +307,10 @@ export function stockWarnings(base, now, since) {
  * no workers data or no stock data.
  */
 export function workerSupply(base, since) {
-  if (!base.workers || !base.stocksKnown) return null;
+  if (!base.workers || !base.stocksKnown || base.workers.incomplete || !base.workers.types?.length || base.workers.types.some(t=>!demandComplete(t))) return null;
   const use = new Map();
   for (const t of base.workers.types)
-    for (const n of t.needs) {
+    for (const n of t.population===0?[]:t.needs) {
       if (!(n.perInterval > 0)) continue;
       const cur = use.get(n.ticker) || { perInterval: 0, essential: false };
       cur.perInterval += n.perInterval;
@@ -331,6 +349,7 @@ const productText = (o) =>
 
 /** Status of a line for colours and sorting. */
 function lineState(s, now) {
+  if (s.uncertainActive) return {kind:"idle",label:"attivo FIO a 0%: esito incerto",sortKey:Infinity};
   if (s.recurring) return { kind: "", label: "↻ ricorrente", sortKey: Infinity };
   if (s.lastEnd <= now) return { kind: "idle", label: "ferma", sortKey: s.firstIdle };
   if (s.firstIdle <= now) return { kind: "idle", label: "edificio senza ordini", sortKey: s.firstIdle };
@@ -354,17 +373,17 @@ function allLines(now) {
   return snap.bases.flatMap((b) => {
     const warnings = stockWarnings(b, now, since);
     return b.lines.map((line) => {
-      const s = scheduleLine(line, now);
-      return { base: b, line, s, state: lineState(s, now), title: line.building + (b.planet ? " · " + b.planet : ""), warnings: warnings.filter((w) => w.line === line), hasWorkers: !!b.workers };
+      const s = scheduleLine(line, now, since);
+      return { base: b, line, s, state: line.ordersKnown!==true ? {kind:"idle",label:"ordini non disponibili",sortKey:Infinity} : lineState(s, now), title: line.building + (b.planet ? " · " + b.planet : ""), warnings: warnings.filter((w) => w.line === line), hasWorkers: !!b.workers && !b.workers.incomplete && !!b.workers.types?.length && b.workers.types.every(demandComplete) };
     });
   });
 }
 
 function lineCard({ line, s, state, title, warnings, hasWorkers }, now) {
   // Reality (FIO) vs estimate (the app moves the queue on from the FIO data).
-  const sim = simulateLine(line, now);
-  const done = sim.filter((p) => p.end <= now);
-  const current = sim.filter((p) => p.start <= now && p.end > now);
+  const sim = s.items;
+  const done = sim.filter((p) => !p.uncertain && p.end <= now);
+  const current = sim.filter((p) => p.uncertain || p.start <= now && p.end > now);
   // Future repeats of recurring orders are not listed: the ↻ on the order says it.
   const waiting = sim.filter((p) => p.start > now && !p.again).sort((a, b) => a.start - b.start);
   // «finisce» riguarda solo gli ordini in coda: quelli già in corso non contano (M1).
@@ -382,7 +401,7 @@ function lineCard({ line, s, state, title, warnings, hasWorkers }, now) {
   const currentHtml = current
     .map((p) =>
       p.fio
-        ? `<div class="queue-order">▸ ${productText(p.order)} · fine ${escapeHTML(clock(p.end, now))} (fra ${span(p.end - now)})${bar(p)}</div>`
+        ? p.uncertain ? `<div class="queue-order queue-warn">▸ ${productText(p.order)} · attivo FIO, efficienza 0%: completamento non verificabile</div>` : `<div class="queue-order">▸ ${productText(p.order)} · fine ${escapeHTML(clock(p.end, now))} (fra ${span(p.end - now)})${bar(p)}</div>`
         : `<div class="queue-order sim">▹ ${productText(p.order)}${p.order.recurring ? " · ↻" : ""} · iniziato ${escapeHTML(clock(p.start, now))} (stima), fine ${escapeHTML(clock(p.end, now))} (fra ${span(p.end - now)})${bar(p)}</div>`,
     )
     .join("");
@@ -398,15 +417,19 @@ function lineCard({ line, s, state, title, warnings, hasWorkers }, now) {
   const warnHtml = (warnings || [])
     .map(
       (w) =>
-        `<div class="queue-order queue-warn">⚠ <button type="button" class="tk" data-material="${escapeHTML(w.ticker)}">${escapeHTML(w.ticker)}</button> finisce ${escapeHTML(clock(w.at, now))} (fra ${span(w.at - now)}): l'ordine di ${productText(w.order)} si ferma · stima${!hasWorkers ? ", senza il consumo dei lavoratori (dati non disponibili)" : !w.workerNeed ? "" : (w.byWorkers ? ", per colpa del consumo dei lavoratori" : ", con il consumo dei lavoratori") + " (prelievi ogni 24 h, fase ignota: stima prudenziale)"}</div>`,
+        `<div class="queue-order queue-warn">⚠ <button type="button" class="tk" data-material="${escapeHTML(w.ticker)}">${escapeHTML(w.ticker)}</button> finisce ${escapeHTML(clock(w.at, now))} (fra ${span(w.at - now)}): l'ordine di ${productText(w.order)} si ferma · stima${!hasWorkers ? ", con dati dei lavoratori assenti o incompleti" : !w.workerNeed ? "" : (w.byWorkers ? ", per colpa del consumo dei lavoratori" : ", con il consumo dei lavoratori") + " (prelievi ogni 24 h, fase ignota: stima prudenziale)"}</div>`,
     )
     .join("");
   const orders = doneHtml + currentHtml;
   const idleSlots = s.slots - s.running;
   const more = [
-    waiting.length ? `In coda: ${waiting.length === 1 ? "1 ordine, finisce" : waiting.length + " ordini, l'ultimo finisce"} ${clock(lastEnd, now)}` : "Nessun ordine in coda",
+    line.ordersKnown!==true ? "Coda FIO non disponibile" : waiting.length ? `In coda: ${waiting.length === 1 ? "1 ordine, finisce" : waiting.length + " ordini, l'ultimo finisce"} ${clock(lastEnd, now)}` : "Nessun ordine in coda",
     idleSlots > 0 && !s.queued ? `${idleSlots} di ${s.slots} edifici senza ordini` : "",
+    s.ambiguous ? "⚠ Identità ricorrenze incerta: proiezione prudenziale" : "",
+    s.stopped ? "Efficienza 0%: nessun nuovo avvio previsto" : "",
+    s.truncated ? "Limite della proiezione raggiunto" : "",
     s.halted ? `⚠ ${s.halted === 1 ? "1 ordine sospeso" : s.halted + " ordini sospesi"}` : "",
+    line.ordersKnown !== true ? "⚠ Lista ordini FIO non disponibile: reimporta" : "",
     line.fioOrders - line.orders.length === 1 ? "⚠ 1 ordine di FIO non leggibile" : line.fioOrders > line.orders.length ? `⚠ ${line.fioOrders - line.orders.length} ordini di FIO non leggibili` : "",
   ]
     .filter(Boolean)
@@ -475,6 +498,7 @@ export function applyBackgroundProduction(raw, at) {
   const snap = p?.fioSnapshot;
   if (!snap || !Array.isArray(raw) || !(at > new Date(snap.syncedAt).getTime())) return false;
   const next = buildSnapshot(p.fioSites || [], { status: 0 }, { status: 200, data: raw });
+  for(const b of next.bases) for(const line of b.lines) line.observedAt=at;
   for (const b of next.bases) {
     const old = snap.bases.find((x) => (x.siteId && x.siteId === b.siteId) || x.planet === b.planet);
     if (old) Object.assign(b, { stocks: old.stocks, stocksKnown: old.stocksKnown, workers: old.workers ?? null });
@@ -541,7 +565,8 @@ function supplyHtml(b, snap, since, now) {
   }
   if (!b.stocksKnown) return note("Lavoratori: le scorte della base non sono disponibili da FIO.");
   const supply = workerSupply(b, since);
-  if (!supply.length) return note("Lavoratori: nessun consumo (popolazione 0).");
+  if (supply === null) return note("Lavoratori: consumo non disponibile o incompleto; autonomia non calcolabile. Reimporta FIO.");
+  if (!supply.length) return note(b.workers.types.every(t=>t.population===0)?"Lavoratori: popolazione 0 verificata.":"Lavoratori: fabbisogno zero noto.");
   const row = (s) => {
     const left = s.runsOut - now;
     return `<div class="home-queue home-supply${left <= 0 ? " idle" : left <= 2 * 86400e3 ? " soon" : ""}"><span><button type="button" class="tk" data-material="${escapeHTML(s.ticker)}">${escapeHTML(s.ticker)}</button> ${escapeHTML(money(s.stock).replace(/,00$/, ""))}${s.essential ? "" : " · lusso"} · ${money(s.autonomyDays)} g</span><span class="home-queue-when">${left <= 0 ? "carenza possibile (stima)" : escapeHTML("carenza da " + clock(s.runsOut, now) + " (fra " + span(left) + ") · stima")}</span></div>`;

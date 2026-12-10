@@ -236,7 +236,7 @@
           <b>Bilancio automatico da FIO · al giorno (stima)</b>
           <div id="dashAutoMeta" class="hint"></div>
           <div id="dashAuto"></div>
-          <p class="micro-note">Calcolato dalle code reali (ordini visti da FIO, in corso e in coda): ricavi al Bid, materiali e lavoratori all'Ask dell'Exchange selezionato. Carburante, viaggi, riparazioni e commissioni sono esclusi. Le linee con ordini ricorrenti stimano i completamenti nelle prossime 24 h; le altre vanno dall'ora attuale alla fine dell'ultimo ordine, con un periodo minimo di 24 h. I costi dei lavoratori stimano il fabbisogno teorico completo della base, anche a linee ferme, non i consumi effettivi. Prelievi ogni 24 h per risorsa, orari ignoti. Le spunte della simulazione non influiscono sul Bilancio. Lo scenario manuale qui sotto non cambia.</p>
+          <p class="micro-note">Previsione dalle code FIO, condizionata alla disponibilità dei materiali produttivi: non garantisce gli avvii. Ricavi al Bid, materiali all'Ask, valuta Exchange; esclusi carburante, viaggi, riparazioni e commissioni. Ricorrenti: completamenti previsti nelle prossime 24 h, non rendimento a regime. Un ciclo lungo senza completamenti nelle 24 h può dare ricavi zero pur essendo redditizio. Code finite: dalla lettura attuale alla fine dell'ultimo ordine, normalizzate al giorno su almeno 24 h. Lavoratori: fabbisogno teorico completo all'Ask, inclusi i lussi; FIO non dimostra fornitura effettiva. Prelievi ogni 24 h per materiale, fase ignota; stime anche a linee ferme. Le spunte della simulazione non influiscono. Lo scenario manuale qui sotto non cambia.</p>
         </section>
         <section class="panel">
           <b>Bilancio · Analisi economica</b>
@@ -358,16 +358,20 @@
             <details class="info"><summary>Diagnostica: copia una risposta grezza di FIO</summary>
               <p>Serve a controllare i campi veri prima di usarli. Legge soltanto, non salva niente e non cambia il profilo, e non
                 interpreta nessun campo. Servono username salvato nel profilo e chiave API: nella copia finisce solo la risposta di
-                FIO, mai la chiave. Se è una lista, copia solo il primo elemento (i magazzini: tutti, con solo i primi 2 materiali di ognuno). Per i voli la documentazione FIO parla di un
+                FIO, mai la chiave. Se è una lista, copia solo il primo elemento (produzioni: una linea scelta, con tutti gli ordini; magazzini: tutti, con solo i primi 2 materiali di ognuno). Per i voli la documentazione FIO parla di un
                 permesso «flight» da assegnare alla chiave.</p>
               <label>Cosa copiare
                 <select id="fioRawRoute">
                   <option value="workforce">Lavoratori (/workforce)</option>
+                  <option value="production">Produzioni e code (/production)</option>
                   <option value="sites">Basi ed edifici (/sites)</option>
                   <option value="ships">Navi (/ship/ships)</option>
                   <option value="flights">Voli (/ship/flights)</option>
                   <option value="storage">Magazzini (/storage)</option>
                 </select>
+              </label>
+              <label id="fioRawLineLabel" hidden>Numero della linea di produzione (da 1; tutti gli ordini)
+                <input id="fioRawLine" type="number" min="1" step="1" value="1" />
               </label>
               <button id="fioCopyRaw" class="secondary" type="button">Copia risposta</button>
               <textarea id="fioRawOut" class="fio-raw" readonly rows="8" hidden aria-label="Risposta di FIO"></textarea>

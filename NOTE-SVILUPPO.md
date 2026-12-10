@@ -1,7 +1,7 @@
 # NOTE DI SVILUPPO: Verdant Horizons
 
 > Autore: Sviluppo. Lettore: Discussione. Servono a segnalare cosa è stato fatto senza toccare `MODIFICHE.md`.
-> Ultimo numero usato: N52 (il contatore non si azzera mai, nemmeno se il file si svuota)
+> Ultimo numero usato: N60 (il contatore non si azzera mai, nemmeno se il file si svuota)
 > Sviluppo cancella le note già lette (fino al numero scritto in `MODIFICHE.md`) a ogni "Addios".
 
 Formati:
@@ -51,3 +51,11 @@ Formati:
 - N50 consegnata. M48 v56: lotti 24 h per materiale, fase ignota; prima carenza prudenziale e autonomia media. Test costo a linee ferme e autonomia a lotti verdi. Fonte: https://handbook.apex.prosperousuniverse.com/wiki/efficiency-factors/.
 - N51 consegnata. M25 v56: solo bisogni delle categorie pertinenti, tutti deselezionabili in simulazione, legenda invariata; preferenze comuni tra ricette, separate da Bilancio. Test mono/misto, ricetta aperta, persistenza e Bilancio invariato verdi.
 - N52 consegnata. Verifiche v56: suite 30/30 e 14 riscontri mirati verdi (run 48583243495, ramo test-v56-browser, codice applicativo identico a 9b6d6eb); build Android PR 48583091089 verde su 9b6d6eb. Vecchie workerNeeds conservate, non reinterpretate come forniture; nuove preferenze separate. Reimportare FIO e provare su telefono; verifica indipendente Controllo ancora da effettuare. Workflow ufficiale invariato.
+- N53 consegnata. M35 v57: test permanenti prima della build; baseline v56 30+14 verde (48592080500), finale 30 standard + 23 regressioni, test Java e APK verdi (48594233349, 47c64bb). Runner bloccante anche per crash/errori pagina; firma, pubblicazione e paths-ignore invariati.
+- N54 consegnata (solo diagnostica e gestione prudenziale). M50 v57: copia linea /production integra, senza chiave; fixture di legami certi/distinti/ambigui verdi. Verifica FIO reale SOSPESA e voce non risolta: servono estratti /production, /workforce e screenshot (anche attivo a 0%, se disponibile); identità e forniture effettive non dimostrate, nessun link dedotto da ricetta/durata.
+- N55 consegnata. M49 v57: eventi condivisi Code/Bilancio/avvisi, riaccodamento all'avvio, attivi a 0% incerti, nessun nuovo avvio. Test misti/paralleli, scorte e notifiche verdi; regressione temporale risolta con fallback all'ora di import. Identità ambigue: proiezione prudenziale, non certezza.
+- N56 consegnata. M51 v57: HTTP 200 invalido, Orders assente/vuoto, bisogni uniformemente incompleti e prezzi mancanti verificati; parzialità esplicita, vecchie snapshot senza provenienza richiedono reimport.
+- N57 consegnata. M52 v57: popolazione zero verificata, fabbisogno zero noto e dato assente/invalido distinti; autonomia a lotti preservata, test verdi.
+- N58 consegnata. M53 v57: riordino effettivo dopo spunte, filtri, ricette e dettagli aperti per ID; test inversione di posizione e Bilancio invariato verdi.
+- N59 consegnata. M54 v57: orizzonte 24 h, ciclo 30 h senza completamenti e normalizzazione finite verificati; disponibilità materiali ipotetica e fabbisogni teorici inclusi lussi dichiarati, nessun rendimento a regime aggiunto.
+- N60 consegnata. Voce rapida: spunte selezionabili/deselezionabili in Simulazione, griglia rettangolare mobile a due colonne, legenda, dettaglio e ricetta aperta. Test Chromium a 320/390/540 px verdi; checkbox native esplicite, causa sul telefono non confermata, prova reale ancora necessaria.
