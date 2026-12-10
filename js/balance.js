@@ -136,6 +136,10 @@ function renderAuto() {
     : "—";
   const block = (title, b) => {
     const warnings = [];
+    if (b.partial) warnings.push("Bilancio parziale/incompleto: ricavi e materiali sono subtotali disponibili; netto non determinabile.");
+    if (b.productionIncomplete) warnings.push("Dati FIO di produzione non disponibili.");
+    if (b.partialBases?.length) warnings.push("Basi incomplete: " + b.partialBases.join(", "));
+    for (const l of b.lines || []) for (const issue of l.issues || []) warnings.push(l.building + ": " + issue);
     for (const l of b.lines || []) for (const e of l.excluded) warnings.push(`manca il prezzo di ${e.missing.join(", ")}: un ordine ${l.building} (${e.recipe || "ricetta ignota"}) è fuori dal totale`);
     for (const t of b.workersMissing || []) warnings.push(`manca il prezzo di ${t}: costo dei lavoratori non calcolabile`);
     for (const t of b.workersInvalid || []) warnings.push(`consumo FIO mancante o incoerente per ${t}`);
@@ -150,10 +154,10 @@ function renderAuto() {
       .map((l) =>
         l.state === "ferma"
           ? `<div class="mini">${escapeHTML(l.building)} · ferma (nessuna produzione futura prevista): conta zero${l.stoppedEfficiency ? " · efficienza 0%" : ""}${l.finishedExcluded ? " · conclusi stimati esclusi: " + l.finishedExcluded : ""}</div>`
-          : `<div class="mini">${escapeHTML(l.building)} · ${escapeHTML(l.state)}${l.mixed ? " · misto: stima" : ""}, periodo ${escapeHTML(hoursText(l.period))} · ricavi ${m(l.revenue)}, materiali ${m(l.materials)} · ${l.orders} ordini${l.running ? ` (${l.running} in corso, contati interi)` : ""}${l.finishedExcluded ? " · conclusi stimati esclusi: " + l.finishedExcluded : ""}${l.ambiguous ? " · copia ricorrente equivalente: stima" : ""}${l.truncated ? " · limite simulazione raggiunto" : ""}${flags(l)}</div>`,
+          : `<div class="mini">${escapeHTML(l.building)} · ${escapeHTML(l.state)}${l.partial ? " · parziale" : ""}${l.mixed ? " · misto: stima" : ""}, periodo ${escapeHTML(hoursText(l.period))} · ricavi ${m(l.revenue)}, materiali ${m(l.materials)} · ${l.orders} ordini${l.running ? ` (${l.running} in corso, contati interi)` : ""}${l.finishedExcluded ? " · conclusi stimati esclusi: " + l.finishedExcluded : ""}${l.ambiguous ? " · copia ricorrente equivalente: stima" : ""}${l.truncated ? " · limite simulazione raggiunto" : ""}${flags(l)}</div>`,
       )
       .join("");
-    return `<div class="home-base"><b>${escapeHTML(title)}</b>
+    return `<div class="home-base"><b>${escapeHTML(title)}${b.partial ? " · parziale" : ""}</b>
 <div class="dash-auto-stats"><div><span>Ricavi</span><strong>${m(b.revenue)}</strong></div><div><span>Materiali</span><strong>${m(b.materials)}</strong></div><div><span>Lavoratori</span><strong>${m(b.workers)}</strong></div><p class="micro-note">Fabbisogno teorico completo (non consumo effettivo): ${escapeHTML(workerNote)}.</p><div><span>Netto</span><strong class="${b.net === null ? "" : b.net >= 0 ? "pos" : "neg"}">${m(b.net)}</strong></div></div>
 ${warnings.map((w) => `<div class="incomplete">${escapeHTML(w)}</div>`).join("")}${b.lines ? `<details class="info"><summary>Linee (${b.lines.length})</summary>${lineRows}</details>` : ""}</div>`;
   };

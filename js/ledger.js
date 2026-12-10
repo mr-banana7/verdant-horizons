@@ -98,6 +98,14 @@ export function lineLedger(line, now, price) {
     mixed:p.recurring && (p.flags.no>0 || p.flags.unknown>0),
     period:p.period, revenue:revenue*k, materials:materials*k,orders:counted,running:runningCounted,excluded,
     finishedExcluded:p.past, ambiguous:p.ambiguous,truncated:p.truncated,
+    partial: !!(excluded.length || p.truncated || p.flags.unknown || p.ambiguous || (line.fioOrders != null && line.fioOrders !== line.orders.length) || !Number.isFinite(line.efficiency)),
+    issues: [
+      ...(p.flags.unknown ? ["ricorrenza non disponibile"] : []),
+      ...(p.ambiguous ? ["identità delle copie ricorrenti non verificabile"] : []),
+      ...(p.truncated ? ["limite simulazione raggiunto"] : []),
+      ...(line.fioOrders != null && line.fioOrders !== line.orders.length ? ["ordini FIO non leggibili"] : []),
+      ...(!Number.isFinite(line.efficiency) ? ["efficienza FIO mancante; durata da ordini"] : []),
+    ],
   };
 }
 
@@ -158,6 +166,7 @@ export function autoBalance(snapshot, now, price, counts) {
     const revenue = lines.reduce((a, l) => a + l.revenue, 0);
     const materials = lines.reduce((a, l) => a + l.materials, 0);
     const workers = w?.cost ?? null;
+    const partial = workers === null || lines.some(l => l.partial) || (snapshot.productionStatus !== undefined && snapshot.productionStatus !== 200);
     return {
       planet: b.planet,
       lines,
@@ -169,18 +178,24 @@ export function autoBalance(snapshot, now, price, counts) {
       workersCounted: w?.counted || [],
       workersIncomplete: !w || w.incomplete,
       workersNoneSelected: !!w?.noneSelected,
-      net: workers === null ? null : revenue - materials - workers,
+      partial,
+      productionIncomplete: snapshot.productionStatus !== undefined && snapshot.productionStatus !== 200,
+      net: partial ? null : revenue - materials - workers,
     };
   });
   const sum = (k) => bases.reduce((a, b) => a + (b[k] ?? 0), 0);
   const basesWithoutWorkers = bases.filter((b) => b.workers === null).length;
+  const partial = bases.some(b => b.partial) || !bases.length;
   return {
     bases,
     total: {
       revenue: sum("revenue"),
       materials: sum("materials"),
       workers: basesWithoutWorkers ? null : sum("workers"),
-      net: basesWithoutWorkers ? null : sum("net"),
+      net: partial ? null : sum("net"),
+      partial,
+      productionIncomplete: bases.some(b => b.productionIncomplete),
+      partialBases: bases.filter(b => b.partial).map(b => b.planet || "Base"),
       basesWithoutWorkers,
       workersCounted: [...new Set(bases.flatMap((b) => b.workersCounted))].sort(),
       workersNoneSelected: bases.length > 0 && bases.every((b) => b.workersNoneSelected),
