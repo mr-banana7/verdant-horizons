@@ -448,35 +448,10 @@ function workerDetailHtml(r) {
   return `<div class="micro-note">Stima per ${factor === null ? "giorno (ciclo non determinabile)" : "ciclo"}, per edificio · costo imputato al Netto (Ask, valuta Exchange). Prelievi ogni 24 h per risorsa; costo medio ripartito sul ciclo, non orario reale.</div>${lines}${r.workerMissingTypes.length ? '<div class="mini">Dati mancanti per altri tipi di lavoratori: il dettaglio può essere incompleto.</div>' : ""}`;
 }
 
+// Recompute the complete filtered ranking, including recipes outside the visible limit.
 function refreshWorkerMargins() {
-  const s = readSettings();
-  const choice = needChoice();
-  document.querySelectorAll("#productionView [data-need]").forEach((el) => {
-    el.checked = counts({ ticker: el.dataset.need, essential: el.dataset.essential === "true" }, choice);
-  });
-  const calculated = new Map();
-  for (const row of $("prodResults").querySelectorAll(".recipe-row")) {
-    const id = row.dataset.recipeId;
-    if (!calculated.has(id)) {
-      const recipe = findRecipe(id);
-      if (recipe) calculated.set(id, calcRecipe(recipe, s));
-    }
-    const r = calculated.get(id);
-    if (!r) continue;
-    row.querySelector("[data-worker-net]").innerHTML = netHtml(r);
-    row.querySelector("[data-worker-gross]").innerHTML = `<b>Lordo</b><span>per ciclo <strong>${fmt(r.margin)}</strong></span><span>per ora/edificio <strong>${fmt(r.perHour)}</strong></span>`;
-    row.querySelector("[data-worker-sim]").innerHTML = simulationHtml(r);
-    const sort = $("prodSort").value;
-    const value = sort === "margin" ? r.margin : r.perHour;
-    const badge = row.querySelector(".rr-value");
-    badge.textContent = value === null ? "—" : money(value) + (sort === "margin" ? "/ciclo" : "/h");
-    badge.className = "rr-value " + (value === null ? "" : value >= 0 ? "pos" : "neg");
-    row.querySelector("[data-worker-total]").textContent = fmt(r.total);
-    row.querySelector("[data-worker-counted]").textContent = countedHtml(r);
-    row.querySelector("[data-worker-detail]").innerHTML = workerDetailHtml(r);
-  }
+  renderProduction(true);
 }
-
 function card(r, s, sort) {
   const value = sort === "margin" ? r.margin : r.perHour;
   const cls = value === null ? "" : value >= 0 ? "pos" : "neg";
@@ -492,16 +467,19 @@ ${r.complete ? "" : '<div class="incomplete">Prezzi incompleti: margine non calc
 <div class="micro-note">Netto = lordo meno il costo medio stimato dei beni durante il ciclo (Ask). Esclusi carburante, viaggi e riparazioni. È una stima: fabbisogni teorici FIO, prelievi ogni 24 h anche a linee ferme e organico previsto dall'elenco edifici FIO.${fioEff(r)}</div></div></details>`;
 }
 
-function section(heading, subtitle, rows, s, sort) {
+function section(heading, subtitle, rows, s, sort, openIds = new Set()) {
+  const visible = rows.filter((r,i) => i < MAX_PER_SECTION || openIds.has(String(r.id)));
   const body = rows.length
-    ? rows.slice(0, MAX_PER_SECTION).map((r) => card(r, s, sort)).join("") +
-      (rows.length > MAX_PER_SECTION ? `<p class="micro-note">Mostrate le prime ${MAX_PER_SECTION} ricette di questa sezione.</p>` : "")
+    ? visible.map((r) => card(r, s, sort)).join("") +
+      (rows.length > MAX_PER_SECTION ? `<p class="micro-note">Mostrate le prime ${MAX_PER_SECTION} ricette di questa sezione, più quelle già aperte.</p>` : "")
     : '<div class="recipe-empty">Nessuna ricetta trovata.</div>';
   return `<section class="recipe-section"><h3>${heading} (${rows.length})</h3><p class="micro-note">${subtitle}</p>${body}</section>`;
 }
 
 export function renderProduction(preserveOpen = false) {
-  const open = preserveOpen === true ? [...$("prodResults").querySelectorAll(".recipe-row[open]")].map((el) => [Array.from(el.parentElement.parentElement.children).indexOf(el.parentElement), el.dataset.recipeId]) : [];
+  const open = preserveOpen === true ? [...$("prodResults").querySelectorAll(".recipe-row[open]")].map(el=>({section:[...$("prodResults").querySelectorAll(".recipe-section")].indexOf(el.closest(".recipe-section")), id:el.dataset.recipeId, detail:!!el.querySelector(".recipe-needs details[open]")})) : [];
+  const openIds = i => new Set(open.filter(o=>o.section===i).map(o=>o.id));
+  const focused = document.activeElement?.matches("[data-need]") ? {id:document.activeElement.closest(".recipe-row")?.dataset.recipeId, ticker:document.activeElement.dataset.need, section:[...$("prodResults").querySelectorAll(".recipe-section")].indexOf(document.activeElement.closest(".recipe-section"))} : null;
   const summary = $("prodSummary");
   const target = $("prodResults");
   const status = $("prodStatus");
@@ -557,14 +535,15 @@ export function renderProduction(preserveOpen = false) {
   const hideButton = !search && !building ? '<button type="button" class="secondary" data-prod-toggle="hide">Nascondi elenco</button>' : "";
   target.innerHTML =
     hideButton +
-    section("Ricette per produrre" + what, "Il materiale cercato compare tra i prodotti finali.", producers, s, sort) +
-    section("Ricette che utilizzano" + what, "Il materiale cercato compare tra gli ingredienti.", consumers, s, sort) +
-    (other.length ? section("Altre ricette corrispondenti", "Corrispondenze nel nome della ricetta o dell’edificio.", other, s, sort) : "");
-  for (const [sectionIndex, id] of open) {
-    const group = target.children[sectionIndex];
-    const row = group && [...group.querySelectorAll(".recipe-row")].find((el) => el.dataset.recipeId === id);
-    if (row) row.open = true;
+    section("Ricette per produrre" + what, "Il materiale cercato compare tra i prodotti finali.", producers, s, sort, openIds(0)) +
+    section("Ricette che utilizzano" + what, "Il materiale cercato compare tra gli ingredienti.", consumers, s, sort, openIds(1)) +
+    (other.length ? section("Altre ricette corrispondenti", "Corrispondenze nel nome della ricetta o dell’edificio.", other, s, sort, openIds(2)) : "");
+  const findRow=(section,id)=>[...(target.querySelectorAll(".recipe-section")[section]?.querySelectorAll(".recipe-row")||[])].find(el=>el.dataset.recipeId===id);
+  for (const entry of open) {
+    const row=findRow(entry.section,entry.id);
+    if(row){row.open=true;if(entry.detail)row.querySelector(".recipe-needs details").open=true;}
   }
+  if(focused) [...(findRow(focused.section,focused.id)?.querySelectorAll("[data-need]")||[])].find(el=>el.dataset.need===focused.ticker)?.focus({preventScroll:true});
 }
 
 /** Recipes that make / use a material, best margin per hour first (for the material sheet). */
