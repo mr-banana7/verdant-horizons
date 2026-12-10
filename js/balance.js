@@ -128,7 +128,7 @@ function renderAuto() {
     `Dati FIO aggiornati il ${Number.isFinite(at) ? new Date(at).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "?"}` +
     (old ? " (vecchi: gli ordini messi in coda dopo non compaiono)" : "") +
     `. Prezzi ${ex}${hasPrices ? "" : ": premi Aggiorna per scaricarli, senza prezzi nessun ordine è calcolabile"}.`;
-  const r = autoBalance(snap, now, price, () => true);
+  const r = autoBalance(snap, now, price);
   const cur = CURRENCY[ex] || "";
   // Italian grouping defaults to "min2" in some engines; force the thousands separator even at 4 digits.
   const m = (x) => Number.isFinite(x)
@@ -154,11 +154,11 @@ function renderAuto() {
       .map((l) =>
         l.state === "ferma" && !l.partial
           ? `<div class="mini">${escapeHTML(l.building)} · ferma (nessuna produzione futura prevista): conta zero${l.stoppedEfficiency ? " · efficienza 0%" : ""}${l.finishedExcluded ? " · conclusi stimati esclusi: " + l.finishedExcluded : ""}</div>`
-          : `<div class="mini">${escapeHTML(l.building)} · ${escapeHTML(l.state)}${l.partial ? " · parziale" : ""}${l.mixed ? " · misto: stima" : ""}, periodo ${escapeHTML(hoursText(l.period))} · ricavi ${m(l.revenue)}, materiali ${m(l.materials)} · ${l.orders} ordini${l.running ? ` (${l.running} in corso, contati interi)` : ""}${l.finishedExcluded ? " · conclusi stimati esclusi: " + l.finishedExcluded : ""}${l.ambiguous ? " · identità ricorrenze incerta: stima" : ""}${l.truncated ? " · limite simulazione raggiunto" : ""}${flags(l)}</div>`,
+          : `<div class="mini">${escapeHTML(l.building)} · ${escapeHTML(l.state)}${l.partial ? " · parziale" : ""}${l.mixed ? " · misto: stima" : ""}, ${l.recurring ? "orizzonte 24 h (non a regime)" : "periodo effettivo " + escapeHTML(hoursText(l.horizon ?? l.period)) + "; normalizzato su " + escapeHTML(hoursText(l.period))} · ricavi ${m(l.revenue)}, materiali ${m(l.materials)} · ${l.orders} ordini${l.running ? ` (${l.running} in corso, contati interi)` : ""}${l.finishedExcluded ? " · conclusi stimati esclusi: " + l.finishedExcluded : ""}${l.ambiguous ? " · identità ricorrenze incerta: stima" : ""}${l.truncated ? " · limite simulazione raggiunto" : ""}${flags(l)}</div>`,
       )
       .join("");
     return `<div class="home-base"><b>${escapeHTML(title)}${b.partial ? " · parziale" : ""}</b>
-<div class="dash-auto-stats"><div><span>Ricavi</span><strong>${m(b.revenue)}</strong></div><div><span>Materiali</span><strong>${m(b.materials)}</strong></div><div><span>Lavoratori</span><strong>${m(b.workers)}</strong></div><p class="micro-note">Fabbisogno teorico completo (non consumo effettivo): ${escapeHTML(workerNote)}.</p><div><span>Netto</span><strong class="${b.net === null ? "" : b.net >= 0 ? "pos" : "neg"}">${m(b.net)}</strong></div></div>
+<div class="dash-auto-stats"><div><span>Ricavi</span><strong>${m(b.revenue)}</strong></div><div><span>Materiali</span><strong>${m(b.materials)}</strong></div><div><span>Lavoratori</span><strong>${m(b.workers)}</strong></div><p class="micro-note">Fabbisogno teorico completo, inclusi lussi (non consumo effettivo): ${escapeHTML(workerNote)}.</p><div><span>Netto</span><strong class="${b.net === null ? "" : b.net >= 0 ? "pos" : "neg"}">${m(b.net)}</strong></div></div>
 ${warnings.map((w) => `<div class="incomplete">${escapeHTML(w)}</div>`).join("")}${b.lines ? `<details class="info"><summary>Linee (${b.lines.length})</summary>${lineRows}</details>` : ""}</div>`;
   };
   const t = r.total;

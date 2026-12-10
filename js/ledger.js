@@ -33,7 +33,7 @@ export function projectLine(line, now) {
   const done=p.items.filter(it=>!it.uncertain&&it.end>now&&(!recurring||it.end<=now+DAY));
   const last=done.reduce((t,it)=>Math.max(t,it.end),now);
   const past=p.items.filter(it=>!it.uncertain&&it.end<=now&&!(it.order.recurringKnown===true&&it.order.recurring===true)).length;
-  return {...p,done,past,period:recurring?DAY:Math.max(DAY,last-now)};
+  return {...p,done,past,horizon:recurring?DAY:last-now,period:recurring?DAY:Math.max(DAY,last-now)};
 }
 
 export function lineLedger(line, now, price) {
@@ -55,10 +55,10 @@ export function lineLedger(line, now, price) {
   const noKnownValues = counted === 0 && (excluded.length || p.truncated || p.flags.unknown || p.ambiguous || p.uncertainActive || !ordersComplete || (!Number.isFinite(line.efficiency) || line.efficiency < 0) || line.capacityKnown !== true);
   return {
     building:line.building,
-    state:p.uncertainActive?"attivi FIO a efficienza zero: completamento non verificabile":p.recurring?"previsione ricorrente nelle prossime 24 h":p.flags.unknown?"ricorrenza non disponibile: periodo non ricorrente (stima)":p.done.length?"fino alla fine degli ordini":"ferma",
+    state:p.uncertainActive?"attivi FIO a efficienza zero: completamento non verificabile":p.recurring?p.done.length?"previsione ricorrente nelle prossime 24 h":"previsione prossime 24 h: nessun completamento, non redditività a regime":p.flags.unknown?"ricorrenza non disponibile: periodo non ricorrente (stima)":p.done.length?"fino alla fine degli ordini":"ferma",
     recurring:p.recurring, recurringFlags:p.flags,
     mixed:p.recurring && (p.flags.no>0 || p.flags.unknown>0),
-    period:p.period, revenue:noKnownValues ? null : revenue*k, materials:noKnownValues ? null : materials*k,orders:counted,running:runningCounted,excluded,
+    period:p.period, horizon:p.horizon, revenue:noKnownValues ? null : revenue*k, materials:noKnownValues ? null : materials*k,orders:counted,running:runningCounted,excluded,
     finishedExcluded:p.past, ambiguous:p.ambiguous,truncated:p.truncated,
     partial: !!(excluded.length || p.truncated || p.flags.unknown || p.ambiguous || p.uncertainActive || !ordersComplete || (!Number.isFinite(line.efficiency) || line.efficiency < 0) || line.capacityKnown !== true),
     issues: [
