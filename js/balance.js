@@ -154,7 +154,7 @@ function renderAuto() {
       .map((l) =>
         l.state === "ferma" && !l.partial
           ? `<div class="mini">${escapeHTML(l.building)} · ferma (nessuna produzione futura prevista): conta zero${l.stoppedEfficiency ? " · efficienza 0%" : ""}${l.finishedExcluded ? " · conclusi stimati esclusi: " + l.finishedExcluded : ""}</div>`
-          : `<div class="mini">${escapeHTML(l.building)} · ${escapeHTML(l.state)}${l.partial ? " · parziale" : ""}${l.mixed ? " · misto: stima" : ""}, periodo ${escapeHTML(hoursText(l.period))} · ricavi ${m(l.revenue)}, materiali ${m(l.materials)} · ${l.orders} ordini${l.running ? ` (${l.running} in corso, contati interi)` : ""}${l.finishedExcluded ? " · conclusi stimati esclusi: " + l.finishedExcluded : ""}${l.ambiguous ? " · copia ricorrente equivalente: stima" : ""}${l.truncated ? " · limite simulazione raggiunto" : ""}${flags(l)}</div>`,
+          : `<div class="mini">${escapeHTML(l.building)} · ${escapeHTML(l.state)}${l.partial ? " · parziale" : ""}${l.mixed ? " · misto: stima" : ""}, periodo ${escapeHTML(hoursText(l.period))} · ricavi ${m(l.revenue)}, materiali ${m(l.materials)} · ${l.orders} ordini${l.running ? ` (${l.running} in corso, contati interi)` : ""}${l.finishedExcluded ? " · conclusi stimati esclusi: " + l.finishedExcluded : ""}${l.ambiguous ? " · identità ricorrenze incerta: stima" : ""}${l.truncated ? " · limite simulazione raggiunto" : ""}${flags(l)}</div>`,
       )
       .join("");
     return `<div class="home-base"><b>${escapeHTML(title)}${b.partial ? " · parziale" : ""}</b>
