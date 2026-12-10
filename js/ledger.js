@@ -33,9 +33,11 @@ function orderValue(order, price) {
  * queued, counts whole. Per day = total / days of the period.
  */
 export function lineLedger(line, now, price) {
-  const active = line.orders.filter((o) => !o.halted);
-  if (!active.length) return { building: line.building, state: "ferma", revenue: 0, materials: 0, orders: 0, excluded: [] };
-  const s = scheduleLine(line, now);
+  // Only definite or estimated future work belongs in the forecast. Keep unknown recurrence explicit.
+  const active = line.orders.filter((o) => !o.halted && !(o.recurringKnown === true && o.recurring === false && o.started && (o.completion ?? o.started + o.durationMs) <= now));
+  const finishedExcluded = line.orders.filter((o) => !o.halted && o.recurringKnown === true && o.recurring === false && o.started && (o.completion ?? o.started + o.durationMs) <= now).length;
+  if (!active.length) return { building: line.building, state: "ferma", revenue: 0, materials: 0, orders: 0, excluded: [], finishedExcluded };
+  const s = scheduleLine({ ...line, orders: active }, now);
   const recurringFlags = {
     yes: active.filter((o) => o.recurringKnown === true && o.recurring === true).length,
     no: active.filter((o) => o.recurringKnown === true && o.recurring === false).length,
@@ -64,6 +66,7 @@ export function lineLedger(line, now, price) {
     state: recurring ? "giro" : recurringFlags.unknown ? "ricorrenza non disponibile: periodo non ricorrente (stima)" : "fino alla fine degli ordini",
     recurring,
     recurringFlags,
+    finishedExcluded,
     mixed: recurring && active.some((o) => !o.recurring), // the round counts also orders that in the game run once
     period,
     revenue: revenue * k,
