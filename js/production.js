@@ -178,15 +178,28 @@ function recipeNeedControls(building) {
   return controls ? `<div class="micro-note">Bisogni dei lavoratori · scelta comune a tutte le ricette e al Bilancio, salvata sul dispositivo. Di partenza contano solo gli essenziali.</div><div class="micro-note">I pallini indicano i tipi che usano il bene secondo i bisogni FIO; il costo della ricetta dipende dai lavoratori dell'edificio.</div>${controls}` : "";
 }
 
-/** The needs of each worker type as FIO reported them for the company's bases (from M5), or null. */
+/** Merge per-100 demand by type/ticker, never populations or per-base totals.
+ * Conflicting or incomplete definitions are exposed instead of picking an arbitrary base.
+ * Context: all company bases (same context as the building efficiency aggregate).
+ */
 function workerNeeds() {
-  for (const b of activeProfile()?.fioSnapshot?.bases || []) {
-    if (!b.workers) continue;
-    const needs = {};
-    for (const t of b.workers.types) needs[t.type] = t.needs;
-    return needs;
+  const bases = activeProfile()?.fioSnapshot?.bases || [];
+  const byType = new Map(), conflicts = new Set(), incomplete = new Set();
+  for (const base of bases) {
+    for (const t of base.workers?.types || []) {
+      if (!byType.has(t.type)) byType.set(t.type, new Map());
+      const map = byType.get(t.type);
+      if (base.workers.incomplete || t.needsIncomplete || !t.needs?.length) incomplete.add(t.type);
+      for (const n of t.needs || []) {
+        const previous = map.get(n.ticker);
+        if (previous && (previous.per100 !== n.per100 || previous.essential !== n.essential)) conflicts.add(t.type + ":" + n.ticker);
+        else if (!previous) map.set(n.ticker, { ...n, perInterval: null });
+      }
+    }
   }
-  return null;
+  if (!byType.size) return null;
+  const needs = Object.fromEntries([...byType].map(([type, map]) => [type, [...map.values()].map(n => conflicts.has(type + ":" + n.ticker) || incomplete.has(type) ? { ...n, per100: null } : n)]));
+  return needs;
 }
 
 /**
