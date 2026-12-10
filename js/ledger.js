@@ -91,20 +91,22 @@ export function lineLedger(line, now, price) {
     else {revenue+=v.revenue;materials+=v.materials;counted++;if(item.fio)runningCounted++;}
   }
   const k=DAY/p.period;
+  const noKnownValues = counted === 0 && (excluded.length || p.truncated || p.flags.unknown || (line.fioOrders != null && line.fioOrders !== line.orders.length) || !Number.isFinite(line.efficiency) || line.capacityKnown !== true);
   return {
     building:line.building,
     state:p.recurring?"previsione ricorrente nelle prossime 24 h":p.flags.unknown?"ricorrenza non disponibile: periodo non ricorrente (stima)":p.done.length?"fino alla fine degli ordini":"ferma",
     recurring:p.recurring, recurringFlags:p.flags,
     mixed:p.recurring && (p.flags.no>0 || p.flags.unknown>0),
-    period:p.period, revenue:revenue*k, materials:materials*k,orders:counted,running:runningCounted,excluded,
+    period:p.period, revenue:noKnownValues ? null : revenue*k, materials:noKnownValues ? null : materials*k,orders:counted,running:runningCounted,excluded,
     finishedExcluded:p.past, ambiguous:p.ambiguous,truncated:p.truncated,
-    partial: !!(excluded.length || p.truncated || p.flags.unknown || p.ambiguous || (line.fioOrders != null && line.fioOrders !== line.orders.length) || !Number.isFinite(line.efficiency)),
+    partial: !!(excluded.length || p.truncated || p.flags.unknown || p.ambiguous || (line.fioOrders != null && line.fioOrders !== line.orders.length) || !Number.isFinite(line.efficiency) || line.capacityKnown !== true),
     issues: [
       ...(p.flags.unknown ? ["ricorrenza non disponibile"] : []),
       ...(p.ambiguous ? ["identità delle copie ricorrenti non verificabile"] : []),
       ...(p.truncated ? ["limite simulazione raggiunto"] : []),
       ...(line.fioOrders != null && line.fioOrders !== line.orders.length ? ["ordini FIO non leggibili"] : []),
       ...(!Number.isFinite(line.efficiency) ? ["efficienza FIO mancante; durata da ordini"] : []),
+      ...(line.capacityKnown !== true ? ["capacità FIO non verificabile: reimporta"] : []),
     ],
   };
 }
@@ -163,8 +165,10 @@ export function autoBalance(snapshot, now, price, counts) {
   const bases = (snapshot?.bases || []).map((b) => {
     const lines = b.lines.map((l) => lineLedger(l, now, price));
     const w = workersCost(b, price, counts);
-    const revenue = lines.reduce((a, l) => a + l.revenue, 0);
-    const materials = lines.reduce((a, l) => a + l.materials, 0);
+    const productionUnknown = snapshot.productionStatus !== undefined && snapshot.productionStatus !== 200;
+    const subtotal = key => (!lines.length && productionUnknown || lines.length && lines.every(l => l[key] === null)) ? null : lines.reduce((a,l) => a + (l[key] ?? 0),0);
+    const revenue = subtotal("revenue");
+    const materials = subtotal("materials");
     const workers = w?.cost ?? null;
     const partial = workers === null || lines.some(l => l.partial) || (snapshot.productionStatus !== undefined && snapshot.productionStatus !== 200);
     return {
@@ -183,7 +187,7 @@ export function autoBalance(snapshot, now, price, counts) {
       net: partial ? null : revenue - materials - workers,
     };
   });
-  const sum = (k) => bases.reduce((a, b) => a + (b[k] ?? 0), 0);
+  const sum = (k) => !bases.length || bases.every(b => b[k] === null) ? null : bases.reduce((a,b) => a + (b[k] ?? 0),0);
   const basesWithoutWorkers = bases.filter((b) => b.workers === null).length;
   const partial = bases.some(b => b.partial) || !bases.length;
   return {

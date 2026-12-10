@@ -56,10 +56,10 @@ function readWorkers(site) {
     .map((w) => ({
       type: String(w?.WorkforceTypeName || "").slice(0, 20),
       population: num(w?.Population),
-      needsIncomplete: !Array.isArray(w?.WorkforceNeeds) || w.WorkforceNeeds.length > 40 || w.WorkforceNeeds.some((n) => !isTicker(code(n?.MaterialTicker))),
+      needsIncomplete: !Array.isArray(w?.WorkforceNeeds) || w.WorkforceNeeds.length > 40 || w.WorkforceNeeds.some((n) => !isTicker(code(n?.MaterialTicker)) || typeof n?.Essential !== "boolean") || new Set(w.WorkforceNeeds.map(n => code(n?.MaterialTicker))).size !== w.WorkforceNeeds.length,
       needs: (Array.isArray(w?.WorkforceNeeds) ? w.WorkforceNeeds : [])
         .slice(0, 40)
-        .map((n) => ({ ticker: code(n?.MaterialTicker), perInterval: num(n?.UnitsPerInterval), per100: num(n?.UnitsPerOneHundred), essential: !!n?.Essential }))
+        .map((n) => ({ ticker: code(n?.MaterialTicker), perInterval: num(n?.UnitsPerInterval), per100: num(n?.UnitsPerOneHundred), essential: !!n?.Essential, essentialKnown: typeof n?.Essential === "boolean" }))
         .filter((n) => isTicker(n.ticker)),
     }))
     .filter((t) => t.type && t.population !== null && t.population >= 0);
@@ -92,12 +92,12 @@ const sameText = (a, b) => !!a && !!b && String(a).toLowerCase() === String(b).t
 export function buildSnapshot(sites, storage, production, workforce = { status: 0 }) {
   const bases = sites.map((s) => ({ planet: s.planet, siteId: s.siteId, stocks: {}, stocksKnown: false, workers: null, lines: [] }));
   const baseFor = (siteId, ...names) => {
-    let b = bases.find((x) => x.siteId && x.siteId === siteId) || bases.find((x) => names.some((n) => sameText(x.planet, n)));
+    let b = bases.find((x) => x.siteId && x.siteId === siteId) || bases.find((x) => (!siteId || !x.siteId) && names.some((n) => sameText(x.planet, n)));
     if (!b) bases.push((b = { planet: String(names.find(Boolean) || "Base").slice(0, 80), siteId: String(siteId || ""), stocks: {}, stocksKnown: false, workers: null, lines: [] }));
     return b;
   };
 
-  const anyData = storage.status === 200 || production.status === 200;
+  const anyData = storage.status === 200 || production.status === 200 || workforce.status === 200;
   if (production.status === 200 && Array.isArray(production.data))
     for (const line of production.data.slice(0, 200)) {
       if (!line || typeof line !== "object") continue;
@@ -106,6 +106,7 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
       baseFor(line.SiteId, line.PlanetName, line.PlanetNaturalId, line.PlanetIdentifier).lines.push({
         building: buildingOf(line, orders),
         capacity: Math.max(1, Math.min(200, Math.floor(num(line.Capacity) || 1))),
+        capacityKnown: Number.isInteger(num(line.Capacity)) && num(line.Capacity) > 0 && num(line.Capacity) <= 200,
         efficiency: num(line.Efficiency),
         seenAt: fioTime(line.Timestamp), // when FIO last saw this line in the game
         fioOrders: raw.length, // orders as FIO sent them, to spot any the app could not read
@@ -128,8 +129,10 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
   if (workforce.status === 200 && Array.isArray(workforce.data))
     for (const w of workforce.data.slice(0, 30)) {
       if (!w || typeof w !== "object") continue;
-      const b = bases.find((x) => x.siteId && x.siteId === w.SiteId) || bases.find((x) => sameText(x.planet, w.PlanetName) || sameText(x.planet, w.PlanetNaturalId));
-      if (b) b.workers = readWorkers(w);
+      // An explicit SiteId must match; never merge different bases sharing a planet name.
+      const b = w.SiteId ? bases.find(x => x.siteId === w.SiteId) : bases.find(x => sameText(x.planet,w.PlanetName) || sameText(x.planet,w.PlanetNaturalId));
+      if (b) b.workers = b.workers ? { ...b.workers, incomplete: true } : readWorkers(w);
+      else if (w.SiteId) bases.push({planet:String(w.PlanetName || "Base").slice(0,80),siteId:w.SiteId,stocks:{},stocksKnown:false,workers:readWorkers(w),lines:[]});
     }
 
   return {
@@ -137,7 +140,7 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
     productionStatus: production.status,
     storageStatus: storage.status,
     workforceStatus: workforce.status,
-    bases: anyData ? bases.filter((b) => b.lines.length || b.stocksKnown) : [],
+    bases: anyData ? bases : [],
   };
 }
 
