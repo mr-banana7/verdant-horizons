@@ -97,7 +97,7 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 
 ## Novità della v57
 - **M35:** test browser permanenti in CI prima della build, con regressioni economiche v56 e controlli v57.
-- **M49–M50:** motore condiviso tra Code, Bilancio e avvisi scorte; diagnostica della linea di produzione completa, ricorrenze non verificate esplicitamente incerte; attivi a efficienza zero non considerati completati.
+- **M49–M50:** motore condiviso tra Code, Bilancio e avvisi scorte; diagnostica della linea di produzione completa, ricorrenze non verificate esplicitamente incerte; attivi a efficienza zero non considerati completati. M50: verifica sui dati FIO reali ancora aperta.
 - **M51–M52:** risposta FIO invalida o incompleta distinta da zero verificato, fabbisogni e autonomia non determinabili se mancano dati.
 - **M53–M54:** ordinamento aggiornato senza chiudere ricetta/dettagli; orizzonti di previsione e ipotesi dichiarati nel Bilancio.
 - **UI Produzione:** spunte native e griglia mobile di due colonne, con legenda e dettaglio conservati.
