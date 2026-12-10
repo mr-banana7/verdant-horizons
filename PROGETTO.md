@@ -78,7 +78,8 @@ Controllo all'avvio legge solo quello che serve alla verifica.
 - Apri solo i file che servono: parti dalla mappa (sezione 3) e dal file che ti indico.
 - Ricerche web solo per fatti esterni che servono alla decisione: brevi, con fonte. Niente analisi lunghe non richieste.
 - Modello leggero con impegno basso per quasi tutto. Il più potente per architettura, bug che resistono, refactoring su molti file, discussioni di design con un obiettivo preciso. Dimmi in una riga se conviene cambiare e aspetta: tu non puoi farlo.
-- Limiti di messaggi (i miei, non le tue risposte): Sviluppo 20, Discussione 25 (dal 9/12/2026, prima 30 e 50: il contesto si rilegge a ogni messaggio, due chat corte costano meno di una lunga), modificabili. Dopo una compattazione il conteggio è approssimativo. Al limite avvisami e proponi "Addios".
+- Limiti indicativi di messaggi dell’utente per sessione: Sviluppo 20, Discussione 30, Controllo 25 (modificabili).
+- Contatore obbligatorio per tutti i ruoli: ogni risposta termina con «Ruolo · Messaggio N/L». N conta solo i messaggi dell’utente, a partire da 1 nella nuova chat; L è il limite del ruolo. Dopo una compattazione, se incerto, usa ~N senza inventare un conteggio esatto. Avvisa all’80% (Sviluppo 16, Discussione 24, Controllo 20); al limite proponi «Addios», senza interrompere un’attività in corso. Il contatore continua oltre il limite fino alla chiusura.
 - Chiudi prima se ripeti cose già dette o dimentichi decisioni già prese.
 
 ## 5b. Ruoli delle chat
