@@ -64,7 +64,9 @@ function readWorkers(site) {
         .filter((n) => isTicker(n.ticker)),
     }))
     .filter((t) => t.type && t.population !== null && t.population >= 0);
-  return types.length ? { seenAt: fioTime(site?.Timestamp), types, incomplete: types.length !== site.Workforces.length } : null;
+  // A workforce category is unique within a site. Do not double its population if FIO repeats it.
+  const unique = [...new Map(types.map(t => [t.type,t])).values()];
+  return unique.length ? { seenAt: fioTime(site?.Timestamp), types: unique, incomplete: unique.length !== site.Workforces.length } : null;
 }
 
 /** FIO "Timestamp" of a line (ISO, usually UTC without "Z") in ms, or null. */
