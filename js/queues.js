@@ -15,7 +15,7 @@ const OLD_SNAPSHOT_MS = 6 * 3600e3;
 
 // ---- Parsing FIO data into a compact snapshot ----
 
-const num = (v) => (v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v)) ? Number(v) : null);
+const num = (v) => ((typeof v === "number" || typeof v === "string" && v.trim() !== "") && Number.isFinite(Number(v)) ? Number(v) : null);
 
 const parts = (raw) =>
   (Array.isArray(raw) ? raw : [])
@@ -50,6 +50,26 @@ function readOrder(o) {
  * A field that is missing or not a number is dropped, never replaced by a guess.
  */
 export const WORKER_INTERVAL_MS = 86400e3;
+
+// Expected material sets from the verified v56 workforce model; no new coefficients.
+const EXPECTED_NEEDS = {
+  PIONEER:["DW","RAT","OVE","PWO","COF"],
+  SETTLER:["DW","RAT","EXO","PT","REP","KOM"],
+  TECHNICIAN:["DW","RAT","MED","HMS","SCN","ALE","SC"],
+  ENGINEER:["DW","FIM","MED","HSS","PDA","GIN","VG"],
+  SCIENTIST:["DW","MEA","MED","LC","WS","WIN","NST"],
+};
+export function needsComplete(type, needs) {
+  const expected=Object.hasOwn(EXPECTED_NEEDS,type)?EXPECTED_NEEDS[type]:null;
+  if(!expected||!Array.isArray(needs)||needs.length!==expected.length)return false;
+  const keys=new Set(needs.map(n=>n.ticker));
+  return expected.every(t=>keys.has(t))&&needs.every(n=>Number.isFinite(n.per100)&&n.per100>=0&&typeof n.essential==="boolean"&&n.essentialKnown!==false);
+}
+export function demandComplete(t) {
+  if(!Number.isFinite(t.population)||t.population<0)return false;
+  if(t.population===0)return true;
+  return !t.needsIncomplete&&needsComplete(t.type,t.needs)&&t.needs.every(n=>Number.isFinite(n.perInterval)&&n.perInterval>=0&&!(n.perInterval===0&&n.per100>0));
+}
 
 function readWorkers(site) {
   const types = (Array.isArray(site?.Workforces) ? site.Workforces : [])
@@ -102,9 +122,11 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
   };
 
   const anyData = storage.status === 200 || production.status === 200 || workforce.status === 200;
+  const productionComplete = production.status===200 && Array.isArray(production.data) && production.data.length<=200 &&
+    production.data.every(line=>line&&typeof line==="object"&&!Array.isArray(line)&&(line.SiteId||line.PlanetName||line.PlanetNaturalId||line.PlanetIdentifier));
   if (production.status === 200 && Array.isArray(production.data))
     for (const line of production.data.slice(0, 200)) {
-      if (!line || typeof line !== "object") continue;
+      if (!line || typeof line !== "object" || Array.isArray(line)) continue;
       const raw = Array.isArray(line.Orders) ? line.Orders : [];
       const orders = raw.slice(0, 200).map(readOrder).filter(Boolean);
       baseFor(line.SiteId, line.PlanetName, line.PlanetNaturalId, line.PlanetIdentifier).lines.push({
@@ -113,7 +135,8 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
         capacityKnown: Number.isInteger(num(line.Capacity)) && num(line.Capacity) > 0 && num(line.Capacity) <= 200,
         efficiency: num(line.Efficiency),
         seenAt: fioTime(line.Timestamp), // when FIO last saw this line in the game
-        fioOrders: raw.length, // orders as FIO sent them, to spot any the app could not read
+        ordersKnown: Array.isArray(line.Orders),
+        fioOrders: Array.isArray(line.Orders) ? raw.length : null, // absent Orders is not a known empty queue
         orders,
       });
     }
@@ -142,6 +165,7 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
   return {
     syncedAt: new Date().toISOString(),
     productionStatus: production.status,
+    productionComplete,
     storageStatus: storage.status,
     workforceStatus: workforce.status,
     bases: anyData ? bases : [],
@@ -402,6 +426,7 @@ function lineCard({ line, s, state, title, warnings, hasWorkers }, now) {
     s.stopped ? "Efficienza 0%: nessun nuovo avvio previsto" : "",
     s.truncated ? "Limite della proiezione raggiunto" : "",
     s.halted ? `⚠ ${s.halted === 1 ? "1 ordine sospeso" : s.halted + " ordini sospesi"}` : "",
+    line.ordersKnown !== true ? "⚠ Lista ordini FIO non disponibile: reimporta" : "",
     line.fioOrders - line.orders.length === 1 ? "⚠ 1 ordine di FIO non leggibile" : line.fioOrders > line.orders.length ? `⚠ ${line.fioOrders - line.orders.length} ordini di FIO non leggibili` : "",
   ]
     .filter(Boolean)

@@ -3,7 +3,7 @@
 import { getArray } from "./api.js";
 import { market, recipes, price, emit, on } from "./state.js";
 import { KEYS, activeProfile } from "./store.js";
-import { WORKER_INTERVAL_MS } from "./queues.js";
+import { WORKER_INTERVAL_MS, needsComplete } from "./queues.js";
 import { showView } from "./nav.js";
 import { $, code, dateValue, escapeHTML, fillSelect, money, readJSON, validNum, writeJSON } from "./util.js";
 
@@ -280,10 +280,8 @@ function workerCost(building, simulated = false) {
   }
   for (const [type, n] of Object.entries(staff)) {
     if (!(n > 0)) continue;
-    if (!needs[type]?.length) {
-      missingTypes.push(type.toLowerCase());
-      continue;
-    }
+    if (!needsComplete(type, needs[type])) missingTypes.push(type.toLowerCase());
+    if (!needs[type]?.length) continue;
     for (const need of needs[type].filter(chosenNeed)) {
       selected.add(need.ticker);
       if (!Number.isFinite(need.per100) || need.per100 < 0) {
@@ -301,7 +299,7 @@ function workerCost(building, simulated = false) {
     }
   }
   const problems = [];
-  if (missingTypes.length) problems.push("FIO non ha ancora i bisogni dei " + missingTypes.join(", "));
+  if (missingTypes.length) problems.push("FIO non ha un elenco completo o valido dei bisogni dei " + missingTypes.join(", "));
   if (invalid.size) problems.push("consumo FIO non disponibile per " + [...invalid].sort().join(", "));
   if (missing.size) problems.push("manca il prezzo di " + [...missing].sort().join(", "));
   const result = { counted: [...counted].sort(), selected: [...selected].sort(), details, missingTypes };
