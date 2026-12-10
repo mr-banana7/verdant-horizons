@@ -116,6 +116,24 @@ with sync_playwright() as p:
     expect(row).to_have_attribute("open","")
     expect(row.locator(".worker-legend > span")).to_have_count(5)
     expect(row.locator("input[data-need]")).to_have_count(5)
+    for width in (320,390,540):
+        page.set_viewport_size({"width":width,"height":844})
+        grid=row.locator(".need-grid")
+        assert grid.evaluate("(e)=>getComputedStyle(e).gridTemplateColumns.split(' ').length")==2
+        boxes=row.locator(".need-option").evaluate_all("(els)=>els.map(e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})")
+        assert len(boxes)==5 and abs(boxes[0][1]-boxes[1][1])<1 and boxes[2][1]>boxes[0][1] and abs(boxes[2][1]-boxes[3][1])<1
+        assert all(abs(b[2]-boxes[0][2])<1 and b[3]>=44 for b in boxes)
+        assert row.locator("input[data-need]").evaluate_all("(els)=>els.every(e=>e.getBoundingClientRect().width>=18 && e.getBoundingClientRect().height>=18 && !e.disabled && getComputedStyle(e).visibility==='visible')")
+    page.set_viewport_size({"width":390,"height":844})
+    detail=row.locator(".recipe-needs details")
+    detail.locator("summary").click()
+    toggle(row,"COF",True)
+    expect(row.locator('input[data-need="COF"]')).to_be_checked()
+    expect(detail).to_have_attribute("open","")
+    toggle(row,"COF",False)
+    expect(row.locator('input[data-need="COF"]')).not_to_be_checked()
+    expect(detail).to_have_attribute("open","")
+    print("OK v57 UI: griglia 2 colonne a 320/390/540px, spunte native e dettaglio aperto")
     expect(row.locator('input[data-need="EXO"]')).to_have_count(0)
     expect(page.locator("#prodNeeds")).to_have_count(0)
     expect(sim_text(row)).to_contain_text("79,44%")
@@ -125,6 +143,32 @@ with sync_playwright() as p:
     expect(sim_text(row)).to_contain_text("100,00%")
     approx(gross(row),full_gross/6)
     print("OK M41: essenziali 79,44%, tutti 100%, costo e durata ricalcolati")
+    # M53: with both categories supplied, MFK ranks ahead of MCG; excluding EXO reverses it.
+    page.fill("#prodSearch","H2O")
+    page.select_option("#prodSort","marginHour")
+    group=page.locator("#prodResults .recipe-section").nth(1)
+    mcg=group.locator(".recipe-row").filter(has_text="BMP 10 MCG")
+    mfk=group.locator(".recipe-row").filter(has_text="PPF 10 MFK")
+    expect(mcg).to_have_count(1)
+    expect(mfk).to_have_count(1)
+    mfk.locator(":scope > summary").click()
+    mfk.locator(".recipe-needs details summary").click()
+    def positions():
+        return group.locator(".recipe-row > summary").all_text_contents()
+    def before(a,b):
+        values=positions()
+        return next(i for i,v in enumerate(values) if a in v)<next(i for i,v in enumerate(values) if b in v)
+    assert before("PPF","BMP"),positions()
+    toggle(mfk,"EXO",False)
+    assert before("BMP","PPF"),positions()
+    expect(mfk.locator(".recipe-needs details")).to_have_attribute("open","")
+    expect(page.locator("#prodSearch")).to_have_value("H2O")
+    expect(page.locator("#prodSort")).to_have_value("marginHour")
+    toggle(mfk,"EXO",True)
+    assert before("PPF","BMP"),positions()
+    assert balance_values()==initial_balance
+    row=open_recipe("MCG")
+    print("OK M53: inversione reale classifica, filtri, ricetta/dettaglio aperti e Bilancio invariato")
     toggle(row,"DW",False)
     expect(sim_text(row)).to_contain_text("essenziali esclusi: DW")
     assert 0<gross(row)<full_gross/6
@@ -187,10 +231,21 @@ with sync_playwright() as p:
     row=open_recipe("MCG")
     expect(row.locator("[data-worker-net]")).to_contain_text("manca il prezzo di COF")
     print("OK M41/M47: prezzo mancante esplicito")
+    # M50 diagnostic: the selected line is copied in full, without the API key.
+    nav("profilesView")
+    page.locator("details.info").filter(has_text="Diagnostica: copia una risposta grezza di FIO").locator("summary").click()
+    page.select_option("#fioRawRoute","production")
+    page.fill("#fioRawLine","2")
+    page.fill("#fioSessionKey",fixtures.KEY)
+    page.click("#fioCopyRaw")
+    expect(page.locator("#fioRawOut")).to_be_visible()
+    copied=page.locator("#fioRawOut").input_value()
+    assert json.loads(copied)==[production[1]] and fixtures.KEY not in copied
+    print("OK M50: diagnostica linea selezionata integra e senza chiave")
     # Pure calculations imported from the real served JS modules, exercised in Chromium.
     results=page.evaluate("""async () => {
       const {lineLedger,projectLine,autoBalance}=await import('./js/ledger.js');
-      const {buildSnapshot,workerSupply}=await import('./js/queues.js');
+      const {buildSnapshot,workerSupply,productionEvents,simulateLine,scheduleLine,stockWarnings}=await import('./js/queues.js');
       const H=3600000, now=100*H;
       const o=(h,recurring,started=null,completion=null,recipe='R',ticker='RAT')=>({recipe,started,completion,recurring,recurringKnown:recurring!==null,durationMs:h*H,outputs:[{ticker,amount:1}],inputs:[]});
       const line=(orders,capacity=1,seenAt=now,efficiency=1)=>({building:'FRM',capacity,capacityKnown:true,seenAt,efficiency,orders,ordersKnown:true,fioOrders:orders.length});
@@ -232,6 +287,50 @@ with sync_playwright() as p:
       const duplicate=wf('a',100);duplicate.Workforces.push(wf('a',200).Workforces[0]);
       const d=buildSnapshot([{siteId:'a',planet:'Same'}],{status:200,data:[]},{status:200,data:[]},{status:200,data:[duplicate]});
       eq(d.bases[0].workers.types.length,1,'duplicate type not summed');eq(d.bases[0].workers.incomplete,true,'duplicate explicit');
+      // M49: identical shared events and a concrete shortage at the shared second start.
+      const recurringOrder={...o(6,true),inputs:[{ticker:'DW',amount:3}]};
+      const single={...o(12,false,null,null,'U'),inputs:[{ticker:'DW',amount:1}]};
+      const m=line([recurringOrder,single],2);
+      const events=productionEvents(m,now,now+24*H).items;
+      eq(JSON.stringify(projectLine(m,now).done),JSON.stringify(simulateLine(m,now).filter(x=>x.end>now&&x.end<=now+24*H)),'same completion events');
+      eq(JSON.stringify(scheduleLine(m,now).items),JSON.stringify(simulateLine(m,now)),'same schedule events');
+      eq(events.filter(x=>x.order===single).length,1,'once only');
+      const shortage=stockWarnings({stocksKnown:true,stocks:{DW:4},lines:[m],workers:null},now,now);
+      eq(shortage[0].at,now+6*H,'shortage at same start');
+      const a={...o(6,true,now-H,now+5*H),recurrenceIdentity:'A'};
+      const copy={...o(6,true),recurrenceIdentity:'A'};
+      eq(projectLine(line([a,copy]),now).ambiguous,false,'verified linkage fixture');
+      const distinct={...copy,recurrenceIdentity:'B'};
+      eq(projectLine(line([a,distinct],2),now).done.length,8,'distinct identical fixture');
+      eq(projectLine(line([a,distinct],2),now).ambiguous,false,'distinct verified fixture');
+      const unknownA={...a,recurrenceIdentity:null},unknownB={...copy,recurrenceIdentity:null};
+      eq(projectLine(line([unknownA,unknownB],2),now).ambiguous,true,'no identity inference');
+      const stopped=line([unknownA,unknownB],2,now,0);
+      eq(val(stopped).revenue,null,'active zero uncertain');
+      eq(simulateLine(stopped,now).filter(x=>!x.fio).length,0,'no new start at zero');
+      eq(val(line([o(6,true,now-7*H,now-H)],1,now,0)).partial,true,'past estimated completion still uncertain at zero');
+      // M51: HTTP 200 malformed vs valid empty vs missing Orders.
+      const rawLine={SiteId:'a',Type:'FRM',Capacity:1,Efficiency:1};
+      const snapFor=data=>buildSnapshot([{siteId:'a',planet:'A'}],{status:200,data:[]},{status:200,data},{status:200,data:[wf('a',100)]});
+      const invalid=snapFor({unexpected:true});
+      eq(invalid.productionComplete,false,'invalid HTTP 200');
+      eq(autoBalance(invalid,now,price).total.revenue,null,'invalid not zero');
+      eq(val(snapFor([rawLine]).bases[0].lines[0]).revenue,null,'Orders absent');
+      eq(val(snapFor([{...rawLine,Orders:[]}]).bases[0].lines[0]).revenue,0,'Orders valid empty');
+      const invalidNeeds={types:[{type:'PIONEER',population:100,needs:fullNeeds(4).slice(0,1)}]};
+      const bad=autoBalance({productionStatus:200,productionComplete:true,bases:[{planet:'A',lines:[],workers:invalidNeeds},{planet:'B',lines:[],workers:invalidNeeds}]},now,price);
+      eq(bad.total.net,null,'identical incomplete needs not complete');
+      eq(bad.total.workers,null,'incomplete worker cost');
+      const supplyFor=w=>workerSupply({stocksKnown:true,stocks:{DW:10},workers:w},now);
+      eq(supplyFor(invalidNeeds),null,'unknown need autonomy');
+      eq(supplyFor({types:[{type:'PIONEER',population:0,needs:[]}]}).length,0,'known population zero');
+      eq(supplyFor({types:[{type:'PIONEER',population:100,needs:fullNeeds(0)}]}).length,0,'known demand zero');
+      eq(supplyFor({types:[{type:'PIONEER',population:100,needs:[{...fullNeeds(4)[0],perInterval:null},...fullNeeds(4).slice(1)]}]}),null,'invalid demand');
+      const long=val(line([o(30,true)]));
+      eq(long.revenue,0,'30h no completion in 24h');eq(long.period,24*H,'24h horizon');
+      eq(val(line([o(30,false)])).horizon,30*H,'finite 30h actual horizon');
+      eq(val(line([o(6,false)])).period,24*H,'short finite normalized');
+      eq(val(line([o(6,false)])).horizon,6*H,'short finite actual horizon');
       return true;
     }""")
     assert results
@@ -239,6 +338,15 @@ with sync_playwright() as p:
     print("OK M47: ricavi null quando ignoti, base parziale e totale non determinabile")
     print("OK M48: costo a linee ferme e autonomia a lotti")
     print("OK M44: SiteId distinti anche a parità di nome")
+    print("OK M49/M50: eventi condivisi, scorte, identità verificate/sospese e attivi zero")
+    print("OK M51: HTTP 200 invalido, Orders assente/vuoto, bisogni identicamente incompleti")
+    print("OK M52: zero verificato e fabbisogno ignoto distinti")
+    print("OK M54: orizzonte 24h, ciclo 30h, durata e normalizzazione finite")
+    nav("bilancioView")
+    expect(page.locator("#bilancioView")).to_contain_text("condizionata alla disponibilità dei materiali produttivi")
+    expect(page.locator("#bilancioView")).to_contain_text("inclusi i lussi")
+    expect(page.locator("#bilancioView")).to_contain_text("non rendimento a regime")
+    print("OK M54: ipotesi esplicite nel Bilancio")
     assert not errors,errors
     assert "NaN" not in page.locator("#prodResults").inner_text() and "Infinity" not in page.locator("#prodResults").inner_text()
     print("OK nessun errore pagina, NaN o Infinity")

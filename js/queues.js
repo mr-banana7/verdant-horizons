@@ -196,7 +196,7 @@ export function productionEvents(line, now, horizon = now + 14 * WORKER_INTERVAL
   const stopped=line.efficiency===0;
   for(let i=0;i<running.length;i++){
     const order=running[i],end=order.completion??order.started+order.durationMs;
-    const it={order,slot:i,start:order.started,end,fio:true,again:false,uncertain:stopped&&end>now};
+    const it={order,slot:i,start:order.started,end,fio:true,again:false,uncertain:stopped};
     items.push(it);busy[i]=it;
     if(it.uncertain) uncertainActive=true;
     if(!stopped&&rec(order)){
@@ -229,7 +229,7 @@ export function productionEvents(line, now, horizon = now + 14 * WORKER_INTERVAL
 
 /** Scheduling summary for notifications, based on the same production events. */
 export function scheduleLine(line, now) {
-  const p=productionEvents(line,now);
+  const p=productionEvents(line,now,line.orders.some(o=>!o.halted&&o.recurringKnown===true&&o.recurring===true)?now+14*WORKER_INTERVAL_MS:Infinity);
   const future=p.items.filter(it=>!it.uncertain&&it.end>now);
   const firstIdle=p.stopped?now:p.recurring?Infinity:Math.min(...p.idle);
   const lastEnd=future.length?Math.max(...future.map(it=>it.end)):now;
@@ -380,7 +380,7 @@ function lineCard({ line, s, state, title, warnings, hasWorkers }, now) {
   // Reality (FIO) vs estimate (the app moves the queue on from the FIO data).
   const sim = s.items;
   const done = sim.filter((p) => !p.uncertain && p.end <= now);
-  const current = sim.filter((p) => p.start <= now && p.end > now);
+  const current = sim.filter((p) => p.uncertain || p.start <= now && p.end > now);
   // Future repeats of recurring orders are not listed: the ↻ on the order says it.
   const waiting = sim.filter((p) => p.start > now && !p.again).sort((a, b) => a.start - b.start);
   // «finisce» riguarda solo gli ordini in coda: quelli già in corso non contano (M1).

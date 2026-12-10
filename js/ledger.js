@@ -38,7 +38,7 @@ export function projectLine(line, now) {
 
 export function lineLedger(line, now, price) {
   const ordersComplete=line.ordersKnown===true&&line.fioOrders===line.orders.length;
-  if (ordersComplete && line.efficiency === 0 && !line.orders.some(o=>!o.halted&&o.started&&(o.completion??o.started+o.durationMs)>now))
+  if (ordersComplete && line.efficiency === 0 && !line.orders.some(o=>!o.halted&&o.started))
     return { building: line.building, state: "ferma", stoppedEfficiency: true, revenue: 0, materials: 0, orders: 0, excluded: [], finishedExcluded: 0 };
   // No active orders and no unreadable orders: zero production is known independently of efficiency/capacity.
   if (ordersComplete && !line.orders.some(o => !o.halted))
