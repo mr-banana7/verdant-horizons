@@ -44,8 +44,8 @@ function readOrder(o) {
  * Workers of one site from FIO /workforce (fields checked on a real response, 7 Dec 2026):
  * Workforces[] {WorkforceTypeName, Population, WorkforceNeeds[] {MaterialTicker, Essential,
  * UnitsPerInterval, UnitsPerOneHundred}}. UnitsPerInterval is what the whole population uses per
- * interval (population / 100 x UnitsPerOneHundred). That the interval is one day is NOT in the
- * data: it is an assumption (it matches the game's known values), so anything built on it is an estimate.
+ * interval (population / 100 x UnitsPerOneHundred). The APEX handbook documents 24 h
+ * per material; the phase of each withdrawal is not known to FIO. Timing remains estimated.
  * A field that is missing or not a number is dropped, never replaced by a guess.
  */
 export const WORKER_INTERVAL_MS = 86400e3;
@@ -220,18 +220,18 @@ export function simulateLine(line, now) {
  * the base and moves all its lines on with simulateLine: orders already running have consumed
  * their inputs, estimated orders consume them when they start, every order that ends adds its
  * products (only those ending after the stocks were read: earlier ones are already in them).
- * M24: the workers (FIO /workforce) use their materials continuously from the moment the stocks
- * were read, at UnitsPerInterval per WORKER_INTERVAL_MS. That the interval is one day is an
- * assumption, so the whole result stays an estimate. A warning that only appears because of the
+ * M48: each material is drawn in 24 h batches. Phase unknown: use an independent upper
+ * bound on the number of draws since observation, not a simultaneous actual withdrawal.
+ * A warning that only appears because of the
  * workers has byWorkers = true. Without workers data nothing is subtracted (and the card says so).
  * Reports the first shortage of each material. It does not know about orders added in the game
  * after the last FIO update.
  */
 export function stockWarnings(base, now, since) {
   if (!base.stocksKnown) return [];
-  const drain = new Map(); // ticker -> units per ms used by the workers
+  const drain = new Map(); // ticker -> theoretical units per 24 h
   for (const t of base.workers?.types || [])
-    for (const n of t.needs) if (n.perInterval > 0) drain.set(n.ticker, (drain.get(n.ticker) || 0) + n.perInterval / WORKER_INTERVAL_MS);
+    for (const n of t.needs) if (n.perInterval > 0) drain.set(n.ticker, (drain.get(n.ticker) || 0) + n.perInterval);
   const run = (withWorkers) => {
     const events = [];
     for (const line of base.lines)
@@ -243,11 +243,14 @@ export function stockWarnings(base, now, since) {
     const stocks = { ...base.stocks };
     const seen = new Set();
     const warnings = [];
-    let last = since;
+    let previousMaxDraws = 0;
     for (const e of events) {
-      if (withWorkers && e.t > last) {
-        for (const [ticker, rate] of drain) if (stocks[ticker] > 0) stocks[ticker] = Math.max(0, stocks[ticker] - rate * (e.t - last));
-        last = e.t;
+      // Worst-case envelope separately for every material, not a prediction of joint tick times.
+      if (withWorkers && e.t >= since) {
+        const maxDraws = Math.floor((e.t - since) / WORKER_INTERVAL_MS) + 1;
+        const additional = Math.max(0, maxDraws - previousMaxDraws);
+        for (const [ticker, amount] of drain) if (stocks[ticker] > 0) stocks[ticker] = Math.max(0, stocks[ticker] - amount * additional);
+        previousMaxDraws = maxDraws;
       }
       if (e.kind === 0) {
         for (const p of e.it.order.outputs) stocks[p.ticker] = (stocks[p.ticker] || 0) + p.amount;
@@ -273,8 +276,9 @@ export function stockWarnings(base, now, since) {
 
 /**
  * Per material the workers of a base use: FIO stock, FIO consumption per interval, and when the
- * stock runs out. The time is an ESTIMATE: it takes the interval as one day (WORKER_INTERVAL_MS),
- * counts only the workers and starts from the moment the stocks were read. null when the base has
+ * stock first fails to cover a full 24 h batch. Each material's next draw is unknown:
+ * show the conservative earliest shortage and the theoretical days of autonomy.
+ * Counts only workers from the observation. null when the base has
  * no workers data or no stock data.
  */
 export function workerSupply(base, since) {
@@ -291,7 +295,7 @@ export function workerSupply(base, since) {
   return [...use]
     .map(([ticker, u]) => {
       const stock = base.stocks[ticker] || 0;
-      return { ticker, stock, perInterval: u.perInterval, essential: u.essential, runsOut: since + (stock / u.perInterval) * WORKER_INTERVAL_MS };
+      return { ticker, stock, perInterval: u.perInterval, essential: u.essential, autonomyDays: stock / u.perInterval, runsOut: since + Math.floor(stock / u.perInterval) * WORKER_INTERVAL_MS };
     })
     .sort((a, b) => a.runsOut - b.runsOut);
 }
@@ -387,7 +391,7 @@ function lineCard({ line, s, state, title, warnings, hasWorkers }, now) {
   const warnHtml = (warnings || [])
     .map(
       (w) =>
-        `<div class="queue-order queue-warn">⚠ <button type="button" class="tk" data-material="${escapeHTML(w.ticker)}">${escapeHTML(w.ticker)}</button> finisce ${escapeHTML(clock(w.at, now))} (fra ${span(w.at - now)}): l'ordine di ${productText(w.order)} si ferma · stima${!hasWorkers ? ", senza il consumo dei lavoratori (dati non disponibili)" : !w.workerNeed ? "" : (w.byWorkers ? ", per colpa del consumo dei lavoratori" : ", con il consumo dei lavoratori") + " (intervallo = 1 giorno, ipotesi)"}</div>`,
+        `<div class="queue-order queue-warn">⚠ <button type="button" class="tk" data-material="${escapeHTML(w.ticker)}">${escapeHTML(w.ticker)}</button> finisce ${escapeHTML(clock(w.at, now))} (fra ${span(w.at - now)}): l'ordine di ${productText(w.order)} si ferma · stima${!hasWorkers ? ", senza il consumo dei lavoratori (dati non disponibili)" : !w.workerNeed ? "" : (w.byWorkers ? ", per colpa del consumo dei lavoratori" : ", con il consumo dei lavoratori") + " (prelievi ogni 24 h, fase ignota: stima prudenziale)"}</div>`,
     )
     .join("");
   const orders = doneHtml + currentHtml;
@@ -513,7 +517,7 @@ export function renderQueues() {
         : b.lines.length ? '<div class="hint">Tutte le linee hanno ordini ricorrenti.</div>' : '<div class="hint">Nessuna coda in FIO.</div>';
       return `<div class="home-base"><b>${escapeHTML(b.planet || "Base")}</b>${queueHtml}${supplyHtml(b, snap, since, now)}</div>`;
     });
-    home.innerHTML = (blocks.length ? blocks.join("") : "Nessuna coda in FIO.") + `<div class="mini">Dati FIO di ${escapeHTML(ago(snap.syncedAt, now))}. Scorte e consumo dei lavoratori sono dati FIO; l'ora in cui finiscono è una stima.</div>`;
+    home.innerHTML = (blocks.length ? blocks.join("") : "Nessuna coda in FIO.") + `<div class="mini">Dati FIO di ${escapeHTML(ago(snap.syncedAt, now))}. Scorte e fabbisogni teorici da FIO; prelievi ogni 24 h per risorsa, anche a linee ferme. Orari ignoti: prima carenza stimata in modo prudenziale.</div>`;
   }
 }
 
@@ -533,9 +537,9 @@ function supplyHtml(b, snap, since, now) {
   if (!supply.length) return note("Lavoratori: nessun consumo (popolazione 0).");
   const row = (s) => {
     const left = s.runsOut - now;
-    return `<div class="home-queue home-supply${left <= 0 ? " idle" : left <= 2 * 86400e3 ? " soon" : ""}"><span><button type="button" class="tk" data-material="${escapeHTML(s.ticker)}">${escapeHTML(s.ticker)}</button> ${escapeHTML(money(s.stock).replace(/,00$/, ""))}${s.essential ? "" : " · lusso"}</span><span class="home-queue-when">${left <= 0 ? "finita (stima)" : escapeHTML("finisce " + clock(s.runsOut, now) + " (fra " + span(left) + ") · stima")}</span></div>`;
+    return `<div class="home-queue home-supply${left <= 0 ? " idle" : left <= 2 * 86400e3 ? " soon" : ""}"><span><button type="button" class="tk" data-material="${escapeHTML(s.ticker)}">${escapeHTML(s.ticker)}</button> ${escapeHTML(money(s.stock).replace(/,00$/, ""))}${s.essential ? "" : " · lusso"} · ${money(s.autonomyDays)} g</span><span class="home-queue-when">${left <= 0 ? "carenza possibile (stima)" : escapeHTML("carenza da " + clock(s.runsOut, now) + " (fra " + span(left) + ") · stima")}</span></div>`;
   };
-  return `<div class="mini home-supply">Scorte per i lavoratori (le prime a finire)</div>${supply.slice(0, 3).map(row).join("")}`;
+  return `<div class="mini home-supply">Scorte per i lavoratori (prime carenze possibili; autonomia teorica)</div>${supply.slice(0, 3).map(row).join("")}`;
 }
 
 async function refresh() {

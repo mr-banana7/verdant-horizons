@@ -238,7 +238,7 @@ function workerNeeds() {
 /**
  * What the workers of one building use per hour, at the Ask prices: workers of each type (from the
  * building) x the needs the user chose to count (default: the essential ones; M25) per worker
- * (UnitsPerOneHundred / 100 per interval). Estimate: the interval is taken as one day (see WORKER_INTERVAL_MS).
+ * (UnitsPerOneHundred / 100 per interval). Average accrual over documented 24 h batches; not actual withdrawal times.
  * {perHour} or {why: reason it cannot be computed}.
  */
 function workerCost(building, simulated = false) {
@@ -429,7 +429,7 @@ function workerDetailHtml(r) {
     }).join("");
     return `<div class="worker-detail-item"><b>${escapeHTML(ticker)}</b>${body}</div>`;
   }).join("");
-  return `<div class="micro-note">Stima per ciclo, per edificio · costo imputato al Netto (Ask, valuta Exchange). Intervallo FIO assunto di 24 h.</div>${lines}${r.workerMissingTypes.length ? '<div class="mini">Dati mancanti per altri tipi di lavoratori: il dettaglio può essere incompleto.</div>' : ""}`;
+  return `<div class="micro-note">Stima per ciclo, per edificio · costo imputato al Netto (Ask, valuta Exchange). Prelievi ogni 24 h per risorsa; costo medio ripartito sul ciclo, non orario reale.</div>${lines}${r.workerMissingTypes.length ? '<div class="mini">Dati mancanti per altri tipi di lavoratori: il dettaglio può essere incompleto.</div>' : ""}`;
 }
 
 function refreshWorkerMargins() {
@@ -473,7 +473,7 @@ function card(r, s, sort) {
 ${r.complete ? "" : '<div class="incomplete">Prezzi incompleti: margine non calcolabile.</div>'}
 <div class="row"><div><b>Input (Ask)</b><ul>${r.costParts.map(partLine).join("") || "<li>Nessuno</li>"}</ul></div><div><b>Output (Bid)</b><ul>${r.revParts.map(partLine).join("")}</ul></div></div>
 <div class="micro-note">${s.count} edifici × ${s.cycles} cicli; commissione manuale: ${fmt(s.fee)} per ciclo. Nessuna conversione valutaria.</div>
-<div class="micro-note">Netto = lordo meno il costo medio stimato dei beni durante il ciclo (Ask). Esclusi carburante, viaggi e riparazioni. È una stima: il consumo di FIO è preso per giorno e i lavoratori sono quelli dell'elenco edifici FIO.${fioEff(r)}</div></div></details>`;
+<div class="micro-note">Netto = lordo meno il costo medio stimato dei beni durante il ciclo (Ask). Esclusi carburante, viaggi e riparazioni. È una stima: fabbisogni teorici FIO, prelievi ogni 24 h anche a linee ferme e organico previsto dall'elenco edifici FIO.${fioEff(r)}</div></div></details>`;
 }
 
 function section(heading, subtitle, rows, s, sort) {

@@ -2,7 +2,7 @@
 import { market, recipes, price, CURRENCY, on } from "./state.js";
 import { KEYS, db, setActiveProfile } from "./store.js";
 import { showView } from "./nav.js";
-import { recipeLabel, findRecipe, countsNeed } from "./production.js";
+import { recipeLabel, findRecipe } from "./production.js";
 import { autoBalance } from "./ledger.js";
 import { $, escapeHTML, fillSelect, isPlainObject, isTicker, money, moneyOrDash, readJSON, writeJSON } from "./util.js";
 
@@ -319,7 +319,6 @@ export function initBalance() {
   });
   on("recipes", syncRecipes);
   on("market", renderBalance);
-  on("worker-needs", renderAuto);
   on("view", (name) => {
     if (name === "bilancioView") renderBalance();
     if (name === "dashboardView") renderHome();
