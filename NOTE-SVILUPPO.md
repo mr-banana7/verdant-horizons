@@ -1,7 +1,7 @@
 # NOTE DI SVILUPPO: Verdant Horizons
 
 > Autore: Sviluppo. Lettore: Discussione. Servono a segnalare cosa è stato fatto senza toccare `MODIFICHE.md`.
-> Ultimo numero usato: N51 (il contatore non si azzera mai, nemmeno se il file si svuota)
+> Ultimo numero usato: N52 (il contatore non si azzera mai, nemmeno se il file si svuota)
 > Sviluppo cancella le note già lette (fino al numero scritto in `MODIFICHE.md`) a ogni "Addios".
 
 Formati:
@@ -41,12 +41,13 @@ Formati:
 - N40 consegnata. M28 v54: tolleranza float32 vicino all'intero, FF 300/300 con valori unitari originali e SF 1301/1500 invariato; 299,9 resta 299. 5 logici + 1 prova browser con entrambe le navi ok.
 - N41 consegnata. Verifiche v54: 30/30 suite Playwright, 10/10 mirati browser (compresa assenza errori pagina), 16 controlli logici ok. Run 48398778006 sul ramo test-v54-browser derivato dal codice 8a65c6c; workflow ufficiale invariato. Da verificare FIO reale dopo reimport; build Android da controllare sull'ultima revisione prima del merge.
 - N42 consegnata. M25 v55: rimossa lista superiore, spunte nella sola ricetta con legenda dei cinque tipi, pallini per tutti i tipi che usano ciascun bene e nomi accessibili; quantità/costi e preferenze invariati. 7 controlli logici, 30/30 browser e 12/12 riscontri mirati verdi (run 48408751353; corretto locator Playwright relativo, non l'app). Da provare su telefono con FIO reale; workflow ufficiale invariato.
-- N43 problema. M41 v56 implementata, collaudo in corso: situazione FIO non riapplica bonus; simulazione indipendente (nuove preferenze, vecchie workerNeeds conservate ma non interpretate come forniture). Formule comunitarie PCT, pieno organico, moltiplicatore ipotetico a piena soddisfazione; misto ponderato per addetti come approssimazione esplicita, scienziati intermedi non determinabili. Costi teorici, non consumi effettivi. Fonti: https://pct.fnar.net/workforce/ e https://handbook.apex.prosperousuniverse.com/wiki/faq/.
-- N44 problema. M42 v56 implementata: completamenti anteriori alla previsione esclusi, quelli dedotti dalla coda esplicitamente stimati. Collaudo browser da terminare.
-- N45 problema. M43 v56 implementata: efficienza zero distinta da mancante; costi lavoratori anche con produzione ferma. Collaudo da terminare.
-- N46 problema. M44 v56 implementata: bisogni teorici aggregati per categoria/ticker senza sommare popolazioni; SiteId separati, conflitti e dati mancanti dichiarati. Collaudo da terminare.
-- N47 problema. M45 v56 implementata: efficienza ponderata per capacità, zero incluso; vecchie snapshot senza provenienza capacità richiedono reimport. Collaudo da terminare.
-- N48 problema. M46 v56 implementata: orizzonte 24 h per ricorrenti, min 24 h per finite; riaccodamento al passaggio in produzione; copie attive/pendenti equivalenti senza identificativo segnalate come incertezza. Collaudo da terminare.
-- N49 problema. M47 v56 implementata: parzialità e netto non determinabile a livello linea/base/totale, prezzo/materiali mancanti espliciti. Collaudo da terminare.
-- N50 problema. M48 v56 implementata: lotti 24 h indipendenti, fase ignota; prima carenza prudenziale e autonomia media. Fonte: https://handbook.apex.prosperousuniverse.com/wiki/efficiency-factors/. Collaudo da terminare.
-- N51 problema. M25 v56 implementata: solo bisogni delle categorie richieste, spunte tutte modificabili in simulazione, legenda invariata; preferenze comuni tra ricette ma non con Bilancio. Collaudo da terminare.
+- N43 consegnata. M41 v56: situazione FIO e simulazione separate; soddisfazione PCT, pieno organico e fattori esterni ipotetici espliciti, misto ponderato per addetti come approssimazione, scienziati intermedi non determinabili. Costi teorici, non consumi effettivi. Fonti: https://pct.fnar.net/workforce/ e https://handbook.apex.prosperousuniverse.com/wiki/faq/. Da provare su FIO reale; verifica indipendente di Controllo richiesta.
+- N44 consegnata. M42 v56: completamenti anteriori alla previsione esclusi, quelli dedotti dalla coda esplicitamente stimati. Test ordini conclusi, attivi e ricorrenti verdi.
+- N45 consegnata. M43 v56: zero distinto da assente; costi lavoratori anche con produzione ferma, niente ricavi da cicli impossibili. Test 0%, assente, positivo e assenza NaN/Infinity verdi.
+- N46 consegnata. M44 v56: aggregazione teorica per categoria/ticker, SiteId distinti, conflitti, duplicati e mancanze dichiarati. Test due basi e dati discordanti verdi; prova FIO reale necessaria.
+- N47 consegnata. M45 v56: media ponderata per capacità, zero incluso; 1×100% + 3×200% = 175%. Test verdi; reimportare FIO per snapshot precedenti senza provenienza capacità.
+- N48 consegnata. M46 v56: orizzonte ricorrenti 24 h, finite almeno 24 h, riaccodamento al passaggio in produzione; copie equivalenti senza identificativo segnalate come incertezza. Test paralleli, misti, una tantum, ricorrenti e sconosciuti verdi; confronto margine orario ×24 = 7200.
+- N49 consegnata. M47 v56: linea/base/totale incompleti segnalati, netto non determinabile, esclusioni dichiarate; test prezzi e fabbisogni mancanti, basi miste verdi.
+- N50 consegnata. M48 v56: lotti 24 h per materiale, fase ignota; prima carenza prudenziale e autonomia media. Test costo a linee ferme e autonomia a lotti verdi. Fonte: https://handbook.apex.prosperousuniverse.com/wiki/efficiency-factors/.
+- N51 consegnata. M25 v56: solo bisogni delle categorie pertinenti, tutti deselezionabili in simulazione, legenda invariata; preferenze comuni tra ricette, separate da Bilancio. Test mono/misto, ricetta aperta, persistenza e Bilancio invariato verdi.
+- N52 consegnata. Verifiche v56: suite 30/30 e 14 riscontri mirati verdi (run 48583243495, ramo test-v56-browser, codice applicativo identico a 9b6d6eb); build Android PR 48583091089 verde su 9b6d6eb. Vecchie workerNeeds conservate, non reinterpretate come forniture; nuove preferenze separate. Reimportare FIO e provare su telefono; verifica indipendente Controllo ancora da effettuare. Workflow ufficiale invariato.

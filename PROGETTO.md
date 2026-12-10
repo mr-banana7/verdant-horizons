@@ -39,9 +39,9 @@ Controllo all'avvio legge solo quello che serve alla verifica.
 - `index.html`: markup di tutte le viste (nessuno script o stile inline): Home, Mercati, Materiale, Produzione, Code, Altro, Bilancio, Profili, Notifiche, Cambi, Strutture, Navi.
 - `js/main.js` avvio; `js/state.js` bus eventi `on`/`emit`; `js/nav.js` navigazione; `js/store.js` dati utente in localStorage; `js/util.js`; `js/api.js` dati pubblici FIO.
 - `js/markets.js`: lista materiali, scheda materiale, preferiti, Home (preferiti). `js/history.js`: storico e grafici CXPC.
-- `js/production.js`: ricette (elenco nascosto senza ricerca), margine lordo e netto all'ora con l'efficienza di FIO (input Ask, output Bid; lavoratori per edificio da `/building/allbuildings`, bisogni da `/workforce`, spunte).
+- `js/production.js`: ricette (elenco nascosto senza ricerca), margine lordo e netto all'ora (input Ask, output Bid); situazione FIO ponderata per capacità, simulazione separata con bisogni pertinenti e soddisfazione teorica (formule comunitarie PCT, ipotesi dichiarate). Lavoratori da `/building/allbuildings`, bisogni da `/workforce`.
 - `js/queues.js`: code reali da FIO, `scheduleLine`, `simulateLine` (stima tra una lettura FIO e l'altra), `stockWarnings` (avvisi materiali con il consumo dei lavoratori, stima), `workerSupply` (scorte dei lavoratori, stima), notifiche code.
-- `js/balance.js`: Bilancio (automatico da FIO in cima, scenario a mano) e riepilogo azienda in Home. `js/ledger.js`: calcolo del bilancio automatico (M7). `js/profiles.js`.
+- `js/balance.js`: Bilancio (automatico da FIO in cima, scenario a mano) e riepilogo azienda in Home. `js/ledger.js`: calcolo del bilancio automatico: previsione code `projectLine`, fabbisogni teorici per base, dati parziali espliciti; indipendente dalle spunte di simulazione. `js/profiles.js`.
 - `js/fio.js`: collegamento FIO, import azienda (sites, storage, production, workforce, navi, voli), chiave (in memoria nel browser, nel Keystore nell'app), pulsante temporaneo «Copia risposta» (lavoratori, `/sites`, magazzini, navi, voli).
 - `js/structures.js`: Strutture (`/sites`). `js/ships.js`: Navi, carico e carburante (`/ship/*`, `/storage`), avviso d'arrivo. `js/notify.js`, `js/notifyView.js`: notifiche e anticipi (anche a mano); `js/alerts.js`: alert di prezzo; `js/background.js`: controllo ad app chiusa.
 - `js/fx.js`: cambi, tassi a mano. `js/updates.js`: aggiornamenti da GitHub. `service-worker.js`: cache (solo browser). `scripts/build-www.mjs`: prepara i file per Capacitor.
@@ -135,8 +135,8 @@ Stanno in `MODIFICHE.md`, con il motivo. Qui non si scrive niente.
 
 ## 8. Stato attuale
 - Funziona: Home per base (code in scadenza e scorte dei lavoratori, stima), Mercati («I miei materiali»), scheda materiale, alert, Produzione (lordo e netto, stima), Code da FIO con stima e avvisi materiali (stima), notifiche code, Bilancio automatico, Strutture, Navi con avviso d'arrivo, Cambi con comandi APEX, aggiornamenti dall'app, chiave salvata.
-- In lavorazione: M25 (v55, unica selezione bisogni e legenda lavoratori; da provare sul telefono). M7 e M28: prove v54 registrate in MODIFICHE.md.
-- Rotto o incompleto: controllo ad app chiusa mai verificato su telefono; Bilancio e Cambi manuali; i test non coprono Home, Mercati, Produzione, Strutture, Navi, Bilancio.
+- In lavorazione: M41–M48 e M25 (v56, collaudi automatici verdi; da provare con FIO reale e verifica indipendente di Controllo). M7 e M28: prove v54 registrate in MODIFICHE.md.
+- Rotto o incompleto: controllo ad app chiusa mai verificato su telefono; Bilancio e Cambi manuali; la suite originale non copre tutte le viste; regressioni economiche mirate eseguite su dati finti nel ramo di test v56.
 
 ## 9. Prossimi passi
 Vedi `MODIFICHE.md`. Qui non si scrive niente.
