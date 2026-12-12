@@ -15,7 +15,7 @@ Barra in basso con cinque schede; in alto, sempre visibili, l'Exchange scelto, �
 | **Scheda materiale** | Si apre toccando qualsiasi codice: prezzi in tutti gli Exchange (ordinati in una valuta se imposti i cambi), ordini 5+5, storico e grafici CXPC, ricette che lo producono/usano, comandi APEX da copiare, ☆ preferito |
 | **Produzione** | Tutte le ricette FIO in righe compatte con il margine all'ora (input all'Ask, output al Bid) |
 | **Code** | Code reali da FIO con orari di fine e avvisi (stima) quando un materiale sta per finire |
-| **Altro** | Bilancio, Profili e collegamento FIO, Cambi (tassi di riferimento), Aggiorna app |
+| **Altro** | Bilancio automatico FIO, Pianificazione aziendale manuale, Profili e collegamento FIO, Cambi (tassi di riferimento), Aggiorna app |
 
 ## App Android (APK)
 
@@ -94,6 +94,13 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
   backup. «Scollega» la cancella. Serve al controllo in background delle code.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
+
+## Novità della v59
+
+- **M56:** Home e Code mostrano prima disponibilità di un edificio e fine coda finita, unite quando coincidono; ricorrenti e dati ignoti segnalati.
+- **M60:** in Produzione rendimento giornaliero a regime, margine per unità (output singolo), quantità, durata e margini dell'ordine ipotetico con multiplo intero della ricetta.
+- **M61:** il [manuale](https://handbook.apex.prosperousuniverse.com/wiki/efficiency-factors/) e lo [sviluppatore](https://com.prosperousuniverse.com/t/displaying-consumables-in-inventory-with-decimals/6376/2) confermano prelievi interi arrotondati per eccesso con intervallo regolare prolungabile; [eventi eccezionali](https://com.prosperousuniverse.com/t/consumable-mechanics-feedback-on-ticks-modelling-and-transparency/3117/3) possibili. Rischio scorte: scenario prudenziale con arrotondamento per categoria ogni 24 h; costi e autonomia teorica restano frazionari. Fase, raggruppamento e ritardo esatto da verificare su scorte reali.
+- **M62:** Bilancio automatico da FIO separato dalla Pianificazione aziendale manuale in Altro; con una base niente totale duplicato, con più basi totale presente. Dati degli scenari invariati.
 
 ## Novità della v58
 

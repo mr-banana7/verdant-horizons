@@ -385,6 +385,22 @@ export function restoreRecipes() {
 }
 
 /** Margins of one recipe at the selected Exchange: inputs at Ask, outputs at Bid. */
+/** M60: rate is a steady-state estimate, order is a positive integer recipe multiple.
+ * Unknown durations or prices propagate independently to monetary values.
+ */
+export function orderEconomics(r, cycles) {
+  const scale=(value,n)=>Number.isFinite(value)&&Number.isFinite(value*n)?value*n:null;
+  const single=r.outputs.length===1&&Number.isFinite(r.outputs[0].amount)&&r.outputs[0].amount>0?r.outputs[0].amount:null;
+  const n=Number.isSafeInteger(cycles)&&cycles>0?cycles:null;
+  return {grossDay:scale(r.perHour,24),netDay:scale(r.netPerHour,24),
+    grossUnit:single===null?null:scale(r.margin,1/single),netUnit:single===null?null:scale(r.net,1/single),single,
+    cycles:n,quantity:n===null?[]:r.outputs.map(p=>({ticker:p.ticker,amount:scale(p.amount,n)})),
+    inputs:n===null?[]:r.inputs.map(p=>({ticker:p.ticker,amount:scale(p.amount,n)})),
+    duration:n===null?null:scale(r.workerCycleHours,n),gross:n===null?null:scale(r.margin,n),
+    net:n===null||r.workerCycleHours===null?null:scale(r.net,n),
+    workers:n===null||r.workerCycleHours===null?null:scale(r.workerHour,r.workerCycleHours*n)};
+}
+
 function calcRecipe(r, settings) {
   const costParts = r.inputs.map((x) => ({ ...x, price: price(x.ticker, "ask") }));
   const revParts = r.outputs.map((x) => ({ ...x, price: price(x.ticker, "bid") }));
@@ -428,7 +444,7 @@ function calcRecipe(r, settings) {
     cost: complete ? sum(costParts) : null,
     margin: eff === 0 ? null : margin,
     perHour,
-    total: eff === 0 ? 0 : hours !== null && margin !== null ? margin * settings.count * settings.cycles : null,
+    total: settings.cycles === null ? null : eff === 0 ? 0 : hours !== null && margin !== null ? margin * settings.count * settings.cycles : null,
     complete,
   };
 }
@@ -438,7 +454,7 @@ function readSettings() {
     mode: $("prodMode").value,
     fee: Math.max(0, Number($("prodFee").value) || 0),
     count: Math.max(1, Math.floor(Number($("prodCount").value) || 1)),
-    cycles: Math.max(1, Math.floor(Number($("prodCycles").value) || 1)),
+    cycles: (()=>{const n=Number($("prodCycles").value);return Number.isSafeInteger(n)&&n>=1&&n<=999?n:null;})(),
     efficiency: (() => {
       const raw = $("prodEfficiency").value.trim();
       return raw !== "" && Number.isFinite(Number(raw)) && Number(raw) >= 0 ? Math.min(500, Number(raw)) / 100 : null; // empty = hypothetical 100% in simulation only
@@ -501,13 +517,27 @@ function workerDetailHtml(r) {
     }).join("");
     return `<div class="worker-detail-item"><b>${escapeHTML(ticker)}</b>${body}</div>`;
   }).join("");
-  return `<div class="micro-note">Stima per ${factor === null ? "giorno (ciclo non determinabile)" : "ciclo"}, per edificio · ${r.simulated ? "costo imputato al Netto" : "fabbisogno teorico e stima per base, solo bisogni al 100% conteggiati; se parziale il Netto resta ignoto"} (Ask, valuta Exchange). Prelievi ogni 24 h per risorsa; costo medio ripartito sul ciclo, non orario reale.</div>${lines}${r.workerMissingTypes.length ? '<div class="mini">Dati mancanti per altri tipi di lavoratori: il dettaglio può essere incompleto.</div>' : ""}`;
+  return `<div class="micro-note">Stima per ${factor === null ? "giorno (ciclo non determinabile)" : "ciclo"}, per edificio · ${r.simulated ? "costo imputato al Netto" : "fabbisogno teorico e stima per base, solo bisogni al 100% conteggiati; se parziale il Netto resta ignoto"} (Ask, valuta Exchange). Fabbisogni teorici su 24 h per risorsa; costo medio ripartito sul ciclo, non prelievo effettivo. Prelievi interi arrotondati per eccesso, con intervallo regolare prolungabile; fase e ritardo esatto ignoti.</div>${lines}${r.workerMissingTypes.length ? '<div class="mini">Dati mancanti per altri tipi di lavoratori: il dettaglio può essere incompleto.</div>' : ""}`;
 }
 
 // Recompute the complete filtered ranking, including recipes outside the visible limit.
 function refreshWorkerMargins() {
   renderProduction(true);
 }
+function orderHtml(r,s) {
+  const o=orderEconomics(r,s.cycles);
+  const items=parts=>parts.map(p=>`${needQuantity(p.amount)} ${escapeHTML(p.ticker)}`).join(" + ")||"nessuno";
+  return `<div class="panel" data-order-economics><b>Rendimento a regime (stima per edificio)</b>
+  <div class="margins"><div><span>Lordo/giorno <strong data-gross-day>${fmt(o.grossDay)}</strong></span></div><div><span>Netto/giorno <strong data-net-day>${fmt(o.netDay)}</strong></span></div></div>
+  ${o.single===null?'<div class="mini">Margine per unità non attribuibile: più prodotti o quantità non valida.</div>':`<div class="margins"><div><span>Lordo/unità <strong data-gross-unit>${fmt(o.grossUnit)}</strong></span></div><div><span>Netto/unità <strong data-net-unit>${fmt(o.netUnit)}</strong></span></div></div>`}
+  <div class="mini">24 × margine orario, a regime; non è la previsione delle prossime 24 h del Bilancio.</div>
+  <b>Ordine ipotetico · ${o.cycles===null?"moltiplicatore non valido":o.cycles+" cicli per edificio"}</b>
+  ${o.cycles===null?'<div class="incomplete">Inserisci un intero da 1 a 999 nei parametri.</div>':`<div class="mini">Output: <span data-order-output>${items(o.quantity)}</span> · Input: ${items(o.inputs)}</div>
+  <div class="mini">Durata stimata: <strong data-order-hours>${fmt(o.duration)}</strong> h · Lavoratori: <strong data-order-workers>${fmt(o.workers)}</strong></div>
+  <div class="margins"><div><span>Lordo/ordine <strong data-order-gross>${fmt(o.gross)}</strong></span></div><div><span>Netto/ordine <strong data-order-net>${fmt(o.net)}</strong></span></div></div>`}
+  <div class="mini">Solo calcolo: nessun ordine aggiunto alle code reali. Quantità per singolo edificio; commissione per ciclo.</div></div>`;
+}
+
 function card(r, s, sort) {
   const value = sort === "margin" ? r.margin : r.perHour;
   const cls = value === null ? "" : value >= 0 ? "pos" : "neg";
@@ -515,12 +545,13 @@ function card(r, s, sort) {
   return `<details class="recipe-row" data-recipe-id="${r.id}"><summary><span class="rr-name"><b>${escapeHTML(r.building)}</b> ${escapeHTML(list(r.outputs) || r.name)} ← ${escapeHTML(list(r.inputs) || "—")}</span><b class="rr-value ${cls}">${value === null ? "—" : money(value) + unit}</b></summary>
 <div class="recipe-card"><div class="muted">${escapeHTML(r.name)} · Durata base: ${r.hours ? money(r.hours) + " h" : "non disponibile"}</div>
 <div class="margins"><div data-worker-gross><b>Lordo</b><span>per ciclo <strong>${fmt(r.margin)}</strong></span><span>per ora/edificio <strong>${fmt(r.perHour)}</strong></span></div><div data-worker-net>${netHtml(r)}</div></div><div data-worker-sim>${simulationHtml(r)}</div>
+${orderHtml(r,s)}
 <div class="recipe-needs">${recipeNeedControls(r.building, r.simulated)}<div class="micro-note" data-worker-counted>${escapeHTML(countedHtml(r))}</div><details class="info"><summary>Dettaglio bisogni per lavoratore</summary><div data-worker-detail>${workerDetailHtml(r)}</div></details></div>
 <div class="stats"><span>Costo input/ciclo<br><strong>${fmt(r.cost)}</strong></span><span>Margine scenario (lordo)<br><strong data-worker-total>${fmt(r.total)}</strong></span></div>
 ${r.complete ? "" : '<div class="incomplete">Prezzi incompleti: margine non calcolabile.</div>'}
 <div class="row"><div><b>Input (Ask)</b><ul>${r.costParts.map(partLine).join("") || "<li>Nessuno</li>"}</ul></div><div><b>Output (Bid)</b><ul>${r.revParts.map(partLine).join("")}</ul></div></div>
-<div class="micro-note">${s.count} edifici × ${s.cycles} cicli; commissione manuale: ${fmt(s.fee)} per ciclo. Nessuna conversione valutaria.</div>
-<div class="micro-note">Netto = lordo meno il costo medio stimato dei beni durante il ciclo (Ask). Esclusi carburante, viaggi e riparazioni. È una stima: fabbisogni teorici FIO, prelievi ogni 24 h anche a linee ferme e organico previsto dall'elenco edifici FIO.${fioEff(r)}</div></div></details>`;
+<div class="micro-note">${s.count} edifici × ${s.cycles ?? "?"} cicli; commissione manuale: ${fmt(s.fee)} per ciclo. Nessuna conversione valutaria.</div>
+<div class="micro-note">Netto = lordo meno il costo medio stimato dei beni durante il ciclo (Ask). Esclusi carburante, viaggi e riparazioni. È una stima: fabbisogni teorici FIO su 24 h anche a linee ferme (prelievi interi, intervallo prolungabile; fase e ritardo esatto ignoti) e organico previsto dall'elenco edifici FIO.${fioEff(r)}</div></div></details>`;
 }
 
 function section(heading, subtitle, rows, s, sort, openIds = new Set()) {
@@ -645,7 +676,7 @@ export function initProduction() {
     renderProduction(true);
   });
   for (const id of ["prodBuilding", "prodSearch", "prodCount", "prodEfficiency", "prodCycles", "prodFee", "prodSort"])
-    $(id).addEventListener("input", renderProduction);
+    $(id).addEventListener("input", () => renderProduction(id === "prodCycles"));
   on("market", renderProduction);
   on("view", (name) => {
     if (name === "productionView") renderProduction();

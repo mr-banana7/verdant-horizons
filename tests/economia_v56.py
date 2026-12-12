@@ -76,7 +76,7 @@ with sync_playwright() as p:
     page.wait_for_function("document.getElementById('status').className === 'success'")
     page.wait_for_function("Array.from(document.querySelectorAll('#prodBuilding option')).some(o => o.value === 'BMP')")
     def nav(v):
-        if v in ("profilesView","bilancioView","shipsView"):
+        if v in ("profilesView","bilancioView","planningView","shipsView"):
             page.click('.tabbar [data-nav="moreView"]')
             page.click(f'#moreView [data-nav="{v}"]')
         else: page.click(f'.tabbar [data-nav="{v}"]')
@@ -105,6 +105,15 @@ with sync_playwright() as p:
         return num(row.locator("[data-worker-net] strong").nth(1).inner_text())
     def approx(a,b,t=.03): assert abs(a-b)<t,(a,b)
     initial_balance=balance_values()
+    # M56 mobile rendering as well as numerical checks below.
+    page.set_viewport_size({"width":320,"height":844})
+    for view,sel in [("dashboardView","#homeQueues [data-deadline]"),("plannerView","#fioQueues [data-deadline]")]:
+        nav(view)
+        deadlines=page.locator(sel)
+        assert deadlines.count()>0
+        assert any("fine coda" in txt.lower() for txt in deadlines.all_text_contents())
+        assert deadlines.evaluate_all("(els)=>els.every(e=>e.getBoundingClientRect().right<=window.innerWidth+1)")
+    page.set_viewport_size({"width":390,"height":844})
     row=open_recipe("MCG")
     expect(page.locator("#prodMode")).to_have_value("fio")
     expect(sim_text(row)).to_contain_text("175,00%")
@@ -122,6 +131,20 @@ with sync_playwright() as p:
     row=open_recipe("MCG")
     page.evaluate("""async () => { const {activeProfile}=await import('./js/store.js'); const {renderProduction}=await import('./js/production.js'); activeProfile().fioSnapshot.bases[1].workers.types.find(t=>t.type==='PIONEER').needs.find(n=>n.ticker==='DW').satisfaction={status:'valido',value:1}; renderProduction(true); }""")
     assert balance_values()==initial_balance
+    # M60 order multiplication uses the existing scenario control and keeps the open recipe.
+    row=open_recipe("MCG")
+    approx(num(row.locator("[data-gross-day]").inner_text()),gross(row)*24,.15)
+    approx(num(row.locator("[data-net-day]").inner_text()),net(row)*24,.15)
+    approx(num(row.locator("[data-gross-unit]").inner_text()),full_gross/10)
+    one=num(row.locator("[data-order-net]").inner_text())
+    page.locator("#prodCycles").evaluate("(e)=>{e.value='3';e.dispatchEvent(new Event('input',{bubbles:true}));}")
+    expect(row).to_have_attribute("open","")
+    expect(row.locator("[data-order-output]")).to_have_text("30 MCG")
+    approx(num(row.locator("[data-order-hours]").inner_text()),18/1.75)
+    approx(num(row.locator("[data-order-net]").inner_text()),3*one,.05)
+    page.locator("#prodCycles").evaluate("(e)=>{e.value='1';e.dispatchEvent(new Event('input',{bubbles:true}));}")
+    assert balance_values()==initial_balance
+    print("OK M60: rendimento, unità e ordine x3; Bilancio invariato")
     print("OK M45/M41: FIO ponderato 1+3 edifici, nessuna riapplicazione bonus")
     row=open_recipe("MFK")
     expect(sim_text(row)).to_contain_text("Produzione ferma")
@@ -270,7 +293,7 @@ with sync_playwright() as p:
     # Pure calculations imported from the real served JS modules, exercised in Chromium.
     results=page.evaluate("""async () => {
       const {lineLedger,projectLine,autoBalance,workersCost,estimateWorkerType}=await import('./js/ledger.js');
-      const {buildSnapshot,workerSupply,productionEvents,simulateLine,scheduleLine,stockWarnings,workforceNeedStatus,workforceObservationHtml}=await import('./js/queues.js');
+      const {buildSnapshot,workerSupply,productionEvents,simulateLine,scheduleLine,stockWarnings,workforceNeedStatus,workforceObservationHtml,lineDeadlines,deadlineText}=await import('./js/queues.js');
       const H=3600000, now=100*H;
       const o=(h,recurring,started=null,completion=null,recipe='R',ticker='RAT')=>({recipe,started,completion,recurring,recurringKnown:recurring!==null,durationMs:h*H,outputs:[{ticker,amount:1}],inputs:[]});
       const line=(orders,capacity=1,seenAt=now,efficiency=1)=>({building:'FRM',capacity,capacityKnown:true,seenAt,efficiency,orders,ordersKnown:true,fioOrders:orders.length});
@@ -416,9 +439,42 @@ with sync_playwright() as p:
       const company=autoBalance({productionStatus:200,productionComplete:true,bases:[local,partialBase]},now,price);
       eq(company.bases[0].workers,kcost.cost,'full base unaffected');eq(company.bases[1].workers,null,'partial base');
       eq(company.total.net,null,'company net not fabricated');eq(company.total.workersTheoretical,2*kcost.theoretical,'company reference');
+      const {orderEconomics}=await import('./js/production.js');
+      const recipe={outputs:[{ticker:'RAT',amount:10}],inputs:[{ticker:'DW',amount:1}],margin:654,net:420,perHour:109,netPerHour:70,workerHour:39,workerCycleHours:6};
+      const order=orderEconomics(recipe,3);
+      eq(order.quantity[0].amount,30,'order amount');eq(order.duration,18,'order duration');
+      eq(order.gross,1962,'order gross');eq(order.net,1260,'order net');eq(order.workers,702,'order workers');
+      eq(order.netDay,1680,'daily at regime');eq(order.netUnit,42,'unit net');
+      eq(orderEconomics({...recipe,outputs:[...recipe.outputs,{ticker:'DW',amount:1}]},1).netUnit,null,'multi output');
+      eq(orderEconomics({...recipe,margin:null,net:null,perHour:null,netPerHour:null},3).net,null,'missing price');
+      const stoppedOrder=orderEconomics({...recipe,margin:null,net:null,perHour:0,netPerHour:-39,workerCycleHours:null},3);
+      eq(stoppedOrder.grossDay,0,'stopped gross day');eq(stoppedOrder.netDay,-936,'stopped net day');eq(stoppedOrder.duration,null,'stopped order time');
+      eq(stoppedOrder.net,null,'stopped order unknown');
+      eq(orderEconomics({...recipe,workerCycleHours:null,net:null,perHour:null},3).gross,1962,'conditional gross with unknown duration');eq(orderEconomics(recipe,1.5).cycles,null,'invalid multiplier');
+      // M61: rounded-up stock-risk scenario; fractional theoretical daily costs stay unchanged.
+      const fractional={...local,stocks:{PWO:4}};
+      const pwo=workerSupply(fractional,now).find(n=>n.ticker==='PWO');
+      eq(pwo.perInterval,.8,'fractional demand retained');
+      eq(pwo.batch,1,'round withdrawal up for risk');
+      eq(pwo.runsOut,now+4*24*H,'pessimistic regular cycle');
+      eq(pwo.autonomyDays,4/.8,'no rounding of theoretical daily demand');
+      eq(workersCost({...fractional,lines:[]},price).cost,kcost.cost,'needs continue when idle');
+      // M56: distinct dates come from the same events, no second simulation.
+      const dates=l=>lineDeadlines(l,scheduleLine(l,now),now);
+      const parallel=dates(line([o(2,false),o(6,false)],2));
+      eq(parallel.first,now+2*H,'first free');eq(parallel.last,now+6*H,'last finite');
+      const one=dates(line([o(2,false)]));eq(one.first,one.last,'single date');
+      eq(deadlineText(one,now).includes('Primo libero e fine coda'),true,'single label');
+      eq(dates(line([],2)).first,now,'already idle');
+      eq(dates(line([o(6,false)],2)).first,now,'spare finite slot');
+      eq(dates(line([o(6,true)])).last,null,'no recurring end');
+      eq(dates({...line([o(6,false)]),ordersKnown:false}).first,null,'unknown orders');
+      eq(dates(line([o(6,null)])).last,null,'unknown recurrence');
       return true;
     }""")
     assert results
+    print("OK M61: lotti interi prudenziali, fabbisogni frazionari anche a linee ferme")
+    print("OK M56: prima disponibilità e fine coda, paralleli, ricorrenti e ignoti")
     print("OK M57: Katoa, soddisfazione per base/tipo/bene e valori mancanti")
     print("OK M58: soddisfazione e scorte locali indipendenti, rischi e organico zero")
     print("OK M59: costi condivisi, teorico e subtotali, prezzi e soddisfazione ignoti")
@@ -435,6 +491,33 @@ with sync_playwright() as p:
     expect(page.locator("#bilancioView")).to_contain_text("inclusi i lussi")
     expect(page.locator("#bilancioView")).to_contain_text("non rendimento a regime")
     print("OK M54: ipotesi esplicite nel Bilancio")
+    # M62: two independent views, single-base total is not duplicated, scenario persists.
+    expect(page.locator("#dashAuto .home-base")).to_have_count(3)
+    expect(page.locator("#dashAuto")).to_contain_text("Totale azienda")
+    assert not page.locator("#planningView").is_visible()
+    page.evaluate("""async () => { const {activeProfile}=await import('./js/store.js'); const p=activeProfile(); window.testBases=p.fioSnapshot.bases; p.fioSnapshot.bases=p.fioSnapshot.bases.slice(0,1); }""")
+    nav("bilancioView")
+    expect(page.locator("#dashAuto .home-base")).to_have_count(1)
+    expect(page.locator("#dashAuto")).not_to_contain_text("Totale azienda")
+    page.evaluate("""async () => { const {activeProfile}=await import('./js/store.js'); activeProfile().fioSnapshot.bases=window.testBases; }""")
+    before=balance_values()
+    nav("planningView")
+    expect(page.locator("#planningView")).to_be_visible()
+    expect(page.locator("#bilancioView")).not_to_be_visible()
+    page.select_option("#dashProfile",index=0)
+    page.select_option("#dashRecipe",index=1)
+    page.click("#dashAdd")
+    page.fill("#dashOther","123")
+    expect(page.locator("#dashLines [data-dash-remove]")).to_have_count(1)
+    assert balance_values()==before
+    page.reload()
+    nav("planningView")
+    expect(page.locator("#dashProfile")).to_have_value("")
+    expect(page.locator("#dashOther")).to_have_value("123")
+    expect(page.locator("#dashLines [data-dash-remove]")).to_have_count(1)
+    page.click("#viewBack")
+    expect(page.locator("#moreView")).to_be_visible()
+    print("OK M62: viste separate, totale singolo/multiplo, navigazione e scenario persistente")
     # Prior v54/v55 cargo regression retained, independently of economic changes.
     nav("shipsView")
     cards = page.locator("#shipsResults .recipe-section")
