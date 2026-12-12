@@ -460,9 +460,9 @@ export function lineDeadlines(line, s, now) {
   return {first:s.ambiguous && first!==null && first>now?null:first,last:null,recurring:true};
 }
 export function deadlineText(d, now) {
-  const date = t => t===null ? "ignota" : t<=now ? "già libero" : clock(t,now)+" (stima)";
+  const date = t => t===null ? "ignota" : t<=now ? "già libero (stima FIO)" : clock(t,now)+" (stima)";
   if (d.first!==null && d.first===d.last) return d.first<=now ?
-    "Già libero · coda finita" : "Primo libero e fine coda: "+date(d.first);
+    "Già libero · coda finita (stima FIO)" : "Primo libero e fine coda: "+date(d.first);
   return "Primo libero: "+date(d.first)+" · Fine coda: "+(d.recurring?"ricorrente, non determinabile":d.last!==null&&d.last<=now?"già finita":date(d.last));
 }
 
@@ -552,7 +552,7 @@ function lineCard({ line, s, state, title, warnings, hasWorkers, deadlines }, no
   ]
     .filter(Boolean)
     .join(" · ");
-  return `<div class="queue-line ${state.kind}"><div class="queue-head"><strong>${escapeHTML(title)}</strong><span class="queue-end">${escapeHTML(deadlineText(deadlines,now))}</span></div>${orders}${queuedHtml}${warnHtml}<div class="queue-more">${escapeHTML(more)}</div>${seenText(line, now)}</div>`;
+  return `<div class="queue-line ${state.kind}"><div class="queue-head"><strong>${escapeHTML(title)}</strong><span class="queue-end" data-deadline>${escapeHTML(deadlineText(deadlines,now))}</span></div>${orders}${queuedHtml}${warnHtml}<div class="queue-more">${escapeHTML(more)}</div>${seenText(line, now)}</div>`;
 }
 
 /** When FIO saw the line: anything changed in the game after that is not here. */
@@ -663,7 +663,7 @@ export function renderQueues() {
     const blocks = snap.bases.map((b) => {
       const rows = lines.filter(l=>l.base===b).sort((a,b)=>(a.deadlines.first??Infinity)-(b.deadlines.first??Infinity)).slice(0,3);
       const queueHtml = rows.length
-        ? rows.map((l) => `<div class="home-queue ${l.state.kind}"><span>${escapeHTML(l.line.building)}</span><span class="home-queue-when">${escapeHTML(deadlineText(l.deadlines,now))}</span></div>`).join("")
+        ? rows.map((l) => `<div class="home-queue ${l.state.kind}"><span>${escapeHTML(l.line.building)}</span><span class="home-queue-when" data-deadline>${escapeHTML(deadlineText(l.deadlines,now))}</span></div>`).join("")
         : '<div class="hint">Nessuna linea nota in FIO.</div>';
       return `<div class="home-base"><b>${escapeHTML(b.planet || "Base")}</b>${queueHtml}${supplyHtml(b, snap, since, now)}<details class="info" data-workforce-site="${escapeHTML(b.siteId || b.planet || "Base")}"${openWorkforce.has(b.siteId || b.planet || "Base") ? " open" : ""}><summary>Soddisfazione lavoratori e rischi scorte · ${workforceSummary(b,since,now)}</summary>${workforceObservationHtml(b, null, now, since)}</details></div>`;
     });

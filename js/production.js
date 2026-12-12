@@ -396,7 +396,7 @@ export function orderEconomics(r, cycles) {
     grossUnit:single===null?null:scale(r.margin,1/single),netUnit:single===null?null:scale(r.net,1/single),single,
     cycles:n,quantity:n===null?[]:r.outputs.map(p=>({ticker:p.ticker,amount:scale(p.amount,n)})),
     inputs:n===null?[]:r.inputs.map(p=>({ticker:p.ticker,amount:scale(p.amount,n)})),
-    duration:n===null?null:scale(r.workerCycleHours,n),gross:n===null||r.workerCycleHours===null?null:scale(r.margin,n),
+    duration:n===null?null:scale(r.workerCycleHours,n),gross:n===null?null:scale(r.margin,n),
     net:n===null||r.workerCycleHours===null?null:scale(r.net,n),
     workers:n===null||r.workerCycleHours===null?null:scale(r.workerHour,r.workerCycleHours*n)};
 }
@@ -444,7 +444,7 @@ function calcRecipe(r, settings) {
     cost: complete ? sum(costParts) : null,
     margin: eff === 0 ? null : margin,
     perHour,
-    total: eff === 0 ? 0 : hours !== null && margin !== null ? settings.cycles === null ? null : margin * settings.count * settings.cycles : null,
+    total: settings.cycles === null ? null : eff === 0 ? 0 : hours !== null && margin !== null ? margin * settings.count * settings.cycles : null,
     complete,
   };
 }

@@ -57,7 +57,7 @@ function scenario() {
 
 function syncProfiles() {
   const options = [["", "Scenario senza profilo"], ...db.profiles.map((p) => [p.name, p.name])];
-  dash.selected = fillSelect($("dashProfile"), options, dash.selected || db.activeProfile);
+  dash.selected = fillSelect($("dashProfile"), options, dash.selected);
   fillSelect($("autoProfile"), [["", "Nessun profilo"], ...options.slice(1)], db.activeProfile);
   showScenario();
 }
@@ -89,7 +89,7 @@ function parseBuildings(raw) {
 function renderCompanyContext() {
   const p = db.profiles.find((x) => x.name === $("dashProfile").value);
   const facilities = $("dashCompanyFacilities");
-  const active = db.profiles.find((x) => x.name === db.activeProfile);
+  const active = p;
   const units = Object.entries(parseBuildings(active?.buildings)).map(([k, n]) => k + " ×" + n);
   const where = (active?.planet ? active.planet + " · " : "") + (units.length ? units.join(" · ") : active?.buildings || "Edifici non configurati");
   $("companyContextInfo").textContent = `${active?.name || "Senza profilo"} · ${where}.`;
@@ -161,7 +161,7 @@ function renderAuto() {
       .join("");
     return `<div class="home-base"><b>${escapeHTML(title)}${b.partial ? " · parziale" : ""}</b>
 <div class="dash-auto-stats"><div><span>Ricavi</span><strong>${m(b.revenue)}</strong></div><div><span>Materiali</span><strong>${m(b.materials)}</strong></div><div><span>Lavoratori</span><strong>${m(b.workers)}</strong></div><details class="info"><summary>Ipotesi costo lavoratori</summary><p class="micro-note">Stima lavoratori: 100% FIO = ipotesi di fabbisogno pieno (Ask, non consumo effettivo). Fabbisogno teorico completo, inclusi lussi: ${m(b.workersTheoretical)}. Bisogni conteggiati: ${escapeHTML(workerNote)}.${b.lines ? " Rilevazione lavoratori: " + (Number.isFinite(b.workersSeenAt) ? escapeHTML(new Date(b.workersSeenAt).toLocaleString("it-IT")) + (now-b.workersSeenAt>6*HOUR ? " (dato vecchio)." : ".") : "ignota; reimporta FIO.") : ""}${b.workers===null ? " Subtotale parziale dei bisogni al 100%: " + m(b.workersSubtotal) + ". Gli altri non equivalgono a costo zero." : ""}</p></details><div><span>Netto</span><strong class="${b.net === null ? "" : b.net >= 0 ? "pos" : "neg"}">${m(b.net)}</strong></div></div>
-${warnings.map((w) => `<div class="incomplete">${escapeHTML(w)}</div>`).join("")}${b.lines ? `<details class="info"><summary>Linee (${b.lines.length})</summary>${lineRows}</details>` : ""}</div>`;
+${b.workers===null ? `<div class="mini">Costo lavoratori parziale: subtotale ${m(b.workersSubtotal)} · riferimento teorico ${m(b.workersTheoretical)}. Consumi non determinabili.</div>` : ""}${warnings.map((w) => `<div class="incomplete">${escapeHTML(w)}</div>`).join("")}${b.lines ? `<details class="info"><summary>Linee (${b.lines.length})</summary>${lineRows}</details>` : ""}</div>`;
   };
   const t = r.total;
   target.innerHTML =
@@ -265,7 +265,7 @@ function renderHome() {
 
 export function initBalance() {
   const saved = readJSON(KEYS.dashboard);
-  dash = { scenarios: isPlainObject(saved.scenarios) ? saved.scenarios : {}, selected: String(saved.selected || "") };
+  dash = { scenarios: isPlainObject(saved.scenarios) ? saved.scenarios : {}, selected: typeof saved.selected === "string" ? saved.selected : db.activeProfile };
 
   $("autoProfile").addEventListener("change", () => {
     const selected = $("autoProfile").value;

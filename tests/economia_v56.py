@@ -105,6 +105,15 @@ with sync_playwright() as p:
         return num(row.locator("[data-worker-net] strong").nth(1).inner_text())
     def approx(a,b,t=.03): assert abs(a-b)<t,(a,b)
     initial_balance=balance_values()
+    # M56 mobile rendering as well as numerical checks below.
+    page.set_viewport_size({"width":320,"height":844})
+    for view,sel in [("dashboardView","#homeQueues [data-deadline]"),("plannerView","#fioQueues [data-deadline]")]:
+        nav(view)
+        deadlines=page.locator(sel)
+        assert deadlines.count()>0
+        assert any("fine coda" in txt.lower() for txt in deadlines.all_text_contents())
+        assert deadlines.evaluate_all("(els)=>els.every(e=>e.getBoundingClientRect().right<=window.innerWidth+1)")
+    page.set_viewport_size({"width":390,"height":844})
     row=open_recipe("MCG")
     expect(page.locator("#prodMode")).to_have_value("fio")
     expect(sim_text(row)).to_contain_text("175,00%")
@@ -440,7 +449,8 @@ with sync_playwright() as p:
       eq(orderEconomics({...recipe,margin:null,net:null,perHour:null,netPerHour:null},3).net,null,'missing price');
       const stoppedOrder=orderEconomics({...recipe,margin:null,net:null,perHour:0,netPerHour:-39,workerCycleHours:null},3);
       eq(stoppedOrder.grossDay,0,'stopped gross day');eq(stoppedOrder.netDay,-936,'stopped net day');eq(stoppedOrder.duration,null,'stopped order time');
-      eq(stoppedOrder.net,null,'stopped order unknown');eq(orderEconomics(recipe,1.5).cycles,null,'invalid multiplier');
+      eq(stoppedOrder.net,null,'stopped order unknown');
+      eq(orderEconomics({...recipe,workerCycleHours:null,net:null,perHour:null},3).gross,1962,'conditional gross with unknown duration');eq(orderEconomics(recipe,1.5).cycles,null,'invalid multiplier');
       // M61: documented 24h theoretical batch model, not an asserted inventory rounding rule.
       const fractional={...local,stocks:{PWO:2}};
       const pwo=workerSupply(fractional,now).find(n=>n.ticker==='PWO');
@@ -501,7 +511,7 @@ with sync_playwright() as p:
     assert balance_values()==before
     page.reload()
     nav("planningView")
-    page.select_option("#dashProfile",index=0)
+    expect(page.locator("#dashProfile")).to_have_value("")
     expect(page.locator("#dashOther")).to_have_value("123")
     expect(page.locator("#dashLines [data-dash-remove]")).to_have_count(1)
     page.click("#viewBack")
