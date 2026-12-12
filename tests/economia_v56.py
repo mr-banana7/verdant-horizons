@@ -122,6 +122,20 @@ with sync_playwright() as p:
     row=open_recipe("MCG")
     page.evaluate("""async () => { const {activeProfile}=await import('./js/store.js'); const {renderProduction}=await import('./js/production.js'); activeProfile().fioSnapshot.bases[1].workers.types.find(t=>t.type==='PIONEER').needs.find(n=>n.ticker==='DW').satisfaction={status:'valido',value:1}; renderProduction(true); }""")
     assert balance_values()==initial_balance
+    # M60 order multiplication uses the existing scenario control and keeps the open recipe.
+    row=open_recipe("MCG")
+    approx(num(row.locator("[data-gross-day]").inner_text()),gross(row)*24,.15)
+    approx(num(row.locator("[data-net-day]").inner_text()),net(row)*24,.15)
+    approx(num(row.locator("[data-gross-unit]").inner_text()),full_gross/10)
+    one=num(row.locator("[data-order-net]").inner_text())
+    page.locator("#prodCycles").evaluate("(e)=>{e.value='3';e.dispatchEvent(new Event('input',{bubbles:true}));}")
+    expect(row).to_have_attribute("open","")
+    expect(row.locator("[data-order-output]")).to_have_text("30 MCG")
+    approx(num(row.locator("[data-order-hours]").inner_text()),18/1.75)
+    approx(num(row.locator("[data-order-net]").inner_text()),3*one,.05)
+    page.locator("#prodCycles").evaluate("(e)=>{e.value='1';e.dispatchEvent(new Event('input',{bubbles:true}));}")
+    assert balance_values()==initial_balance
+    print("OK M60: rendimento, unità e ordine x3; Bilancio invariato")
     print("OK M45/M41: FIO ponderato 1+3 edifici, nessuna riapplicazione bonus")
     row=open_recipe("MFK")
     expect(sim_text(row)).to_contain_text("Produzione ferma")
@@ -416,6 +430,17 @@ with sync_playwright() as p:
       const company=autoBalance({productionStatus:200,productionComplete:true,bases:[local,partialBase]},now,price);
       eq(company.bases[0].workers,kcost.cost,'full base unaffected');eq(company.bases[1].workers,null,'partial base');
       eq(company.total.net,null,'company net not fabricated');eq(company.total.workersTheoretical,2*kcost.theoretical,'company reference');
+      const {orderEconomics}=await import('./js/production.js');
+      const recipe={outputs:[{ticker:'RAT',amount:10}],inputs:[{ticker:'DW',amount:1}],margin:654,net:420,perHour:109,netPerHour:70,workerHour:39,workerCycleHours:6};
+      const order=orderEconomics(recipe,3);
+      eq(order.quantity[0].amount,30,'order amount');eq(order.duration,18,'order duration');
+      eq(order.gross,1962,'order gross');eq(order.net,1260,'order net');eq(order.workers,702,'order workers');
+      eq(order.netDay,1680,'daily at regime');eq(order.netUnit,42,'unit net');
+      eq(orderEconomics({...recipe,outputs:[...recipe.outputs,{ticker:'DW',amount:1}]},1).netUnit,null,'multi output');
+      eq(orderEconomics({...recipe,margin:null,net:null,perHour:null,netPerHour:null},3).net,null,'missing price');
+      const stoppedOrder=orderEconomics({...recipe,margin:null,net:null,perHour:0,netPerHour:-39,workerCycleHours:null},3);
+      eq(stoppedOrder.grossDay,0,'stopped gross day');eq(stoppedOrder.netDay,-936,'stopped net day');eq(stoppedOrder.duration,null,'stopped order time');
+      eq(stoppedOrder.net,null,'stopped order unknown');eq(orderEconomics(recipe,1.5).cycles,null,'invalid multiplier');
       // M56: distinct dates come from the same events, no second simulation.
       const dates=l=>lineDeadlines(l,scheduleLine(l,now),now);
       const parallel=dates(line([o(2,false),o(6,false)],2));
@@ -423,7 +448,7 @@ with sync_playwright() as p:
       const one=dates(line([o(2,false)]));eq(one.first,one.last,'single date');
       eq(deadlineText(one,now).includes('Primo libero e fine coda'),true,'single label');
       eq(dates(line([],2)).first,now,'already idle');
-      eq(dates(line([o(6,true)],2)).first,now,'spare recurring slot');
+      eq(dates(line([o(6,false)],2)).first,now,'spare finite slot');
       eq(dates(line([o(6,true)])).last,null,'no recurring end');
       eq(dates({...line([o(6,false)]),ordersKnown:false}).first,null,'unknown orders');
       eq(dates(line([o(6,null)])).last,null,'unknown recurrence');
