@@ -95,6 +95,14 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
 
+## Novità della v60
+
+- **M63:** I miei materiali in due colonne, variazioni separate Bid/Ask rispetto all'ultima rilevazione locale del giorno precedente UTC. N/D se manca un riferimento valido. Lo [storico CXPC FIO](https://doc.fnar.net/) non fornisce chiusure Bid/Ask distinte verificate.
+- **M64:** filtro per base in Code, Disponibilità e Completamento uniti se coincidono alla precisione del minuto; stime e notifiche conservate.
+- **M65:** selettori aziendali senza opzione fittizia, anche con una sola azienda. Eventuali vecchi scenari locali accessibili separatamente.
+- **M66:** Strutture filtrabili per base, riparabili prima, poi produttivi e abitativi, CM ultimo salvo riparazione indicata; materiali e totale Ask, N/D se incompleto.
+- **M67:** quattro anticipi predefiniti (1 giorno, 2 ore, 1 ora, al momento), precedenti anticipi conservati come personalizzati; navi e background invariati.
+
 ## Novità della v59
 
 - **M56:** Home e Code mostrano prima disponibilità di un edificio e fine coda finita, unite quando coincidono; ricorrenti e dati ignoti segnalati.

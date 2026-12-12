@@ -183,6 +183,7 @@
       <div id="plannerView" class="none" data-title="Code" data-tab="plannerView">
           <section id="fioQueuesPanel" class="panel">
             <b>Code reali da FIO</b>
+            <label>Base<select id="queueBase"></select></label>
             <div id="fioQueuesMeta" class="hint">Importa l'azienda da FIO in Profili per vedere code e scorte reali.</div>
             <div id="fioQueues" class="plan-list"></div>
             <div class="row fio-queue-actions">
@@ -225,6 +226,7 @@
       <!-- Strutture (M27) -->
       <div id="structuresView" class="none" data-title="Strutture" data-tab="moreView" data-back="moreView">
         <section class="panel">
+          <label>Base<select id="structBase"></select></label>
           <div id="structMeta" class="hint"></div>
           <div id="structResults"></div>
           <p class="micro-note">Condizione ed età sono dati di FIO; nessun avviso di soglia. I materiali sono quelli che FIO indica per la riparazione.</p>
@@ -235,7 +237,7 @@
       <div id="bilancioView" class="none" data-title="Bilancio" data-tab="moreView" data-back="moreView">
         <section class="panel" id="dashAutoPanel">
           <b>Bilancio automatico da FIO · al giorno (stima)</b>
-          <label>Profilo aziendale<select id="autoProfile"></select></label>
+          <label>Profilo aziendale<select id="autoProfile"></select></label><div id="autoProfileHint" class="hint"></div>
           <div id="dashAutoMeta" class="hint"></div>
           <div id="dashAuto"></div>
           <p class="micro-note">Previsione condizionata alla disponibilità dei materiali produttivi: non garantisce gli avvii. Ricorrenti: prossime 24 h, non rendimento a regime. Costi lavoratori stimati, non prelievi effettivi.</p>
@@ -250,7 +252,7 @@
             produzioni da simulare. Le spese sono stime inserite da te: nessun valore è spacciato per un costo aziendale
             reale.</p></details>
           <div class="row">
-            <label>Profilo dello scenario<select id="dashProfile"><option value="">Scenario senza profilo</option></select></label>
+            <label>Profilo dello scenario<select id="dashProfile"></select><span id="dashProfileHint" class="hint"></span><button id="dashLegacy" type="button" class="secondary small-button" hidden>Apri scenario locale precedente</button></label>
             <label>Periodo
               <select id="dashPeriod">
                 <option value="hour">Ora</option>
@@ -413,12 +415,9 @@
           <label class="check-row"><input id="notifyQueues" type="checkbox" /> Avvisami quando una linea sta per restare senza lavoro</label>
           <div class="field-label">Avvisami (puoi sceglierne più di uno)</div>
           <div id="notifyLeads" class="lead-grid">
-            <label><input type="checkbox" value="2880" /> 2 giorni prima</label>
             <label><input type="checkbox" value="1440" /> 1 giorno prima</label>
             <label><input type="checkbox" value="120" /> 2 ore prima</label>
             <label><input type="checkbox" value="60" /> 1 ora prima</label>
-            <label><input type="checkbox" value="30" /> 30 minuti prima</label>
-            <label><input type="checkbox" value="15" /> 15 minuti prima</label>
             <label><input type="checkbox" value="0" /> Al momento</label>
           </div>
           <div class="field-label">Anticipo a mano</div>

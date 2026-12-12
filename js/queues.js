@@ -8,7 +8,7 @@ import { activeProfile, commitProfiles } from "./store.js";
 import { showView } from "./nav.js";
 import { hasFioSession, importCompany } from "./fio.js";
 import { GROUP, scheduleGroup, settings } from "./notify.js";
-import { $, code, escapeHTML, isTicker, money } from "./util.js";
+import { $, code, escapeHTML, fillSelect, isTicker, money } from "./util.js";
 
 const SOON_MS = 2 * 3600e3; // a line free within 2 h is highlighted
 const OLD_SNAPSHOT_MS = 6 * 3600e3;
@@ -464,9 +464,9 @@ export function lineDeadlines(line, s, now) {
 }
 export function deadlineText(d, now) {
   const date = t => t===null ? "ignota" : t<=now ? "già libero (stima FIO)" : clock(t,now)+" (fra "+span(t-now)+"; stima)";
-  if (d.first!==null && d.first===d.last) return d.first<=now ?
-    "Già libero · coda finita (stima FIO)" : "Primo libero e fine coda: "+clock(d.first,now)+" (libera fra "+span(d.first-now)+"; stima)";
-  return "Primo libero: "+date(d.first)+" · Fine coda: "+(d.recurring?"ricorrente, non determinabile":d.last!==null&&d.last<=now?"già finita":date(d.last));
+  if (d.first!==null && d.last!==null && (d.first===d.last || (d.first>now&&d.last>now&&Math.floor(d.first/60000)===Math.floor(d.last/60000)))) return d.first<=now ?
+    "Disponibilità e completamento: già libero (stima FIO)" : "Disponibilità e completamento: "+clock(d.first,now)+" (libera fra "+span(d.first-now)+"; stima)";
+  return "Disponibilità: "+date(d.first)+" · Completamento: "+(d.recurring?"ricorrente, non determinabile":d.last!==null&&d.last<=now?"già finita":date(d.last));
 }
 
 function lineState(s, now) {
@@ -637,6 +637,11 @@ export function renderQueues() {
   const list = $("fioQueues");
 
   const lines = allLines(now).sort((a, b) => a.state.sortKey - b.state.sortKey);
+  const baseSelect=$("queueBase");
+  const bases=snap?.bases||[];
+  fillSelect(baseSelect,[["","Tutte le basi"],...bases.map((b,i)=>[String(b.siteId||i),b.planet||"Base "+(i+1)])]);
+  baseSelect.disabled=!bases.length;
+  const shown=baseSelect.value?lines.filter(l=>String(l.base.siteId||bases.indexOf(l.base))===baseSelect.value):lines;
   if (!snap) {
     meta.textContent = "Importa l'azienda da FIO in Profili per vedere code e scorte reali.";
     list.innerHTML = "";
@@ -652,7 +657,7 @@ export function renderQueues() {
       missing +
       " Gli orari tengono conto della durata reale; gli avvisi sui materiali sono stime dalle scorte FIO.";
     meta.className = old ? "hint warning" : "hint";
-    list.innerHTML = (lines.length ? '<div class="queue-legend">▸ barra piena: dato FIO · ▹ barra a righe e corsivo: stima dell\'app</div>' : "") + lines.map((l) => lineCard(l, now)).join("") || (missing ? "" : '<div class="hint">Nessuna linea di produzione in FIO.</div>');
+    list.innerHTML = (shown.length ? '<div class="queue-legend">▸ barra piena: dato FIO · ▹ barra a righe e corsivo: stima dell\'app</div>' : "") + shown.map((l) => lineCard(l, now)).join("") || (missing ? "" : '<div class="hint">Nessuna linea di produzione in FIO.</div>');
   }
 
   syncNotifications();
@@ -715,6 +720,7 @@ async function refresh() {
 }
 
 export function initQueues() {
+  $("queueBase").addEventListener("change",renderQueues);
   $("fioQueuesRefresh").addEventListener("click", refresh);
   $("homeFioRefresh").addEventListener("click", refresh);
   on("profiles", renderQueues);

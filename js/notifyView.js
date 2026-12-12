@@ -72,13 +72,11 @@ export function initNotifySettings() {
   $("notifyTest").addEventListener("click", () => showNow("Verdant Horizons", "Le notifiche funzionano.", 999));
   $("notifyQueues").addEventListener("change", () => saveSettings({ queues: $("notifyQueues").checked }));
   $("notifyShips").addEventListener("change", () => saveSettings({ ships: $("notifyShips").checked }));
-  $("notifyLeads").addEventListener("change", () =>
-    saveSettings({
-      leads: [
-        ...document.querySelectorAll("#notifyLeads input:checked"),
-      ].map((b) => Number(b.value)).concat(settings().leads.filter((m) => !LEADS.includes(m))),
-    }),
-  );
+  $("notifyLeads").addEventListener("change", (e) => {
+    const leads=[...document.querySelectorAll("#notifyLeads input:checked")].map(b=>Number(b.value)).concat(settings().leads.filter(m=>!LEADS.includes(m)));
+    if(leads.length>MAX_LEADS){e.target.checked=false; $("notifyCustomMsg").textContent=`Al massimo ${MAX_LEADS} anticipi: togline uno.`;return;}
+    saveSettings({leads});
+  });
   $("notifyCustomAdd").addEventListener("click", addCustomLead);
   $("notifyCustomList").addEventListener("click", (e) => {
     const b = e.target.closest("[data-lead-remove]");

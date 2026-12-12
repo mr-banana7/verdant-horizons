@@ -94,20 +94,51 @@ function setFavourites(list) {
   }
 }
 
-// ---- Price changes since the previous download ----
+// ---- M63: previous UTC day, last locally observed quotes (CXPC is trade history, not bid/ask history) ----
 
 const prevKey = (ticker, ex) => ticker + "." + ex;
 
-function change(row) {
-  const old = market.previous?.get(prevKey(row.ticker, row.exchange));
-  if (!old || old.bid === null || row.bid === null || old.bid === 0) return "";
-  const pct = ((row.bid - old.bid) / old.bid) * 100;
-  if (Math.abs(pct) < 0.05) return '<i class="chg">=</i>';
-  return `<i class="chg ${pct > 0 ? "up" : "down"}">${pct > 0 ? "▲" : "▼"}${money(Math.abs(pct)).replace(/,00$/, "")}%</i>`;
+const utcDay = t => { const d = new Date(t); return Number.isFinite(d.getTime()) ? d.toISOString().slice(0,10) : ""; };
+let quoteDays = {}, deltaDay = "";
+export function rememberQuotes(days, rows, at) {
+  const day=utcDay(at);
+  if (!day) return days;
+  const previous=utcDay(new Date(at).getTime()-86400e3);
+  const old=days[day];
+  if (old && Date.parse(old.at)>Date.parse(at)) return days;
+  const quotes={...old?.quotes};
+  const seen=new Set();
+  for(const r of rows){
+    const ticker=tickerOf(r), ex=code(r.ExchangeCode);
+    if(!ticker||!ex)continue;
+    const key=prevKey(ticker,ex);
+    const number=v=>typeof v==="number"||typeof v==="string"&&v.trim()!==""?validNum(v):null;
+    quotes[key]=seen.has(key)?{bid:null,ask:null}:{bid:number(r.Bid),ask:number(r.Ask)};
+    seen.add(key);
+  }
+  return {...(days[previous]?{[previous]:days[previous]}:{}),[day]:{at,quotes}};
+}
+export function dailyDelta(row,side,days,at,now=Date.now()) {
+  const day=utcDay(now);
+  if (!day || utcDay(at)!==day) return null;
+  const oldDay=utcDay(now-86400e3);
+  const entry=days?.[oldDay];
+  if (!entry || utcDay(entry.at)!==oldDay) return null;
+  const old=entry.quotes?.[prevKey(row.ticker,row.exchange)]?.[side];
+  const value=row[side];
+  if (!Number.isFinite(old)||old<=0||!Number.isFinite(value)||value<=0) return null;
+  const pct=(value-old)/old*100;
+  return Number.isFinite(pct)?pct:null;
+}
+function change(row,side) {
+  const pct=dailyDelta(row,side,quoteDays,market.downloaded);
+  if (pct===null) return '<i class="chg">N/D</i>';
+  if (pct===0) return '<i class="chg">= 0%</i>';
+  return `<i class="chg ${pct>0?"up":"down"}">${pct>0?"▲":"▼"}${Math.abs(pct)<0.01?"&lt;0,01":money(Math.abs(pct)).replace(/,00$/,"")}%</i>`;
 }
 
 function rowHTML(row) {
-  return `<button type="button" class="market-row" data-material="${escapeHTML(row.ticker)}"><span class="mr-name"><b>${escapeHTML(row.ticker)}</b><small>${escapeHTML(row.name || "")}</small></span><span class="mr-price"><span>${money(row.bid)} ${change(row)}</span><small>Ask ${money(row.ask)}</small></span></button>`;
+  return `<button type="button" class="market-row" data-material="${escapeHTML(row.ticker)}"><span class="mr-name"><b>${escapeHTML(row.ticker)}</b><small>${escapeHTML(row.name || "")}</small></span><span class="mr-price"><span>Bid ${money(row.bid)} ${change(row,"bid")}</span><small>Ask ${money(row.ask)} ${change(row,"ask")}</small></span></button>`;
 }
 
 /** Materials the company produces, consumes or gives to its workers, read from the FIO snapshot (M2, M5). */
@@ -125,6 +156,7 @@ function myMaterials() {
 
 /** Mercati: favourites, then "I miei materiali"; every other material is found with the search. */
 function renderMarketList() {
+  deltaDay=utcDay(Date.now());
   const target = $("marketList");
   if (!market.current.length) {
     target.innerHTML = '<div class="muted-box">' + (market.all.length ? "Nessuna quotazione per questo Exchange." : "Premi «Aggiorna» per scaricare i prezzi.") + "</div>";
@@ -147,13 +179,13 @@ function renderMarketList() {
     const mine = myMaterials();
     const rows = market.current.filter((r) => mine.has(r.ticker) && !fav.includes(r.ticker));
     body =
-      head(`I miei materiali · Bid su ${escapeHTML(market.loadedMarket)}`) +
-      (rows.map(rowHTML).join("") || '<div class="hint">Nessun materiale delle tue code è quotato su questo Exchange.</div>') +
+      head(`I miei materiali · ${escapeHTML(market.loadedMarket)}`) +
+      (rows.length ? '<div class="my-material-grid">'+rows.map(rowHTML).join("")+'</div>' : '<div class="hint">Nessun materiale delle tue code è quotato su questo Exchange.</div>') +
       '<div class="hint">Prodotti e consumati dalle tue code FIO e usati dai tuoi lavoratori. Gli altri materiali: usa la ricerca.</div>';
   } else {
     body = '<div class="hint">Importa l\'azienda da FIO in Profili per vedere qui i materiali che produci e consumi. Intanto: preferiti e ricerca.</div>';
   }
-  target.innerHTML = (favRows.length ? head("★ Preferiti") + favRows.map(rowHTML).join("") : "") + body;
+  target.innerHTML = (favRows.length ? head("★ Preferiti") + favRows.map(rowHTML).join("") : "") + body + '<div class="hint">Δ Bid/Ask: ultima rilevazione locale del giorno precedente (UTC), non chiusura ufficiale FIO. N/D senza riferimento valido o prezzi aggiornati oggi.</div>';
 }
 
 /** Home: favourites with their Bid on the selected Exchange. */
@@ -380,13 +412,14 @@ export function renderFreshness() {
 const exchangeOptions = () => [...$("exchange").options].map((o) => [o.value, o.textContent]);
 
 function saveCache() {
-  const keep = ["MaterialTicker", "ExchangeCode", "Bid", "Ask", "Demand", "Supply", "Timestamp"];
+  const keep = ["MaterialTicker", "FullTicker", "ExchangeCode", "Bid", "Ask", "Demand", "Supply", "Timestamp"];
   writeJSON(KEYS.marketCache, {
     savedAt: market.downloaded,
     selected: code($("exchange").value),
     exchanges: exchangeOptions(),
     materials: [...market.materials],
     all: market.all.map((x) => Object.fromEntries(keep.filter((k) => x[k] !== undefined).map((k) => [k, x[k]]))),
+    quoteDays,
     previousAt: market.previousAt || "",
     previous: market.previous ? [...market.previous].map(([k, v]) => [k, v.bid]) : [],
   });
@@ -410,6 +443,8 @@ export function restoreCache() {
   market.materials = new Map((Array.isArray(c.materials) ? c.materials : []).filter((m) => Array.isArray(m) && typeof m[1] === "string"));
   market.availableCodes = new Set(codes);
   market.downloaded = dateValue(c.savedAt);
+  quoteDays = c.quoteDays && typeof c.quoteDays==="object" ? c.quoteDays : {};
+  quoteDays = rememberQuotes(quoteDays,all,market.downloaded);
   if (Array.isArray(c.previous) && c.previous.length) {
     market.previous = new Map(c.previous.filter((e) => Array.isArray(e) && typeof e[0] === "string").map(([k, bid]) => [k, { bid: validNum(bid) }]));
     market.previousAt = dateValue(c.previousAt);
@@ -479,6 +514,7 @@ async function update() {
     market.materials = materials;
     market.availableCodes = new Set(codes);
     market.downloaded = new Date().toISOString();
+    quoteDays = rememberQuotes(quoteDays,incoming,market.downloaded);
     select.value = codes.includes(previous) ? previous : codes.includes("IC1") ? "IC1" : codes[0];
     describe();
     if (!market.loadedMarket) throw Error("impossibile associare le quotazioni al mercato");
@@ -573,6 +609,7 @@ export function initMarkets() {
     }
   });
   on("market", renderHomeWatch);
+  on("view",name=>{if((name==="marketsView"||name==="dashboardView")&&deltaDay!==utcDay(Date.now())){renderMarketList();renderHomeWatch();}});
   on("profiles", () => {
     renderMarketList();
     renderHomeWatch();
@@ -584,6 +621,7 @@ export function initMarkets() {
   renderFreshness();
   // While the app is open, prices refresh by themselves (autoUpdate waits 5 minutes between downloads).
   setInterval(() => {
+    if(deltaDay!==utcDay(Date.now())){renderMarketList();renderHomeWatch();}
     renderFreshness();
     if (document.visibilityState === "visible") autoUpdate();
   }, 60000);

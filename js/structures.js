@@ -1,9 +1,9 @@
 // Altro › Strutture (M27): condition, age and repair materials of every building, per base,
 // lowest condition first. Data come from FIO /sites as read at the last import: shown with their
 // date. Nothing is guessed: a missing field says "dato non disponibile". No alert threshold.
-import { on } from "./state.js";
+import { on, price, market, CURRENCY } from "./state.js";
 import { activeProfile } from "./store.js";
-import { $, escapeHTML, money } from "./util.js";
+import { $, escapeHTML, fillSelect, isTicker, money } from "./util.js";
 
 const DAY = 86400e3;
 
@@ -21,34 +21,59 @@ function conditionText(v) {
   return c === null || c < 0 || c > 1 ? null : c;
 }
 
+export function repairQuote(b, ask= ticker=>price(ticker,"ask")) {
+  const raw=Array.isArray(b.repair)?b.repair:[];
+  const parts=raw.filter(p=>p&&isTicker(p.ticker)&&Number.isFinite(p.amount)&&p.amount>=0);
+  const indicated=parts.some(p=>p.amount>0);
+  const complete=b.repairState==="ok"&&Number.isInteger(b.repairSent)&&b.repairSent===parts.length&&parts.length===raw.length;
+  let subtotal=0, priced=0;
+  for (const p of parts.filter(p=>p.amount>0)) {
+    const v=ask(p.ticker);
+    if (Number.isFinite(v)&&v>0&&Number.isFinite(v*p.amount)) {subtotal+=v*p.amount;priced++;}
+  }
+  return {parts,indicated,complete, total:indicated&&complete&&priced===parts.filter(p=>p.amount>0).length&&Number.isFinite(subtotal)?subtotal:null};
+}
+export function compareStructures(a,b) {
+  const rank=x=>repairQuote(x,()=>null).indicated?0:x.ticker==="CM"?3:/^HB[1-5]$/.test(x.ticker)?2:1;
+  const r=rank(a)-rank(b);
+  if(r) return r;
+  const low=x=>conditionText(x.condition)??Infinity;
+  if(rank(a)===2) return a.ticker.localeCompare(b.ticker)||(low(a)-low(b))||0;
+  return (low(a)-low(b))||String(a.ticker).localeCompare(String(b.ticker));
+}
 function row(b, now) {
   const c = conditionText(b.condition);
   const pct = c === null ? "dato non disponibile" : money(c * 100) + "%";
   const cls = c === null ? "" : c < 0.5 ? "neg" : c < 0.8 ? "soon" : "pos";
-  const repair = (Array.isArray(b.repair) ? b.repair : []).filter((p) => p && typeof p.ticker === "string" && num(p.amount) !== null);
+  const quote=repairQuote(b);
+  const repair=quote.parts;
   const repairText = repair.length
     ? repair.map((p) => `<button type="button" class="tk" data-material="${escapeHTML(p.ticker)}">${escapeHTML(p.ticker)}</button> × ${escapeHTML(String(p.amount))}`).join(", ")
     : b.repairState === "empty"
-      ? "FIO manda l'elenco dei materiali vuoto per questo edificio"
+      ? "Nessuna riparazione attualmente indicata da FIO"
       : b.repairState === "missing"
         ? "FIO non manda il campo dei materiali per questo edificio"
         : b.repairState === "unreadable"
           ? `FIO manda ${escapeHTML(String(b.repairSent))} voci ma l'app non le legge (campi diversi dal previsto)`
           : "dato non disponibile (re-importa l'azienda da FIO)";
-  return `<div class="home-queue struct-row ${cls}"><span><b>${escapeHTML(String(b.ticker || "?"))}</b> ${escapeHTML(String(b.name || ""))}<small class="mini"> · ${escapeHTML(ageText(b.created, now))}</small><br><small class="mini">Riparazione: ${repairText}</small></span><span class="home-queue-when ${cls}">${escapeHTML(pct)}</span></div>`;
+  const total=quote.indicated ? ` · Totale Ask: ${quote.total===null?"N/D (dati o prezzi mancanti)":money(quote.total)+" "+escapeHTML(CURRENCY[market.loadedMarket]||market.loadedMarket)}` : b.repairState==="ok"&&!quote.complete?" · dati di riparazione incompleti":"";
+  return `<div class="home-queue struct-row ${cls}"><span><b>${escapeHTML(String(b.ticker || "?"))}</b> ${escapeHTML(String(b.name || ""))}<small class="mini"> · ${escapeHTML(ageText(b.created, now))}</small><br><small class="mini">Riparazione: ${repairText}${total}</small></span><span class="home-queue-when ${cls}">${escapeHTML(pct)}</span></div>`;
 }
 
 export function renderStructures() {
   const target = $("structResults");
   const meta = $("structMeta");
   const p = activeProfile();
+  const selector=$("structBase");
+  const sites=(Array.isArray(p?.fioSites)?p.fioSites:[]).filter(s=>s&&Array.isArray(s.structures));
+  fillSelect(selector,[["","Tutte le basi"],...sites.map((s,i)=>[String(s.siteId||i),s.planet||"Base "+(i+1)])]);
+  selector.disabled=!sites.length;
   if (!p?.fioUser) {
     meta.textContent = "Importa l'azienda da FIO in Profili per vedere le strutture.";
     target.innerHTML = "";
     return;
   }
-  const sites = (Array.isArray(p.fioSites) ? p.fioSites : []).filter((s) => s && Array.isArray(s.structures) && s.structures.length);
-  if (!sites.length) {
+  if (!sites.some(s=>s.structures.length)) {
     meta.textContent = "Nessun dato sulle strutture: importa di nuovo l'azienda da FIO (i profili importati prima della v50 non le hanno).";
     target.innerHTML = "";
     return;
@@ -58,18 +83,18 @@ export function renderStructures() {
   meta.textContent = Number.isFinite(at)
     ? `Dato FIO letto il ${new Date(at).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} (data dell'ultimo import, non della partita): dopo aver riparato in gioco, aggiorna da FIO.`
     : "Data dell'ultimo aggiornamento FIO non disponibile.";
-  // Lowest condition first; buildings without a condition go last.
-  const low = (b) => conditionText(b.condition) ?? Infinity;
-  target.innerHTML = sites
+  target.innerHTML = sites.filter((s,i)=>!selector.value||selector.value===String(s.siteId||i))
     .map((s) => {
-      const list = [...s.structures].filter((b) => b && typeof b === "object").sort((a, b) => low(a) - low(b));
+      const list = [...s.structures].filter((b) => b && typeof b === "object").sort(compareStructures);
       return `<section class="recipe-section"><h3>${escapeHTML(String(s.planet || "Base"))} (${list.length})</h3>${list.map((b) => row(b, now)).join("")}</section>`;
     })
     .join("");
 }
 
 export function initStructures() {
+  $("structBase").addEventListener("change",renderStructures);
   on("profiles", renderStructures);
+  on("market",renderStructures);
   on("view", (name) => {
     if (name === "structuresView") renderStructures();
   });

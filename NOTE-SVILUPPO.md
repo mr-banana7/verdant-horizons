@@ -1,7 +1,7 @@
 # NOTE DI SVILUPPO: Verdant Horizons
 
 > Autore: Sviluppo. Lettore: Discussione. Servono a segnalare cosa è stato fatto senza toccare `MODIFICHE.md`.
-> Ultimo numero usato: N67 (il contatore non si azzera mai, nemmeno se il file si svuota)
+> Ultimo numero usato: N72 (il contatore non si azzera mai, nemmeno se il file si svuota)
 > Sviluppo cancella le note già lette (fino al numero scritto in `MODIFICHE.md`) a ogni "Addios".
 
 Formati:
@@ -25,3 +25,8 @@ Formati:
 - N65 consegnata. M60 v59: lordo/netto al giorno a regime, unità singola e ordine ipotetico, multiplo intero, durata e costi scalati; Bilancio invariato. Da provare 10 RAT ×3.
 - N66 consegnata (verifica reale aperta). M61 v59: molp 6/5/2024 conferma prelievo intero per eccesso e intervallo prolungato (https://com.prosperousuniverse.com/t/displaying-consumables-in-inventory-with-decimals/6376/2). Scenario rischio prudenziale ceil per categoria ogni 24 h; costi/autonomia teorici frazionari invariati. Katoa conferma solo fabbisogni: fase, raggruppamento, ritardo e quantità effettive da verificare con storico scorte, eventi eccezionali esclusi.
 - N67 consegnata. M62 v59: Bilancio FIO e Pianificazione aziendale separati, totale solo multibase; scenario e profilo reale indipendenti, dati salvati mantenuti. Da provare navigazione e persistenza sul telefono.
+- N68 consegnata. M63 v60: due colonne, delta Bid/Ask locali UTC, N/D senza riferimento; CXPC non dimostra chiusure separate. Da provare dopo due giorni con rilevazioni.
+- N69 consegnata. M64 v60: filtro base solo Code, disponibilità e completamento uniti alla precisione del minuto; notifiche invariate. Da provare più basi.
+- N70 consegnata. M65 v60: selettori solo aziende, fallback profilo valido; scenario indipendente, dati locali precedenti accessibili separatamente. Da provare una/multiple aziende.
+- N71 consegnata. M66 v60: riparabili per condizione, produttivi, HB raggruppati, CM ultimo salvo riparazione indicata; filtro base, totale Ask o N/D. Elenco vuoto non prova esenzione. Da provare cambio Exchange e basi reali.
+- N72 consegnata. M67 v60: 1440/120/60/0 predefiniti, anticipi validi precedenti conservati come personalizzati, default precedente 15 min mantenuto. Da provare ricezione su telefono.

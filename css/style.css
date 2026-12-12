@@ -348,6 +348,10 @@ details.fold[open] > summary { margin-bottom: 10px; }
 .chg { font-style: normal; font-size: 0.72rem; color: var(--note); }
 .chg.up { color: #8be28b; }
 .chg.down { color: #ff9b8f; }
+.my-material-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; }
+.my-material-grid .market-row { min-width:0; flex-direction:column; align-items:stretch; gap:4px; padding:6px; }
+.my-material-grid .mr-price { align-items:flex-start; white-space:normal; overflow-wrap:anywhere; }
+.my-material-grid .mr-price small, .my-material-grid .mr-name small { white-space:normal; overflow-wrap:anywhere; }
 .watch-list { display: grid; gap: 6px; font-size: 0.85rem; }
 
 /* ==== v39: material sheet ==== */
