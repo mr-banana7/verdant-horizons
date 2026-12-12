@@ -18,6 +18,11 @@ Ruoli, passaggi di stato (In attesa → Accettate → In corso → Fatte), conse
 Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...]. Decisione: [una riga]. Motivo: [una riga]`
 
 ## In corso
+- M63 [B] Mercati: due colonne, variazioni giornaliere Bid e Ask. Approvata v60; specifica sotto.
+- M64 [B] Code: scadenze compatte e selettore base. Approvata v60; specifica sotto.
+- M65 [C] Selettore azienda senza Nessun profilo, anche con una sola azienda. Approvata v60; specifica sotto.
+- M66 [B] Strutture: selettore base, costo totale riparazione e ordinamento. Approvata v60; specifica sotto.
+- M67 [C] Notifiche: quattro anticipi predefiniti e personalizzato. Approvata v60; specifica sotto.
 - M56 [B] Prima e ultima disponibilità edifici. Approvata v59; specifica sotto. Consegnata v59 (N64), da provare.
 - M60 [B] Margini giornalieri, unitari e per ordine. Approvata v59; specifica sotto. Consegnata v59 (N65), da provare.
 - M61 [A] Verifica intervalli e arrotondamenti prelievi. Approvata v59; specifica sotto. Consegnata v59 (N66), da provare. Verifica reale ancora aperta.
@@ -51,11 +56,6 @@ Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...].
 - M5 [B] Home per base con scorte dei lavoratori. File: `js/queues.js`, `js/fio.js`, `js/balance.js`, `index.html`. Decisione: un blocco per base, con code in scadenza e giorni di scorte (da `/storage` e `/workforce`). Motivo: con più basi la Home mista confonde. Dettagli: STORIA.md, M5. Aggiunta del 7/12: qui entrano anche i materiali «dati ai lavoratori» di M2 (campi `/workforce`, da verificare su dati reali). Stato: consegnata v48 (N9), da provare. Prova 9/12: una base coerente; separazione multibase ancora non verificabile.
 
 ## Accettate (decise, in coda)
-- M63 [B] Mercati: due colonne, variazioni giornaliere Bid e Ask. Dettagli: STORIA.md, M63.
-- M64 [B] Code: scadenze compatte e selettore base. Dettagli: STORIA.md, M64.
-- M65 [C] Selettore azienda senza Nessun profilo, anche con una sola azienda. Dettagli: STORIA.md, M65.
-- M66 [B] Strutture: selettore base, costo totale riparazione e ordinamento. Dettagli: STORIA.md, M66.
-- M67 [C] Notifiche: quattro anticipi predefiniti e personalizzato. Dettagli: STORIA.md, M67.
 - M22 [B] Uscite in 2 versioni. Decisione: gruppo 1 = M1-M4; gruppo 2 = M5-M6 (v48; la v47 è solo il pulsante diagnostico, N7-N8), poi M7. Motivo: meno aggiornamenti; M5-M6 leggono campi FIO non verificati e non devono bloccare il resto. M9 uscita a parte (N1). Approvata il 7/12/2026.
 
 ## In pausa (con motivo e cosa la sblocca)
@@ -140,3 +140,10 @@ Prima di tutto: i test del browser (si chiedono a Sviluppo) devono dare 30 ok.
 - **M60:** Produzione: lordo/netto al giorno a regime (orario ×24), per unità solo output singolo, per ordine con moltiplicatore intero positivo della ricetta (10 RAT ×3 =30 RAT). Durata e margini ordine scalati, costi lavoratori proporzionati alla durata stimata; nessuna modifica code reali. Distinguere ciclo, unità e ordine; preservare parzialità, efficienza zero e spunte. Test 1/3 cicli, output multiplo, prezzi mancanti, zero efficienza, Bilancio indipendente.
 - **M61:** verificare fonti ufficiali su intervalli e arrotondamenti prelievi e confrontare evidenze reali; correggere modello/testi solo dove dimostrato. Fabbisogno giornaliero non prova quantità effettiva prelevata; fase ignota. Se evidenza insufficiente documentare limite e lasciare verifica aperta senza bloccare altre voci. Test regole confermate.
 - **M62:** separare in Altro Bilancio automatico FIO e Pianificazione aziendale (scenario manuale esistente); preservare dati, funzioni e navigazione, nessun planner di costruzione. Una base: non duplicare totale; più basi: mantenerlo. Spiegazioni espandibili, limiti essenziali visibili. Test una/multiple basi, navigazione mobile, persistenza scenario e indipendenza FIO.
+
+**v60 — passaggio autorizzato 12/12/2026.** M63–M67. Consegna autonoma fino ad APK verificato secondo PROGETTO.md.
+- M63: I miei materiali in due colonne, tutte le informazioni, variazioni percentuali separate Bid e Ask rispetto all'ultima quotazione del giorno precedente (confine UTC, riferimento fisso giornaliero per mercato e lato). Verificare disponibilità storico FIO; altrimenti rilevazioni locali, dichiarando limiti; N/D se riferimento assente o invalido, zero solo se invariato. Test cambio giorno/mercato, assenza storico, mobile.
+- M64: Code con selettore base, scadenze compatte Disponibilità e Completamento, senza «Primo» e «Fine coda»; una sola se coincidono. Conservare countdown, stime e motore eventi; test multibase e scadenze coincidenti.
+- M65: eliminare opzione Nessun profilo dai selettori aziendali, mantenere selettore anche con una sola azienda; stato vuoto con invito a creare profilo, preservare dati e indipendenza scenario.
+- M66: Strutture con selettore base, elenco materiali e solo costo totale riparazione all'Ask del mercato selezionato; indicare parzialità/prezzi mancanti, non zero fittizio. Ordinare riparabili per condizione crescente, poi altri produttivi, abitativi raggruppati per tipo, CM ultimo; se materiali disponibili in futuro, edificio riparabile in alto. Elenco vuoto: nessuna riparazione attualmente indicata, non esenzione permanente. Riscontro utente APEX BBL UV-351a: HB1 Repair costs -- e REPAIR disabilitato; BRA al 100%, Ora e 48 ore: solo 4 BMP e 2 PPF, nessun HB/CM. Coerente con FIO, non prova regola universale. Test ordinamento, base, prezzi mancanti e cambio mercato.
+- M67: anticipi predefiniti 1 giorno, 2 ore, 1 ora, al momento; mantenere multipli e personalizzati. Preservare anticipi già salvati (anche quelli non più predefiniti, come personalizzati), notifiche navi e code e funzionamento ad app chiusa. Test migrazione e programmazione.
