@@ -3,7 +3,7 @@
 > Coda di cosa fare, a che punto è, e decisioni con il motivo. Autore: Discussione. Sviluppo lo legge, non lo modifica.
 > Numeri fissi, mai rinumerati. Prefisso libero (M, D...): se il progetto ne usa già uno, tienilo.
 > Tetto: 30.000 caratteri (da tarare), esclusa la sezione "Specifiche in corso", che ha un tetto suo di circa 15.000. Una voce fuori dalle specifiche: al massimo circa 300 caratteri. Il testo lungo (ricerche, fonti, ragionamenti) sta in `STORIA.md` e la voce lo richiama con "dettagli: STORIA.md, [numero]".
-> Note di Sviluppo lette fino a: N63
+> Note di Sviluppo lette fino a: N67
 > Archivio (`STORIA.md`): radice della repo
 
 ## Regole
@@ -18,10 +18,10 @@ Ruoli, passaggi di stato (In attesa → Accettate → In corso → Fatte), conse
 Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...]. Decisione: [una riga]. Motivo: [una riga]`
 
 ## In corso
-- M56 [B] Prima e ultima disponibilità edifici. Approvata v59; specifica sotto.
-- M60 [B] Margini giornalieri, unitari e per ordine. Approvata v59; specifica sotto.
-- M61 [A] Verifica intervalli e arrotondamenti prelievi. Approvata v59; specifica sotto.
-- M62 [B] Separazione Bilancio e Pianificazione. Approvata v59; specifica sotto.
+- M56 [B] Prima e ultima disponibilità edifici. Approvata v59; specifica sotto. Consegnata v59 (N64), da provare.
+- M60 [B] Margini giornalieri, unitari e per ordine. Approvata v59; specifica sotto. Consegnata v59 (N65), da provare.
+- M61 [A] Verifica intervalli e arrotondamenti prelievi. Approvata v59; specifica sotto. Consegnata v59 (N66), da provare. Verifica reale ancora aperta.
+- M62 [B] Separazione Bilancio e Pianificazione. Approvata v59; specifica sotto. Consegnata v59 (N67), da provare.
 - M57 [A] Acquisire soddisfazione FIO per base, categoria e bene; distinguere zero da ignoto. Approvata 12/12; specifica sotto. Consegnata v58 (N61), da provare dopo reimport FIO.
 - M58 [B] Avvisi per bisogni non soddisfatti e rischi da scorte locali, con distinzione fra dato FIO e stima. Approvata 12/12; specifica sotto. Consegnata v58 (N62), da provare dopo reimport FIO.
 - M59 [A] Costi lavoratori stimati secondo soddisfazione rilevata, coerenti tra Produzione e Bilancio. Approvata 12/12; specifica sotto. Consegnata v58 (N63), da provare dopo reimport FIO.
@@ -51,6 +51,11 @@ Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...].
 - M5 [B] Home per base con scorte dei lavoratori. File: `js/queues.js`, `js/fio.js`, `js/balance.js`, `index.html`. Decisione: un blocco per base, con code in scadenza e giorni di scorte (da `/storage` e `/workforce`). Motivo: con più basi la Home mista confonde. Dettagli: STORIA.md, M5. Aggiunta del 7/12: qui entrano anche i materiali «dati ai lavoratori» di M2 (campi `/workforce`, da verificare su dati reali). Stato: consegnata v48 (N9), da provare. Prova 9/12: una base coerente; separazione multibase ancora non verificabile.
 
 ## Accettate (decise, in coda)
+- M63 [B] Mercati: due colonne, variazioni giornaliere Bid e Ask. Dettagli: STORIA.md, M63.
+- M64 [B] Code: scadenze compatte e selettore base. Dettagli: STORIA.md, M64.
+- M65 [C] Selettore azienda senza Nessun profilo, anche con una sola azienda. Dettagli: STORIA.md, M65.
+- M66 [B] Strutture: selettore base, costo totale riparazione e ordinamento. Dettagli: STORIA.md, M66.
+- M67 [C] Notifiche: quattro anticipi predefiniti e personalizzato. Dettagli: STORIA.md, M67.
 - M22 [B] Uscite in 2 versioni. Decisione: gruppo 1 = M1-M4; gruppo 2 = M5-M6 (v48; la v47 è solo il pulsante diagnostico, N7-N8), poi M7. Motivo: meno aggiornamenti; M5-M6 leggono campi FIO non verificati e non devono bloccare il resto. M9 uscita a parte (N1). Approvata il 7/12/2026.
 
 ## In pausa (con motivo e cosa la sblocca)
