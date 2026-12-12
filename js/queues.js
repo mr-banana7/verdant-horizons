@@ -168,7 +168,10 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
         (s.AddressableId ? baseFor(s.AddressableId, s.Name) : null);
       if (!b) continue;
       b.stocksKnown = true;
-      for (const p of parts(s.StorageItems)) b.stocks[p.ticker] = (b.stocks[p.ticker] || 0) + p.amount;
+      const items = parts(s.StorageItems);
+      b.stocksObservationComplete = b.stocksObservationComplete !== false &&
+        Array.isArray(s.StorageItems) && items.length === s.StorageItems.length;
+      for (const p of items) b.stocks[p.ticker] = (b.stocks[p.ticker] || 0) + p.amount;
     }
   }
 
@@ -177,9 +180,11 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
     for (const w of workforce.data.slice(0, 30)) {
       if (!w || typeof w !== "object") continue;
       // An explicit SiteId must match; never merge different bases sharing a planet name.
-      const b = w.SiteId ? bases.find(x => x.siteId === w.SiteId) : bases.find(x => sameText(x.planet,w.PlanetName) || sameText(x.planet,w.PlanetNaturalId));
+      const matches = w.SiteId ? bases.filter(x => x.siteId === w.SiteId) :
+        bases.filter(x => sameText(x.planet,w.PlanetName) || sameText(x.planet,w.PlanetNaturalId));
+      const b = matches.length === 1 ? matches[0] : null;
       if (b) b.workers = b.workers ? { ...b.workers, incomplete: true } : readWorkers(w);
-      else if (w.SiteId) bases.push({planet:String(w.PlanetName || "Base").slice(0,80),siteId:w.SiteId,stocks:{},stocksKnown:false,workers:readWorkers(w),lines:[]});
+      else if (w.SiteId && matches.length === 0) bases.push({planet:String(w.PlanetName || "Base").slice(0,80),siteId:w.SiteId,stocks:{},stocksKnown:false,workers:readWorkers(w),lines:[]});
     }
 
   return {
@@ -366,7 +371,7 @@ export function workforceObservationHtml(base, staff = null, now = Date.now(), s
     ? new Date(seen).toLocaleString("it-IT") + (now - seen > OLD_SNAPSHOT_MS ? " (dato vecchio)" : "")
     : "ignoto; reimporta FIO";
   const label = type => escapeHTML(WORKER_LABELS[type] || type);
-  const supply = Number.isFinite(since) ? workerSupply(base, since) : null;
+  const supply = Number.isFinite(since) && base.stocksObservationComplete === true ? workerSupply(base, since) : null;
   const rows = types.map(t => {
     const required = t.required > 0 || staff?.[t.type] > 0;
     if (t.population === 0) return required ? `<div class="mini">${label(t.type)}: popolazione 0, personale richiesto assente.</div>` : "";
@@ -383,6 +388,28 @@ export function workforceObservationHtml(base, staff = null, now = Date.now(), s
   for (const [type,n] of Object.entries(staff || {}))
     if (n > 0 && !types.some(t => t.type === type)) rows.push(`<div class="mini">${label(type)}: personale richiesto, dato FIO ignoto.</div>`);
   return `<div class="micro-note"><b>${escapeHTML(base.planet || "Base")}</b> · rilevazione FIO: ${escapeHTML(timestamp)} (non ora del prelievo)</div>${rows.join("") || '<div class="mini">Nessun bisogno attivo noto.</div>'}${!w || w.incomplete ? '<div class="mini">Dati lavoratori incompleti; reimporta FIO.</div>' : ""}`;
+}
+
+// Compact Home summary; the full per-category observations remain accessible below it.
+function workforceSummary(base, since, now) {
+  if (!base.workers?.types?.length) return "Dati lavoratori ignoti";
+  const supply = base.stocksObservationComplete === true ? workerSupply(base,since) : null;
+  let unmet=0,risk=0,unknown=0,active=0;
+  for (const t of base.workers.types) {
+    if (t.population===0) { if(t.required>0) unmet++; continue; }
+    for (const n of t.needs || []) {
+      active++;
+      const s=workforceNeedStatus(n,supply,now);
+      if(s.observed==="unmet")unmet++;
+      if(s.risk==="risk")risk++;
+      if(s.observed==="unknown"||s.risk==="unknown")unknown++;
+    }
+  }
+  if(base.workers.incomplete||base.workers.types.some(t=>!demandComplete(t)))unknown++;
+  return [unmet?`<span class="neg">${unmet} carenze FIO / organico</span>`:"",
+    risk?`<span class="worker-risk">${risk} rischi scorte (stima)</span>`:"",
+    unknown?`${unknown} dati ignoti`:""].filter(Boolean).join(" · ") ||
+    (active?'<span class="pos">Nessun rischio noto entro 2 giorni (stima)</span>':"Nessun bisogno attivo noto");
 }
 
 // ---- Formatting ----
@@ -601,12 +628,13 @@ export function renderQueues() {
   if (!snap) home.textContent = "Importa l'azienda da FIO per vedere le code.";
   else {
     const since = new Date(snap.syncedAt).getTime();
+    const openWorkforce = new Set([...home.querySelectorAll("details[data-workforce-site][open]")].map(d=>d.dataset.workforceSite));
     const blocks = snap.bases.map((b) => {
       const rows = lines.filter((l) => l.base === b && l.state.sortKey !== Infinity).slice(0, 3);
       const queueHtml = rows.length
         ? rows.map((l) => `<div class="home-queue ${l.state.kind}"><span>${escapeHTML(l.line.building)}</span><span class="home-queue-when">${escapeHTML(l.state.label)}</span></div>`).join("")
         : b.lines.length ? '<div class="hint">Tutte le linee hanno ordini ricorrenti.</div>' : '<div class="hint">Nessuna coda in FIO.</div>';
-      return `<div class="home-base"><b>${escapeHTML(b.planet || "Base")}</b>${queueHtml}${supplyHtml(b, snap, since, now)}<details class="info"><summary>Soddisfazione lavoratori e rischi scorte</summary>${workforceObservationHtml(b, null, now, since)}</details></div>`;
+      return `<div class="home-base"><b>${escapeHTML(b.planet || "Base")}</b>${queueHtml}${supplyHtml(b, snap, since, now)}<details class="info" data-workforce-site="${escapeHTML(b.siteId || b.planet || "Base")}"${openWorkforce.has(b.siteId || b.planet || "Base") ? " open" : ""}><summary>Soddisfazione lavoratori e rischi scorte · ${workforceSummary(b,since,now)}</summary>${workforceObservationHtml(b, null, now, since)}</details></div>`;
     });
     home.innerHTML = (blocks.length ? blocks.join("") : "Nessuna coda in FIO.") + `<div class="mini">Dati FIO di ${escapeHTML(ago(snap.syncedAt, now))}. Scorte e fabbisogni teorici da FIO; prelievi ogni 24 h per risorsa, anche a linee ferme. Orari ignoti: prima carenza stimata in modo prudenziale.</div>`;
   }

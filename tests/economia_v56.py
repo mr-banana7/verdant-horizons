@@ -372,7 +372,7 @@ with sync_playwright() as p:
       eq(new Set(kt.flatMap(t=>t.needs.map(n=>n.ticker))).size,9,'nine distinct needs');
       eq(kt[0].needs[1].perInterval+kt[1].needs[1].perInterval,22,'RAT 22');
       // M58: separate observed satisfaction and future risk, aggregate shared local demand.
-      const local={...ws.bases[0],stocksKnown:true,stocks:{DW:0,RAT:22*5}};
+      const local={...ws.bases[0],stocksKnown:true,stocksObservationComplete:true,stocks:{DW:0,RAT:22*5}};
       const localSupply=workerSupply(local,now);
       eq(workforceNeedStatus(kt[0].needs[0],localSupply,now).observed,'full','full even with no stock');
       eq(workforceNeedStatus(kt[0].needs[0],localSupply,now).risk,'risk','no stock risk');
@@ -386,6 +386,10 @@ with sync_playwright() as p:
       eq(stocksSnap.bases[0].stocks.DW,4,'local stock only');eq(stocksSnap.bases[1].stocks.DW,100,'other stock');
       eq(workforceObservationHtml(local,null,now,now).includes('scorte insufficienti'),true,'readable risk');
       eq(workforceObservationHtml(local,null,now,now).includes('Ingegneri'),false,'ignore zero population');
+      eq(workforceObservationHtml({...local,stocksObservationComplete:false},null,now,now).includes('rischio scorte ignoto'),true,'malformed stock unknown');
+      eq(workforceObservationHtml(local,null,Date.parse(kato.Timestamp)+7*H,now).includes('dato vecchio'),true,'old observation distinguished');
+      const oldObservation={...local,workers:{types:[{...kt[0],satisfaction:undefined,needs:kt[0].needs.map(n=>({...n,satisfaction:undefined}))}]}};
+      eq(workforceObservationHtml(oldObservation,null,now,now).includes('dato assente; reimporta FIO'),true,'old snapshot non destructive');
       eq(workforceObservationHtml(local,{ENGINEER:1},now,now).includes('personale richiesto assente'),true,'required zero population');
       // M59: shared cost assumption at 100%; no proportional or zero consumption inference.
       const kcost=workersCost(local,price);

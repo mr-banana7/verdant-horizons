@@ -155,6 +155,7 @@ export function autoBalance(snapshot, now, price) {
       revenue,
       materials,
       workers,
+      workersSeenAt: b.workers?.seenAt ?? null,
       workersTheoretical: w?.theoretical ?? null,
       workersSubtotal: w?.subtotal ?? null,
       workersUncertain: w?.uncertain || [],

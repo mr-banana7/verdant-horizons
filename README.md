@@ -95,6 +95,13 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
 
+## Novità della v58
+
+- **M57:** Situazione FIO mostra la soddisfazione rilevata per base, categoria e bisogno e il timestamp della rilevazione; dati mancanti o invalidi non equivalgono a zero.
+- **M58:** in Home e Produzione, avvisi separati per bisogno non pienamente soddisfatto e rischio stimato dalle sole scorte locali; il modello dei prelievi resta invariato.
+- **M59:** Produzione e Bilancio stimano i costi all'Ask assumendo il fabbisogno pieno solo per bisogni rilevati al 100%. Negli altri casi mostrano riferimento teorico e subtotale parziale se calcolabili, senza inventare consumi o netto. Simulazione ed efficienza FIO invariate.
+- Dopo l'aggiornamento reimportare l'azienda da FIO: le vecchie snapshot non contengono i nuovi campi.
+
 ## Novità della v57
 - **M35:** test browser permanenti in CI prima della build, con regressioni economiche v56 e controlli v57.
 - **M49–M50:** motore condiviso tra Code, Bilancio e avvisi scorte; diagnostica della linea di produzione completa, ricorrenze non verificate esplicitamente incerte; attivi a efficienza zero non considerati completati. M50: verifica sui dati FIO reali ancora aperta.
