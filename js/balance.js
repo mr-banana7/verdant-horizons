@@ -48,7 +48,7 @@ function save() {
 }
 
 function scenario() {
-  const key = $("dashProfile").value || NO_SCENARIO;
+  const key = dash.selected || NO_SCENARIO;
   dash.scenarios[key] ??= { lines: [], wages: 0, transport: 0, fees: 0, other: 0 };
   return dash.scenarios[key];
 }
@@ -56,9 +56,19 @@ function scenario() {
 // ---- Selectors ----
 
 function syncProfiles() {
-  const options = [["", "Scenario senza profilo"], ...db.profiles.map((p) => [p.name, p.name])];
-  dash.selected = fillSelect($("dashProfile"), options, dash.selected);
-  fillSelect($("autoProfile"), [["", "Nessun profilo"], ...options.slice(1)], db.activeProfile);
+  const options = db.profiles.map((p) => [p.name, p.name]);
+  const legacy = dash.scenarios[NO_SCENARIO];
+  const hasLegacy = !!legacy && (legacy.lines?.length || Object.keys(EXPENSES).some(k=>legacy[k]>0));
+  const useLegacy = dash.selected === "" && hasLegacy;
+  const selected = fillSelect($("dashProfile"), options, dash.selected || db.activeProfile);
+  dash.selected = useLegacy ? "" : selected;
+  fillSelect($("autoProfile"), options, db.activeProfile);
+  $("dashProfile").disabled = !options.length || useLegacy;
+  $("autoProfile").disabled = !options.length;
+  $("dashLegacy").hidden = !hasLegacy || !options.length;
+  $("dashLegacy").textContent = useLegacy ? "Torna allo scenario aziendale" : "Apri scenario locale precedente";
+  $("dashProfileHint").textContent = !options.length ? "Crea o importa un profilo in Altro › Profili." : useLegacy ? "Scenario locale precedente (indipendente)." : "";
+  $("autoProfileHint").textContent = options.length ? "" : "Crea o importa un profilo in Altro › Profili.";
   showScenario();
 }
 
@@ -87,7 +97,7 @@ function parseBuildings(raw) {
 }
 
 function renderCompanyContext() {
-  const p = db.profiles.find((x) => x.name === $("dashProfile").value);
+  const p = db.profiles.find((x) => x.name === dash.selected);
   const facilities = $("dashCompanyFacilities");
   const active = p;
   const units = Object.entries(parseBuildings(active?.buildings)).map(([k, n]) => k + " ×" + n);
@@ -273,6 +283,7 @@ export function initBalance() {
     else $("autoProfile").value=db.activeProfile;
     renderAuto();
   });
+  $("dashLegacy").addEventListener("click",()=>{ dash.selected=dash.selected ? "" : db.activeProfile; syncProfiles(); save(); });
   $("dashProfile").addEventListener("change", () => {
     dash.selected = $("dashProfile").value;
     save();

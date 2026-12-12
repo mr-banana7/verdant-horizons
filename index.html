@@ -236,7 +236,7 @@
       <div id="bilancioView" class="none" data-title="Bilancio" data-tab="moreView" data-back="moreView">
         <section class="panel" id="dashAutoPanel">
           <b>Bilancio automatico da FIO · al giorno (stima)</b>
-          <label>Profilo aziendale<select id="autoProfile"></select></label>
+          <label>Profilo aziendale<select id="autoProfile"></select></label><div id="autoProfileHint" class="hint"></div>
           <div id="dashAutoMeta" class="hint"></div>
           <div id="dashAuto"></div>
           <p class="micro-note">Previsione condizionata alla disponibilità dei materiali produttivi: non garantisce gli avvii. Ricorrenti: prossime 24 h, non rendimento a regime. Costi lavoratori stimati, non prelievi effettivi.</p>
@@ -251,7 +251,7 @@
             produzioni da simulare. Le spese sono stime inserite da te: nessun valore è spacciato per un costo aziendale
             reale.</p></details>
           <div class="row">
-            <label>Profilo dello scenario<select id="dashProfile"><option value="">Scenario senza profilo</option></select></label>
+            <label>Profilo dello scenario<select id="dashProfile"></select><span id="dashProfileHint" class="hint"></span><button id="dashLegacy" type="button" class="secondary small-button" hidden>Apri scenario locale precedente</button></label>
             <label>Periodo
               <select id="dashPeriod">
                 <option value="hour">Ora</option>

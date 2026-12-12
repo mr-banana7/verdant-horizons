@@ -512,7 +512,7 @@ with sync_playwright() as p:
     assert balance_values()==before
     page.reload()
     nav("planningView")
-    expect(page.locator("#dashProfile")).to_have_value("")
+    expect(page.locator("#dashProfile")).not_to_have_value("")
     expect(page.locator("#dashOther")).to_have_value("123")
     expect(page.locator("#dashLines [data-dash-remove]")).to_have_count(1)
     page.click("#viewBack")
