@@ -270,7 +270,7 @@ with sync_playwright() as p:
     # Pure calculations imported from the real served JS modules, exercised in Chromium.
     results=page.evaluate("""async () => {
       const {lineLedger,projectLine,autoBalance,workersCost,estimateWorkerType}=await import('./js/ledger.js');
-      const {buildSnapshot,workerSupply,productionEvents,simulateLine,scheduleLine,stockWarnings,workforceNeedStatus,workforceObservationHtml}=await import('./js/queues.js');
+      const {buildSnapshot,workerSupply,productionEvents,simulateLine,scheduleLine,stockWarnings,workforceNeedStatus,workforceObservationHtml,lineDeadlines,deadlineText}=await import('./js/queues.js');
       const H=3600000, now=100*H;
       const o=(h,recurring,started=null,completion=null,recipe='R',ticker='RAT')=>({recipe,started,completion,recurring,recurringKnown:recurring!==null,durationMs:h*H,outputs:[{ticker,amount:1}],inputs:[]});
       const line=(orders,capacity=1,seenAt=now,efficiency=1)=>({building:'FRM',capacity,capacityKnown:true,seenAt,efficiency,orders,ordersKnown:true,fioOrders:orders.length});
@@ -416,9 +416,21 @@ with sync_playwright() as p:
       const company=autoBalance({productionStatus:200,productionComplete:true,bases:[local,partialBase]},now,price);
       eq(company.bases[0].workers,kcost.cost,'full base unaffected');eq(company.bases[1].workers,null,'partial base');
       eq(company.total.net,null,'company net not fabricated');eq(company.total.workersTheoretical,2*kcost.theoretical,'company reference');
+      // M56: distinct dates come from the same events, no second simulation.
+      const dates=l=>lineDeadlines(l,scheduleLine(l,now),now);
+      const parallel=dates(line([o(2,false),o(6,false)],2));
+      eq(parallel.first,now+2*H,'first free');eq(parallel.last,now+6*H,'last finite');
+      const one=dates(line([o(2,false)]));eq(one.first,one.last,'single date');
+      eq(deadlineText(one,now).includes('Primo libero e fine coda'),true,'single label');
+      eq(dates(line([],2)).first,now,'already idle');
+      eq(dates(line([o(6,true)],2)).first,now,'spare recurring slot');
+      eq(dates(line([o(6,true)])).last,null,'no recurring end');
+      eq(dates({...line([o(6,false)]),ordersKnown:false}).first,null,'unknown orders');
+      eq(dates(line([o(6,null)])).last,null,'unknown recurrence');
       return true;
     }""")
     assert results
+    print("OK M56: prima disponibilità e fine coda, paralleli, ricorrenti e ignoti")
     print("OK M57: Katoa, soddisfazione per base/tipo/bene e valori mancanti")
     print("OK M58: soddisfazione e scorte locali indipendenti, rischi e organico zero")
     print("OK M59: costi condivisi, teorico e subtotali, prezzi e soddisfazione ignoti")
