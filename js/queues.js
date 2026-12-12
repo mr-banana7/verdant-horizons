@@ -160,9 +160,13 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
   if (storage.status === 200 && Array.isArray(storage.data)) {
     const stores = storage.data.filter((s) => s && typeof s === "object" && String(s.Type || "").toUpperCase() === "STORE");
     for (const s of stores) {
-      // With a single base and a single base store the match is unambiguous.
-      const only = stores.length === 1 && bases.length === 1 ? bases[0] : null;
-      const b = bases.find((x) => x.siteId && x.siteId === s.AddressableId) || bases.find((x) => sameText(x.planet, s.Name)) || only || baseFor(s.AddressableId, s.Name);
+      // Never use a store from a different explicit SiteId, even if the planet name matches.
+      const candidates = bases.filter(x => (!s.AddressableId || !x.siteId) && sameText(x.planet, s.Name));
+      const only = stores.length === 1 && bases.length === 1 && (!s.AddressableId || !bases[0].siteId) ? bases[0] : null;
+      const b = bases.find(x => x.siteId && x.siteId === s.AddressableId) ||
+        (candidates.length === 1 ? candidates[0] : null) || only ||
+        (s.AddressableId ? baseFor(s.AddressableId, s.Name) : null);
+      if (!b) continue;
       b.stocksKnown = true;
       for (const p of parts(s.StorageItems)) b.stocks[p.ticker] = (b.stocks[p.ticker] || 0) + p.amount;
     }
@@ -341,8 +345,20 @@ export function workerSupply(base, since) {
 
 const WORKER_LABELS = {PIONEER:"Pionieri", SETTLER:"Coloni", TECHNICIAN:"Tecnici", ENGINEER:"Ingegneri", SCIENTIST:"Scienziati"};
 
+/** Satisfaction and stock risk are independent; stock projection uses the existing 24 h model. */
+export function workforceNeedStatus(need, supply, now) {
+  const s = need.satisfaction;
+  const observed = s?.status === "valido" && Number.isFinite(s.value) && s.value >= 0 && s.value <= 1
+    ? s.value < 1 ? "unmet" : "full" : "unknown";
+  const entry = supply?.find(x => x.ticker === need.ticker);
+  const risk = !Number.isFinite(now) || !supply || !Number.isFinite(need.perInterval) || need.perInterval < 0 ||
+    (need.perInterval > 0 && (!entry || !Number.isFinite(entry.runsOut))) ? "unknown" :
+    entry && entry.runsOut <= now + 2 * WORKER_INTERVAL_MS ? "risk" : "clear";
+  return { observed, risk, entry };
+}
+
 /** Observations only. Never infer satisfaction from storage or from another site. */
-export function workforceObservationHtml(base, staff = null, now = Date.now()) {
+export function workforceObservationHtml(base, staff = null, now = Date.now(), since = null) {
   const w = base.workers;
   const types = (w?.types || []).filter(t => !staff || staff[t.type] > 0);
   const seen = w?.seenAt;
@@ -350,10 +366,18 @@ export function workforceObservationHtml(base, staff = null, now = Date.now()) {
     ? new Date(seen).toLocaleString("it-IT") + (now - seen > OLD_SNAPSHOT_MS ? " (dato vecchio)" : "")
     : "ignoto; reimporta FIO";
   const label = type => escapeHTML(WORKER_LABELS[type] || type);
+  const supply = Number.isFinite(since) ? workerSupply(base, since) : null;
   const rows = types.map(t => {
     const required = t.required > 0 || staff?.[t.type] > 0;
     if (t.population === 0) return required ? `<div class="mini">${label(t.type)}: popolazione 0, personale richiesto assente.</div>` : "";
-    const needs = (t.needs || []).map(n => `<div class="mini">${escapeHTML(n.ticker)} · soddisfazione FIO: ${escapeHTML(satisfactionLabel(n.satisfaction))}</div>`).join("");
+    const needs = (t.needs || []).map(n => {
+      const status = workforceNeedStatus(n, supply, now);
+      const observedClass = status.observed === "unmet" ? "neg" : status.observed === "full" && status.risk === "clear" ? "pos" : "";
+      const riskText = status.risk === "unknown" ? "rischio scorte ignoto" : status.risk === "risk" ?
+        (status.entry.runsOut <= now ? "scorte insufficienti o carenza possibile" : "carenza possibile entro 2 giorni") + " (stima)" :
+        "nessun rischio noto entro 2 giorni (stima)";
+      return `<div class="mini"><b>${escapeHTML(n.ticker)}</b> · <span class="${observedClass}">soddisfazione FIO: ${escapeHTML(satisfactionLabel(n.satisfaction))}${status.observed === "unmet" ? " · non pienamente soddisfatto" : ""}</span> · <span class="${status.risk === "risk" ? "worker-risk" : ""}">${escapeHTML(riskText)}${status.entry ? " · scorte locali FIO: " + escapeHTML(money(status.entry.stock)) : ""}</span></div>`;
+    }).join("");
     return `<div class="mini"><b>${label(t.type)}</b> · soddisfazione FIO: ${escapeHTML(satisfactionLabel(t.satisfaction))}</div>${needs || '<div class="mini">Bisogni ignoti; reimporta FIO.</div>'}`;
   });
   for (const [type,n] of Object.entries(staff || {}))
@@ -582,7 +606,7 @@ export function renderQueues() {
       const queueHtml = rows.length
         ? rows.map((l) => `<div class="home-queue ${l.state.kind}"><span>${escapeHTML(l.line.building)}</span><span class="home-queue-when">${escapeHTML(l.state.label)}</span></div>`).join("")
         : b.lines.length ? '<div class="hint">Tutte le linee hanno ordini ricorrenti.</div>' : '<div class="hint">Nessuna coda in FIO.</div>';
-      return `<div class="home-base"><b>${escapeHTML(b.planet || "Base")}</b>${queueHtml}${supplyHtml(b, snap, since, now)}</div>`;
+      return `<div class="home-base"><b>${escapeHTML(b.planet || "Base")}</b>${queueHtml}${supplyHtml(b, snap, since, now)}<details class="info"><summary>Soddisfazione lavoratori e rischi scorte</summary>${workforceObservationHtml(b, null, now, since)}</details></div>`;
     });
     home.innerHTML = (blocks.length ? blocks.join("") : "Nessuna coda in FIO.") + `<div class="mini">Dati FIO di ${escapeHTML(ago(snap.syncedAt, now))}. Scorte e fabbisogni teorici da FIO; prelievi ogni 24 h per risorsa, anche a linee ferme. Orari ignoti: prima carenza stimata in modo prudenziale.</div>`;
   }

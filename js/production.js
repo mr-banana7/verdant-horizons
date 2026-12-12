@@ -219,7 +219,7 @@ function recipeNeedControls(building, simulated) {
     const matching = bases.filter(b => b.lines?.some(l => l.building === building));
     return '<div class="micro-note">Situazione FIO: costo teorico a pieno fabbisogno (tutti i beni), non consumo effettivo; passa a Simulazione per selezionare i bisogni.</div>' +
       (!staff || !matching.length ? '<div class="mini">Contesto FIO dell’edificio ignoto; aggiorna e reimporta FIO.</div>' :
-        matching.map(b => workforceObservationHtml(b, staff)).join(""));
+        matching.map(b => workforceObservationHtml(b, staff, Date.now(), Date.parse(activeProfile()?.fioSnapshot?.syncedAt))).join(""));
   }
   if (!staff || !needs) return '<div class="micro-note">Spunte della simulazione non disponibili: mancano i dati FIO dell’edificio o dei lavoratori. Aggiorna i dati in Produzione e reimporta l’azienda in Profili.</div>';
   const relevant = Object.fromEntries(Object.entries(needs).filter(([type]) => staff[type] > 0));

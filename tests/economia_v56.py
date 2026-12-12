@@ -260,7 +260,7 @@ with sync_playwright() as p:
     # Pure calculations imported from the real served JS modules, exercised in Chromium.
     results=page.evaluate("""async () => {
       const {lineLedger,projectLine,autoBalance}=await import('./js/ledger.js');
-      const {buildSnapshot,workerSupply,productionEvents,simulateLine,scheduleLine,stockWarnings}=await import('./js/queues.js');
+      const {buildSnapshot,workerSupply,productionEvents,simulateLine,scheduleLine,stockWarnings,workforceNeedStatus,workforceObservationHtml}=await import('./js/queues.js');
       const H=3600000, now=100*H;
       const o=(h,recurring,started=null,completion=null,recipe='R',ticker='RAT')=>({recipe,started,completion,recurring,recurringKnown:recurring!==null,durationMs:h*H,outputs:[{ticker,amount:1}],inputs:[]});
       const line=(orders,capacity=1,seenAt=now,efficiency=1)=>({building:'FRM',capacity,capacityKnown:true,seenAt,efficiency,orders,ordersKnown:true,fioOrders:orders.length});
@@ -361,10 +361,27 @@ with sync_playwright() as p:
       eq(ws.bases[0].workers.seenAt,Date.parse(kato.Timestamp),'workforce observation timestamp');
       eq(new Set(kt.flatMap(t=>t.needs.map(n=>n.ticker))).size,9,'nine distinct needs');
       eq(kt[0].needs[1].perInterval+kt[1].needs[1].perInterval,22,'RAT 22');
+      // M58: separate observed satisfaction and future risk, aggregate shared local demand.
+      const local={...ws.bases[0],stocksKnown:true,stocks:{DW:0,RAT:22*5}};
+      const localSupply=workerSupply(local,now);
+      eq(workforceNeedStatus(kt[0].needs[0],localSupply,now).observed,'full','full even with no stock');
+      eq(workforceNeedStatus(kt[0].needs[0],localSupply,now).risk,'risk','no stock risk');
+      eq(workforceNeedStatus(kt[1].needs[1],localSupply,now).risk,'clear','shared RAT supply');
+      const available=[{ticker:'DW',stock:100,runsOut:now+5*24*H},{ticker:'RAT',stock:100,runsOut:now+5*24*H}];
+      eq(workforceNeedStatus(ot.needs[0],available,now).observed,'unmet','zero despite stock');
+      eq(workforceNeedStatus(ot.needs[1],available,now).observed,'unmet','partial despite stock');
+      eq(workforceNeedStatus(ot.needs[2],null,now).risk,'unknown','unknown risk');
+      eq(workforceNeedStatus(ot.needs[2],null,now).observed,'unknown','unknown satisfaction');
+      const stocksSnap=buildSnapshot([{siteId:'k',planet:'Katoa'},{siteId:'other',planet:'Katoa'}],{status:200,data:[{AddressableId:'k',Name:'Katoa',Type:'STORE',StorageItems:[{MaterialTicker:'DW',MaterialAmount:4}]},{AddressableId:'other',Name:'Katoa',Type:'STORE',StorageItems:[{MaterialTicker:'DW',MaterialAmount:100}]},{AddressableId:'ship',Name:'Katoa',Type:'SHIP_STORE',StorageItems:[{MaterialTicker:'DW',MaterialAmount:999}]}]},{status:200,data:[]},{status:200,data:[kato,other]});
+      eq(stocksSnap.bases[0].stocks.DW,4,'local stock only');eq(stocksSnap.bases[1].stocks.DW,100,'other stock');
+      eq(workforceObservationHtml(local,null,now,now).includes('scorte insufficienti'),true,'readable risk');
+      eq(workforceObservationHtml(local,null,now,now).includes('Ingegneri'),false,'ignore zero population');
+      eq(workforceObservationHtml(local,{ENGINEER:1},now,now).includes('personale richiesto assente'),true,'required zero population');
       return true;
     }""")
     assert results
     print("OK M57: Katoa, soddisfazione per base/tipo/bene e valori mancanti")
+    print("OK M58: soddisfazione e scorte locali indipendenti, rischi e organico zero")
     print("OK M42/M46: ordini conclusi, attivi, misti, paralleli, ricorrenti e sconosciuti")
     print("OK M47: ricavi null quando ignoti, base parziale e totale non determinabile")
     print("OK M48: costo a linee ferme e autonomia a lotti")
