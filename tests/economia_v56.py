@@ -346,9 +346,25 @@ with sync_playwright() as p:
       eq(val(line([o(30,false)])).horizon,30*H,'finite 30h actual horizon');
       eq(val(line([o(6,false)])).period,24*H,'short finite normalized');
       eq(val(line([o(6,false)])).horizon,6*H,'short finite actual horizon');
+      // M57: actual Katoa quantities, synthetic intermediate and missing satisfaction.
+      const need=(ticker,per100,pop,essential,value)=>({MaterialTicker:ticker,UnitsPerOneHundred:per100,UnitsPerInterval:per100*pop/100,Essential:essential,Satisfaction:value});
+      const katoP=[need('DW',4,400,true,1),need('RAT',4,400,true,1),need('OVE',.5,400,true,1),need('COF',.5,400,false,1),need('PWO',.2,400,false,1)];
+      const katoS=[need('DW',5,100,true,1),need('RAT',6,100,true,1),need('EXO',.5,100,true,1),need('PT',.5,100,true,1),need('REP',.2,100,false,1),need('KOM',1,100,false,1)];
+      const kato={SiteId:'k',PlanetName:'Katoa',Timestamp:'2026-12-12T10:22:09.002568Z',Workforces:[{WorkforceTypeName:'PIONEER',Population:400,Satisfaction:1,WorkforceNeeds:katoP},{WorkforceTypeName:'SETTLER',Population:100,Satisfaction:1,WorkforceNeeds:katoS},{WorkforceTypeName:'ENGINEER',Population:0,Required:0,Satisfaction:0,WorkforceNeeds:[]}]};
+      const other={SiteId:'other',PlanetName:'Katoa',Workforces:[{WorkforceTypeName:'PIONEER',Population:100,Satisfaction:.5,WorkforceNeeds:[need('DW',4,100,true,0),need('RAT',4,100,true,.25),need('OVE',.5,100,true,undefined),need('PWO',.2,100,false,2)]}]};
+      const ws=buildSnapshot([{siteId:'k',planet:'Katoa'},{siteId:'other',planet:'Katoa'}],{status:200,data:[]},{status:200,data:[]},{status:200,data:[kato,other]});
+      const kt=ws.bases[0].workers.types, ot=ws.bases[1].workers.types[0];
+      eq(kt[0].population,400,'Katoa pioneers');eq(kt[1].population,100,'Katoa settlers');
+      eq(kt[0].satisfaction.value,1,'category full');eq(ot.satisfaction.value,.5,'category intermediate');
+      eq(kt[0].needs[0].satisfaction.value,1,'same ticker other base');eq(ot.needs[0].satisfaction.value,0,'zero valid');
+      eq(ot.needs[1].satisfaction.value,.25,'intermediate valid');eq(ot.needs[2].satisfaction.status,'assente','missing');eq(ot.needs[3].satisfaction.status,'invalido','invalid');
+      eq(ws.bases[0].workers.seenAt,Date.parse(kato.Timestamp),'workforce observation timestamp');
+      eq(new Set(kt.flatMap(t=>t.needs.map(n=>n.ticker))).size,9,'nine distinct needs');
+      eq(kt[0].needs[1].perInterval+kt[1].needs[1].perInterval,22,'RAT 22');
       return true;
     }""")
     assert results
+    print("OK M57: Katoa, soddisfazione per base/tipo/bene e valori mancanti")
     print("OK M42/M46: ordini conclusi, attivi, misti, paralleli, ricorrenti e sconosciuti")
     print("OK M47: ricavi null quando ignoti, base parziale e totale non determinabile")
     print("OK M48: costo a linee ferme e autonomia a lotti")

@@ -3,7 +3,7 @@
 import { getArray } from "./api.js";
 import { market, recipes, price, emit, on } from "./state.js";
 import { KEYS, activeProfile } from "./store.js";
-import { WORKER_INTERVAL_MS, needsComplete } from "./queues.js";
+import { WORKER_INTERVAL_MS, needsComplete, workforceObservationHtml } from "./queues.js";
 import { showView } from "./nav.js";
 import { $, code, dateValue, escapeHTML, fillSelect, money, readJSON, validNum, writeJSON } from "./util.js";
 
@@ -214,7 +214,13 @@ function needControls(needs) {
 function recipeNeedControls(building, simulated) {
   const staff = staffOf.get(building);
   const needs = workerNeeds();
-  if (!simulated) return '<div class="micro-note">Situazione FIO: costo teorico a pieno fabbisogno (tutti i beni), non consumo effettivo; passa a Simulazione per selezionare i bisogni.</div>';
+  if (!simulated) {
+    const bases = activeProfile()?.fioSnapshot?.bases || [];
+    const matching = bases.filter(b => b.lines?.some(l => l.building === building));
+    return '<div class="micro-note">Situazione FIO: costo teorico a pieno fabbisogno (tutti i beni), non consumo effettivo; passa a Simulazione per selezionare i bisogni.</div>' +
+      (!staff || !matching.length ? '<div class="mini">Contesto FIO dell’edificio ignoto; aggiorna e reimporta FIO.</div>' :
+        matching.map(b => workforceObservationHtml(b, staff)).join(""));
+  }
   if (!staff || !needs) return '<div class="micro-note">Spunte della simulazione non disponibili: mancano i dati FIO dell’edificio o dei lavoratori. Aggiorna i dati in Produzione e reimporta l’azienda in Profili.</div>';
   const relevant = Object.fromEntries(Object.entries(needs).filter(([type]) => staff[type] > 0));
   const controls = needControls(relevant);

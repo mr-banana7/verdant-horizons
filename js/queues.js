@@ -71,16 +71,30 @@ export function demandComplete(t) {
   return !t.needsIncomplete&&needsComplete(t.type,t.needs)&&t.needs.every(n=>Number.isFinite(n.perInterval)&&n.perInterval>=0&&!(n.perInterval===0&&n.per100>0));
 }
 
+// FIO satisfaction is a fraction, not a quantity consumed. Preserve provenance for old snapshots.
+export function readSatisfaction(raw) {
+  if (raw === undefined || raw === null) return { value: null, status: "assente" };
+  return typeof raw === "number" && Number.isFinite(raw) && raw >= 0 && raw <= 1
+    ? { value: raw, status: "valido" } : { value: null, status: "invalido" };
+}
+
+export function satisfactionLabel(s) {
+  return s?.status === "valido" && Number.isFinite(s.value) && s.value >= 0 && s.value <= 1
+    ? money(s.value * 100) + "%" : s?.status === "invalido" ? "ignota (dato invalido)" : "ignota (dato assente; reimporta FIO)";
+}
+
 function readWorkers(site) {
   const types = (Array.isArray(site?.Workforces) ? site.Workforces : [])
     .slice(0, 10)
     .map((w) => ({
       type: String(w?.WorkforceTypeName || "").slice(0, 20),
       population: num(w?.Population),
+      required: num(w?.Required),
+      satisfaction: readSatisfaction(w?.Satisfaction),
       needsIncomplete: !Array.isArray(w?.WorkforceNeeds) || w.WorkforceNeeds.length > 40 || w.WorkforceNeeds.some((n) => !isTicker(code(n?.MaterialTicker)) || typeof n?.Essential !== "boolean") || new Set(w.WorkforceNeeds.map(n => code(n?.MaterialTicker))).size !== w.WorkforceNeeds.length,
       needs: (Array.isArray(w?.WorkforceNeeds) ? w.WorkforceNeeds : [])
         .slice(0, 40)
-        .map((n) => ({ ticker: code(n?.MaterialTicker), perInterval: num(n?.UnitsPerInterval), per100: num(n?.UnitsPerOneHundred), essential: !!n?.Essential, essentialKnown: typeof n?.Essential === "boolean" }))
+        .map((n) => ({ ticker: code(n?.MaterialTicker), perInterval: num(n?.UnitsPerInterval), per100: num(n?.UnitsPerOneHundred), essential: !!n?.Essential, essentialKnown: typeof n?.Essential === "boolean", satisfaction: readSatisfaction(n?.Satisfaction) }))
         .filter((n) => isTicker(n.ticker)),
     }))
     .filter((t) => t.type && t.population !== null && t.population >= 0);
@@ -323,6 +337,28 @@ export function workerSupply(base, since) {
       return { ticker, stock, perInterval: u.perInterval, essential: u.essential, autonomyDays: stock / u.perInterval, runsOut: since + Math.floor(stock / u.perInterval) * WORKER_INTERVAL_MS };
     })
     .sort((a, b) => a.runsOut - b.runsOut);
+}
+
+const WORKER_LABELS = {PIONEER:"Pionieri", SETTLER:"Coloni", TECHNICIAN:"Tecnici", ENGINEER:"Ingegneri", SCIENTIST:"Scienziati"};
+
+/** Observations only. Never infer satisfaction from storage or from another site. */
+export function workforceObservationHtml(base, staff = null, now = Date.now()) {
+  const w = base.workers;
+  const types = (w?.types || []).filter(t => !staff || staff[t.type] > 0);
+  const seen = w?.seenAt;
+  const timestamp = Number.isFinite(seen) && seen > 0
+    ? new Date(seen).toLocaleString("it-IT") + (now - seen > OLD_SNAPSHOT_MS ? " (dato vecchio)" : "")
+    : "ignoto; reimporta FIO";
+  const label = type => escapeHTML(WORKER_LABELS[type] || type);
+  const rows = types.map(t => {
+    const required = t.required > 0 || staff?.[t.type] > 0;
+    if (t.population === 0) return required ? `<div class="mini">${label(t.type)}: popolazione 0, personale richiesto assente.</div>` : "";
+    const needs = (t.needs || []).map(n => `<div class="mini">${escapeHTML(n.ticker)} · soddisfazione FIO: ${escapeHTML(satisfactionLabel(n.satisfaction))}</div>`).join("");
+    return `<div class="mini"><b>${label(t.type)}</b> · soddisfazione FIO: ${escapeHTML(satisfactionLabel(t.satisfaction))}</div>${needs || '<div class="mini">Bisogni ignoti; reimporta FIO.</div>'}`;
+  });
+  for (const [type,n] of Object.entries(staff || {}))
+    if (n > 0 && !types.some(t => t.type === type)) rows.push(`<div class="mini">${label(type)}: personale richiesto, dato FIO ignoto.</div>`);
+  return `<div class="micro-note"><b>${escapeHTML(base.planet || "Base")}</b> · rilevazione FIO: ${escapeHTML(timestamp)} (non ora del prelievo)</div>${rows.join("") || '<div class="mini">Nessun bisogno attivo noto.</div>'}${!w || w.incomplete ? '<div class="mini">Dati lavoratori incompleti; reimporta FIO.</div>' : ""}`;
 }
 
 // ---- Formatting ----
