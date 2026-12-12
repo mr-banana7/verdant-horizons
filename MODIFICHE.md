@@ -3,7 +3,7 @@
 > Coda di cosa fare, a che punto è, e decisioni con il motivo. Autore: Discussione. Sviluppo lo legge, non lo modifica.
 > Numeri fissi, mai rinumerati. Prefisso libero (M, D...): se il progetto ne usa già uno, tienilo.
 > Tetto: 30.000 caratteri (da tarare), esclusa la sezione "Specifiche in corso", che ha un tetto suo di circa 15.000. Una voce fuori dalle specifiche: al massimo circa 300 caratteri. Il testo lungo (ricerche, fonti, ragionamenti) sta in `STORIA.md` e la voce lo richiama con "dettagli: STORIA.md, [numero]".
-> Note di Sviluppo lette fino a: N67
+> Note di Sviluppo lette fino a: N72
 > Archivio (`STORIA.md`): radice della repo
 
 ## Regole
@@ -18,11 +18,11 @@ Ruoli, passaggi di stato (In attesa → Accettate → In corso → Fatte), conse
 Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...]. Decisione: [una riga]. Motivo: [una riga]`
 
 ## In corso
-- M63 [B] Mercati: due colonne, variazioni giornaliere Bid e Ask. Approvata v60; specifica sotto.
-- M64 [B] Code: scadenze compatte e selettore base. Approvata v60; specifica sotto.
-- M65 [C] Selettore azienda senza Nessun profilo, anche con una sola azienda. Approvata v60; specifica sotto.
-- M66 [B] Strutture: selettore base, costo totale riparazione e ordinamento. Approvata v60; specifica sotto.
-- M67 [C] Notifiche: quattro anticipi predefiniti e personalizzato. Approvata v60; specifica sotto.
+- M63 [B] Mercati: due colonne, variazioni giornaliere Bid e Ask. Approvata v60; specifica sotto. Consegnata v60 (N68), da provare.
+- M64 [B] Code: scadenze compatte e selettore base. Approvata v60; specifica sotto. Consegnata v60 (N69), da provare.
+- M65 [C] Selettore azienda senza Nessun profilo, anche con una sola azienda. Approvata v60; specifica sotto. Consegnata v60 (N70), da provare.
+- M66 [B] Strutture: selettore base, costo totale riparazione e ordinamento. Approvata v60; specifica sotto. Consegnata v60 (N71), da provare.
+- M67 [C] Notifiche: quattro anticipi predefiniti e personalizzato. Approvata v60; specifica sotto. Consegnata v60 (N72), da provare.
 - M56 [B] Prima e ultima disponibilità edifici. Approvata v59; specifica sotto. Consegnata v59 (N64), da provare.
 - M60 [B] Margini giornalieri, unitari e per ordine. Approvata v59; specifica sotto. Consegnata v59 (N65), da provare.
 - M61 [A] Verifica intervalli e arrotondamenti prelievi. Approvata v59; specifica sotto. Consegnata v59 (N66), da provare. Verifica reale ancora aperta.
