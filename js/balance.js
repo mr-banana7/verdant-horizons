@@ -144,6 +144,7 @@ function renderAuto() {
     for (const t of b.workersMissing || []) warnings.push(`manca il prezzo di ${t}: costo dei lavoratori non calcolabile`);
     for (const t of b.workersInvalid || []) warnings.push(`consumo FIO mancante o incoerente per ${t}`);
     if (b.workersIncomplete) warnings.push("Dati dei lavoratori incompleti: re-importa l'azienda da FIO.");
+    if (b.workersUncertain?.length) warnings.push("Soddisfazione non piena o ignota per " + b.workersUncertain.join(", ") + ": consumi non determinabili; reimporta FIO se mancano i campi.");
     const counted = b.workersCounted || [];
     const workerNote = b.workersNoneSelected ? "nessuno (nessun bisogno selezionato)" : counted.join(", ") || (b.workers === null ? "dato non disponibile" : "nessuno");
     const flags = (l) => {
@@ -158,7 +159,7 @@ function renderAuto() {
       )
       .join("");
     return `<div class="home-base"><b>${escapeHTML(title)}${b.partial ? " · parziale" : ""}</b>
-<div class="dash-auto-stats"><div><span>Ricavi</span><strong>${m(b.revenue)}</strong></div><div><span>Materiali</span><strong>${m(b.materials)}</strong></div><div><span>Lavoratori</span><strong>${m(b.workers)}</strong></div><p class="micro-note">Fabbisogno teorico completo, inclusi lussi (non consumo effettivo): ${escapeHTML(workerNote)}.</p><div><span>Netto</span><strong class="${b.net === null ? "" : b.net >= 0 ? "pos" : "neg"}">${m(b.net)}</strong></div></div>
+<div class="dash-auto-stats"><div><span>Ricavi</span><strong>${m(b.revenue)}</strong></div><div><span>Materiali</span><strong>${m(b.materials)}</strong></div><div><span>Lavoratori</span><strong>${m(b.workers)}</strong></div><p class="micro-note">Stima lavoratori: 100% FIO = ipotesi di fabbisogno pieno (Ask, non consumo effettivo). Fabbisogno teorico completo, inclusi lussi: ${m(b.workersTheoretical)}. Bisogni conteggiati: ${escapeHTML(workerNote)}.${b.workers===null ? " Subtotale parziale dei bisogni al 100%: " + m(b.workersSubtotal) + ". Gli altri non equivalgono a costo zero." : ""}</p><div><span>Netto</span><strong class="${b.net === null ? "" : b.net >= 0 ? "pos" : "neg"}">${m(b.net)}</strong></div></div>
 ${warnings.map((w) => `<div class="incomplete">${escapeHTML(w)}</div>`).join("")}${b.lines ? `<details class="info"><summary>Linee (${b.lines.length})</summary>${lineRows}</details>` : ""}</div>`;
   };
   const t = r.total;

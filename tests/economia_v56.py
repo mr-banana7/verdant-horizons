@@ -19,9 +19,9 @@ fixtures.recipes = recipes
 def staff(b,p,s):
     return {"Ticker":b,"Pioneers":p,"Settlers":s,"Technicians":0,"Engineers":0,"Scientists":0}
 def need(t,a,e,pop):
-    return {"MaterialTicker":t,"UnitsPerInterval":a*pop/100,"UnitsPerOneHundred":a,"Essential":e}
+    return {"MaterialTicker":t,"UnitsPerInterval":a*pop/100,"UnitsPerOneHundred":a,"Essential":e,"Satisfaction":1}
 def worker(type,pop,items):
-    return {"WorkforceTypeName":type,"Population":pop,"WorkforceNeeds":[need(t,a,e,pop) for t,a,e in items]}
+    return {"WorkforceTypeName":type,"Population":pop,"Satisfaction":1,"WorkforceNeeds":[need(t,a,e,pop) for t,a,e in items]}
 P=[("DW",4,True),("RAT",4,True),("OVE",.5,True),("PWO",.2,False),("COF",.5,False)]
 S=[("DW",5,True),("RAT",6,True),("EXO",.5,True),("PT",.5,True),("REP",.1,False),("KOM",.1,False)]
 def prod(s,b,c,e,t,orders=None):
@@ -112,6 +112,16 @@ with sync_playwright() as p:
     full_gross=page.evaluate("async () => { const {price}=await import('./js/state.js'); return 10*price('MCG','bid')-2*price('H2O','ask'); }")
     approx(gross(row),full_gross*1.75/6)
     expect(row.locator(".recipe-needs")).to_contain_text("non consumo effettivo")
+    # M59 in the actual FIO view: a need at 0% cannot be treated as zero cost.
+    page.evaluate("""async () => { const {activeProfile}=await import('./js/store.js'); const {renderProduction}=await import('./js/production.js'); const n=activeProfile().fioSnapshot.bases[1].workers.types.find(t=>t.type==='PIONEER').needs.find(n=>n.ticker==='DW'); n.satisfaction={status:'valido',value:0}; renderProduction(true); }""")
+    expect(row.locator("[data-worker-net]")).to_contain_text("soddisfazione non piena")
+    expect(sim_text(row)).to_contain_text("Subtotale parziale")
+    expect(row.locator(".recipe-needs")).to_contain_text("non pienamente soddisfatto")
+    assert balance_values()!=initial_balance
+    expect(page.locator("#dashAuto")).to_contain_text("Subtotale parziale")
+    row=open_recipe("MCG")
+    page.evaluate("""async () => { const {activeProfile}=await import('./js/store.js'); const {renderProduction}=await import('./js/production.js'); activeProfile().fioSnapshot.bases[1].workers.types.find(t=>t.type==='PIONEER').needs.find(n=>n.ticker==='DW').satisfaction={status:'valido',value:1}; renderProduction(true); }""")
+    assert balance_values()==initial_balance
     print("OK M45/M41: FIO ponderato 1+3 edifici, nessuna riapplicazione bonus")
     row=open_recipe("MFK")
     expect(sim_text(row)).to_contain_text("Produzione ferma")
@@ -259,7 +269,7 @@ with sync_playwright() as p:
     print("OK M50: diagnostica linea selezionata integra e senza chiave")
     # Pure calculations imported from the real served JS modules, exercised in Chromium.
     results=page.evaluate("""async () => {
-      const {lineLedger,projectLine,autoBalance}=await import('./js/ledger.js');
+      const {lineLedger,projectLine,autoBalance,workersCost,estimateWorkerType}=await import('./js/ledger.js');
       const {buildSnapshot,workerSupply,productionEvents,simulateLine,scheduleLine,stockWarnings,workforceNeedStatus,workforceObservationHtml}=await import('./js/queues.js');
       const H=3600000, now=100*H;
       const o=(h,recurring,started=null,completion=null,recipe='R',ticker='RAT')=>({recipe,started,completion,recurring,recurringKnown:recurring!==null,durationMs:h*H,outputs:[{ticker,amount:1}],inputs:[]});
@@ -281,7 +291,7 @@ with sync_playwright() as p:
       eq(val({...line([]),fioOrders:1,efficiency:null}).revenue,null,'unreadable order not zero');
       eq(val(line([o(1,false,null,null,'bad','MISSING')])).revenue,null,'all missing prices');
       const fullNeeds=(dw,rat=0)=>[{ticker:'DW',per100:dw,perInterval:dw,essential:true},{ticker:'RAT',per100:rat,perInterval:rat,essential:true},...['OVE','PWO','COF'].map(ticker=>({ticker,per100:0,perInterval:0,essential:ticker==='OVE'}))];
-      const workers={types:[{type:'PIONEER',population:100,needs:fullNeeds(4)}]};
+      const workers={types:[{type:'PIONEER',population:100,needs:fullNeeds(4).map(n=>({...n,satisfaction:{status:'valido',value:1}}))}]};
       const snap={productionStatus:200,productionComplete:true,bases:[{planet:'A',lines:[line([o(1,false)])],workers},{planet:'B',lines:[line([o(1,false,null,null,'bad','MISSING')])],workers:null}]};
       const b=autoBalance(snap,now,price,()=>true);
       eq(b.bases[0].net,-30,'complete base');
@@ -377,11 +387,34 @@ with sync_playwright() as p:
       eq(workforceObservationHtml(local,null,now,now).includes('scorte insufficienti'),true,'readable risk');
       eq(workforceObservationHtml(local,null,now,now).includes('Ingegneri'),false,'ignore zero population');
       eq(workforceObservationHtml(local,{ENGINEER:1},now,now).includes('personale richiesto assente'),true,'required zero population');
+      // M59: shared cost assumption at 100%; no proportional or zero consumption inference.
+      const kcost=workersCost(local,price);
+      eq(kcost.cost,kcost.theoretical,'Katoa full theoretical retained');
+      eq(kcost.cost,(21+22+2+2+.8+.5+.5+.2+1)*10,'Katoa full amount');
+      const partialType={...kt[0],needs:kt[0].needs.map((n,i)=>({...n,satisfaction:i===0?{status:'valido',value:0}:i===1?{status:'valido',value:.5}:i===2?undefined:n.satisfaction}))};
+      const partialBase={...local,workers:{types:[partialType,kt[1]]}};
+      const pc=workersCost(partialBase,price);
+      eq(pc.cost,null,'non-full worker cost unknown');eq(pc.theoretical,kcost.theoretical,'theory unchanged');
+      eq(pc.uncertain.length,3,'zero partial missing all uncertain');
+      eq(pc.subtotal,(2+.8+5+6+.5+.5+.2+1)*10,'only full needs in subtotal');
+      const buildingEstimate=estimateWorkerType(partialType,n=>n.per100,price);
+      eq(buildingEstimate.cost,null,'per building cost unknown');
+      eq(buildingEstimate.theoretical,workersCost({...local,workers:{types:[kt[0]]}},price).theoretical/4,'same formula per building');
+      eq(buildingEstimate.subtotal,(.5+.2)*10,'per building subtotal');
+      const missingAsk=workersCost(local,t=>t==='DW'?null:10);
+      eq(missingAsk.cost,null,'missing ask incomplete');eq(missingAsk.theoretical,null,'missing theoretical ask');
+      const legacy={...local,workers:{types:[{...kt[0],needs:kt[0].needs.map(({satisfaction,...n})=>n)}]}};
+      eq(workersCost(legacy,price).cost,null,'legacy unknown not zero');
+      eq(workersCost(legacy,price).subtotal,null,'no known cost subtotal');
+      const company=autoBalance({productionStatus:200,productionComplete:true,bases:[local,partialBase]},now,price);
+      eq(company.bases[0].workers,kcost.cost,'full base unaffected');eq(company.bases[1].workers,null,'partial base');
+      eq(company.total.net,null,'company net not fabricated');eq(company.total.workersTheoretical,2*kcost.theoretical,'company reference');
       return true;
     }""")
     assert results
     print("OK M57: Katoa, soddisfazione per base/tipo/bene e valori mancanti")
     print("OK M58: soddisfazione e scorte locali indipendenti, rischi e organico zero")
+    print("OK M59: costi condivisi, teorico e subtotali, prezzi e soddisfazione ignoti")
     print("OK M42/M46: ordini conclusi, attivi, misti, paralleli, ricorrenti e sconosciuti")
     print("OK M47: ricavi null quando ignoti, base parziale e totale non determinabile")
     print("OK M48: costo a linee ferme e autonomia a lotti")
