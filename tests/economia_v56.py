@@ -441,6 +441,13 @@ with sync_playwright() as p:
       const stoppedOrder=orderEconomics({...recipe,margin:null,net:null,perHour:0,netPerHour:-39,workerCycleHours:null},3);
       eq(stoppedOrder.grossDay,0,'stopped gross day');eq(stoppedOrder.netDay,-936,'stopped net day');eq(stoppedOrder.duration,null,'stopped order time');
       eq(stoppedOrder.net,null,'stopped order unknown');eq(orderEconomics(recipe,1.5).cycles,null,'invalid multiplier');
+      // M61: documented 24h theoretical batch model, not an asserted inventory rounding rule.
+      const fractional={...local,stocks:{PWO:2}};
+      const pwo=workerSupply(fractional,now).find(n=>n.ticker==='PWO');
+      eq(pwo.perInterval,.8,'fractional demand retained');
+      eq(pwo.runsOut,now+2*24*H,'independent conservative 24h batches');
+      eq(pwo.autonomyDays,2/.8,'no rounding of theoretical daily demand');
+      eq(workersCost({...fractional,lines:[]},price).cost,kcost.cost,'needs continue when idle');
       // M56: distinct dates come from the same events, no second simulation.
       const dates=l=>lineDeadlines(l,scheduleLine(l,now),now);
       const parallel=dates(line([o(2,false),o(6,false)],2));
@@ -455,6 +462,7 @@ with sync_playwright() as p:
       return true;
     }""")
     assert results
+    print("OK M61: lotti teorici per materiale e fabbisogni frazionari, anche a linee ferme")
     print("OK M56: prima disponibilità e fine coda, paralleli, ricorrenti e ignoti")
     print("OK M57: Katoa, soddisfazione per base/tipo/bene e valori mancanti")
     print("OK M58: soddisfazione e scorte locali indipendenti, rischi e organico zero")

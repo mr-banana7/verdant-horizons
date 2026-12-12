@@ -45,8 +45,9 @@ function readOrder(o) {
  * Workers of one site from FIO /workforce (fields checked on a real response, 7 Dec 2026):
  * Workforces[] {WorkforceTypeName, Population, WorkforceNeeds[] {MaterialTicker, Essential,
  * UnitsPerInterval, UnitsPerOneHundred}}. UnitsPerInterval is what the whole population uses per
- * interval (population / 100 x UnitsPerOneHundred). The APEX handbook documents 24 h
- * per material; the phase of each withdrawal is not known to FIO. Timing remains estimated.
+ * interval (population / 100 x UnitsPerOneHundred): theoretical demand, not measured withdrawals.
+ * M61: the APEX handbook documents a full batch on availability and again after 24 h per material.
+ * The phase and rounding of fractional withdrawals are not verified; keep fractional estimates.
  * A field that is missing or not a number is dropped, never replaced by a guess.
  */
 export const WORKER_INTERVAL_MS = 86400e3;
@@ -534,7 +535,7 @@ function lineCard({ line, s, state, title, warnings, hasWorkers, deadlines }, no
   const warnHtml = (warnings || [])
     .map(
       (w) =>
-        `<div class="queue-order queue-warn">⚠ <button type="button" class="tk" data-material="${escapeHTML(w.ticker)}">${escapeHTML(w.ticker)}</button> finisce ${escapeHTML(clock(w.at, now))} (fra ${span(w.at - now)}): l'ordine di ${productText(w.order)} si ferma · stima${!hasWorkers ? ", con dati dei lavoratori assenti o incompleti" : !w.workerNeed ? "" : (w.byWorkers ? ", per colpa del consumo dei lavoratori" : ", con il consumo dei lavoratori") + " (prelievi ogni 24 h, fase ignota: stima prudenziale)"}</div>`,
+        `<div class="queue-order queue-warn">⚠ <button type="button" class="tk" data-material="${escapeHTML(w.ticker)}">${escapeHTML(w.ticker)}</button> finisce ${escapeHTML(clock(w.at, now))} (fra ${span(w.at - now)}): l'ordine di ${productText(w.order)} si ferma · stima${!hasWorkers ? ", con dati dei lavoratori assenti o incompleti" : !w.workerNeed ? "" : (w.byWorkers ? ", per colpa del consumo dei lavoratori" : ", con il consumo dei lavoratori") + " (lotti teorici di 24 h, fase e arrotondamento ignoti: stima prudenziale)"}</div>`,
     )
     .join("");
   const orders = doneHtml + currentHtml;
@@ -666,7 +667,7 @@ export function renderQueues() {
         : '<div class="hint">Nessuna linea nota in FIO.</div>';
       return `<div class="home-base"><b>${escapeHTML(b.planet || "Base")}</b>${queueHtml}${supplyHtml(b, snap, since, now)}<details class="info" data-workforce-site="${escapeHTML(b.siteId || b.planet || "Base")}"${openWorkforce.has(b.siteId || b.planet || "Base") ? " open" : ""}><summary>Soddisfazione lavoratori e rischi scorte · ${workforceSummary(b,since,now)}</summary>${workforceObservationHtml(b, null, now, since)}</details></div>`;
     });
-    home.innerHTML = (blocks.length ? blocks.join("") : "Nessuna coda in FIO.") + `<div class="mini">Dati FIO di ${escapeHTML(ago(snap.syncedAt, now))}. Scorte e fabbisogni teorici da FIO; prelievi ogni 24 h per risorsa, anche a linee ferme. Orari ignoti: prima carenza stimata in modo prudenziale.</div>`;
+    home.innerHTML = (blocks.length ? blocks.join("") : "Nessuna coda in FIO.") + `<div class="mini">Dati FIO di ${escapeHTML(ago(snap.syncedAt, now))}. Scorte e fabbisogni teorici FIO, lotti ogni 24 h per risorsa anche a linee ferme. Fase e arrotondamento dei prelievi ignoti: autonomia e carenze stimate.</div>`;
   }
 }
 
