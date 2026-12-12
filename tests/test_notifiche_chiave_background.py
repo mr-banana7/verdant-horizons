@@ -48,8 +48,8 @@ with sync_playwright() as p:
     pg.goto(URL); pg.wait_for_function("document.getElementById('status').className==='success'", timeout=10000); pg.wait_for_timeout(500)
     # ---- background section and lead times
     nav("notifyView")
-    check("anticipo predefinito: 15 minuti", [x.get_attribute("value") for x in pg.query_selector_all("#notifyLeads input:checked")]==["15"])
-    pg.check('#notifyLeads input[value="1440"]'); pg.check('#notifyLeads input[value="2880"]'); pg.select_option("#bgInterval","30"); pg.wait_for_timeout(600)
+    check("quattro predefiniti; anticipo originale 15 minuti conservato come personalizzato", [x.get_attribute("value") for x in pg.query_selector_all("#notifyLeads input")]==["1440","120","60","0"] and pg.locator("#notifyCustomList [data-lead-remove=\"15\"]").count()==1)
+    pg.check('#notifyLeads input[value="1440"]'); pg.fill("#notifyCustomValue","48"); pg.select_option("#notifyCustomUnit","60"); pg.click("#notifyCustomAdd"); pg.select_option("#bgInterval","30"); pg.wait_for_timeout(600)
     cfg=calls("configure")[-1]["o"]["config"]
     check("configurazione al nativo: frequenza e anticipi", cfg["enabled"] and cfg["intervalMin"]==30 and cfg["leads"]==[2880,1440,15], cfg)
     # ---- import with key remembered

@@ -111,7 +111,7 @@ with sync_playwright() as p:
         nav(view)
         deadlines=page.locator(sel)
         assert deadlines.count()>0
-        assert any("fine coda" in txt.lower() for txt in deadlines.all_text_contents())
+        assert any("completamento" in txt.lower() for txt in deadlines.all_text_contents())
         assert deadlines.evaluate_all("(els)=>els.every(e=>e.getBoundingClientRect().right<=window.innerWidth+1)")
     page.set_viewport_size({"width":390,"height":844})
     row=open_recipe("MCG")
@@ -464,7 +464,7 @@ with sync_playwright() as p:
       const parallel=dates(line([o(2,false),o(6,false)],2));
       eq(parallel.first,now+2*H,'first free');eq(parallel.last,now+6*H,'last finite');
       const one=dates(line([o(2,false)]));eq(one.first,one.last,'single date');
-      eq(deadlineText(one,now).includes('Primo libero e fine coda'),true,'single label');
+      eq(deadlineText(one,now).includes('Disponibilità e completamento'),true,'single label');
       eq(dates(line([],2)).first,now,'already idle');
       eq(dates(line([o(6,false)],2)).first,now,'spare finite slot');
       eq(dates(line([o(6,true)])).last,null,'no recurring end');
@@ -512,7 +512,7 @@ with sync_playwright() as p:
     assert balance_values()==before
     page.reload()
     nav("planningView")
-    expect(page.locator("#dashProfile")).to_have_value("")
+    expect(page.locator("#dashProfile")).not_to_have_value("")
     expect(page.locator("#dashOther")).to_have_value("123")
     expect(page.locator("#dashLines [data-dash-remove]")).to_have_count(1)
     page.click("#viewBack")

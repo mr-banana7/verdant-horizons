@@ -21,6 +21,7 @@ export const KEYS = {
 export const db = { profiles: [], activeProfile: "" };
 
 export const activeProfile = () => db.profiles.find((p) => p.name === db.activeProfile);
+const validProfile = name => db.profiles.some(p=>p.name===name) ? name : db.profiles[0]?.name || "";
 
 function persist() {
   return writeJSON(KEYS.planner, db);
@@ -29,7 +30,7 @@ function persist() {
 export function loadStore() {
   const saved = readJSON(KEYS.planner);
   db.profiles = Array.isArray(saved.profiles) ? saved.profiles : [];
-  db.activeProfile = String(saved.activeProfile || "");
+  db.activeProfile = validProfile(String(saved.activeProfile || ""));
   persist();
 }
 
@@ -41,7 +42,7 @@ export function commitProfiles() {
 
 /** Make `name` the active profile. */
 export function setActiveProfile(name) {
-  db.activeProfile = name;
+  db.activeProfile = validProfile(name);
   persist();
   emit("profiles");
   emit("company");
@@ -98,7 +99,7 @@ export function parseBackup(b) {
 /** Replace all local data with a parsed backup. */
 export function applyBackup(data) {
   db.profiles = data.profiles;
-  db.activeProfile = data.activeProfile;
+  db.activeProfile = validProfile(data.activeProfile);
   persist();
   emit("profiles");
   emit("company");
