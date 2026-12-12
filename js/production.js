@@ -517,7 +517,7 @@ function workerDetailHtml(r) {
     }).join("");
     return `<div class="worker-detail-item"><b>${escapeHTML(ticker)}</b>${body}</div>`;
   }).join("");
-  return `<div class="micro-note">Stima per ${factor === null ? "giorno (ciclo non determinabile)" : "ciclo"}, per edificio · ${r.simulated ? "costo imputato al Netto" : "fabbisogno teorico e stima per base, solo bisogni al 100% conteggiati; se parziale il Netto resta ignoto"} (Ask, valuta Exchange). Fabbisogni teorici su 24 h per risorsa; costo medio ripartito sul ciclo, non prelievo effettivo. Fase e arrotondamento ignoti.</div>${lines}${r.workerMissingTypes.length ? '<div class="mini">Dati mancanti per altri tipi di lavoratori: il dettaglio può essere incompleto.</div>' : ""}`;
+  return `<div class="micro-note">Stima per ${factor === null ? "giorno (ciclo non determinabile)" : "ciclo"}, per edificio · ${r.simulated ? "costo imputato al Netto" : "fabbisogno teorico e stima per base, solo bisogni al 100% conteggiati; se parziale il Netto resta ignoto"} (Ask, valuta Exchange). Fabbisogni teorici su 24 h per risorsa; costo medio ripartito sul ciclo, non prelievo effettivo. Prelievi interi arrotondati per eccesso, con intervallo regolare prolungabile; fase e ritardo esatto ignoti.</div>${lines}${r.workerMissingTypes.length ? '<div class="mini">Dati mancanti per altri tipi di lavoratori: il dettaglio può essere incompleto.</div>' : ""}`;
 }
 
 // Recompute the complete filtered ranking, including recipes outside the visible limit.
@@ -551,7 +551,7 @@ ${orderHtml(r,s)}
 ${r.complete ? "" : '<div class="incomplete">Prezzi incompleti: margine non calcolabile.</div>'}
 <div class="row"><div><b>Input (Ask)</b><ul>${r.costParts.map(partLine).join("") || "<li>Nessuno</li>"}</ul></div><div><b>Output (Bid)</b><ul>${r.revParts.map(partLine).join("")}</ul></div></div>
 <div class="micro-note">${s.count} edifici × ${s.cycles ?? "?"} cicli; commissione manuale: ${fmt(s.fee)} per ciclo. Nessuna conversione valutaria.</div>
-<div class="micro-note">Netto = lordo meno il costo medio stimato dei beni durante il ciclo (Ask). Esclusi carburante, viaggi e riparazioni. È una stima: fabbisogni teorici FIO su 24 h anche a linee ferme (fase e arrotondamento dei prelievi ignoti) e organico previsto dall'elenco edifici FIO.${fioEff(r)}</div></div></details>`;
+<div class="micro-note">Netto = lordo meno il costo medio stimato dei beni durante il ciclo (Ask). Esclusi carburante, viaggi e riparazioni. È una stima: fabbisogni teorici FIO su 24 h anche a linee ferme (prelievi interi, intervallo prolungabile; fase e ritardo esatto ignoti) e organico previsto dall'elenco edifici FIO.${fioEff(r)}</div></div></details>`;
 }
 
 function section(heading, subtitle, rows, s, sort, openIds = new Set()) {

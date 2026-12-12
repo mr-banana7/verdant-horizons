@@ -46,8 +46,10 @@ function readOrder(o) {
  * Workforces[] {WorkforceTypeName, Population, WorkforceNeeds[] {MaterialTicker, Essential,
  * UnitsPerInterval, UnitsPerOneHundred}}. UnitsPerInterval is what the whole population uses per
  * interval (population / 100 x UnitsPerOneHundred): theoretical demand, not measured withdrawals.
- * M61: the APEX handbook documents a full batch on availability and again after 24 h per material.
- * The phase and rounding of fractional withdrawals are not verified; keep fractional estimates.
+ * M61: developer molp (2024-05-06, official forum topic 6376): integer withdrawals rounded up,
+ * next regular event delayed accordingly. Minimum regular interval 24 h; exceptional events possible.
+ * The exact phase/grouping/delay is not known. Use a pessimistic regular-cycle scenario for stock
+ * risk (ceil per category every 24 h), never for theoretical daily cost.
  * A field that is missing or not a number is dropped, never replaced by a guess.
  */
 export const WORKER_INTERVAL_MS = 86400e3;
@@ -268,8 +270,8 @@ export function simulateLine(line, now, observedAt = null) {return productionEve
  * the base and moves all its lines on with simulateLine: orders already running have consumed
  * their inputs, estimated orders consume them when they start, every order that ends adds its
  * products (only those ending after the stocks were read: earlier ones are already in them).
- * M48: each material is drawn in 24 h batches. Phase unknown: use an independent upper
- * bound on the number of draws since observation, not a simultaneous actual withdrawal.
+ * M61: pessimistic regular-cycle scenario, rounded-up batches per category every 24 h.
+ * Actual delay, grouping and exceptional events unknown; no simultaneous actual withdrawal assumed.
  * A warning that only appears because of the
  * workers has byWorkers = true. Without workers data nothing is subtracted (and the card says so).
  * Reports the first shortage of each material. It does not know about orders added in the game
@@ -277,9 +279,9 @@ export function simulateLine(line, now, observedAt = null) {return productionEve
  */
 export function stockWarnings(base, now, since) {
   if (!base.stocksKnown) return [];
-  const drain = new Map(); // ticker -> theoretical units per 24 h
+  const drain = new Map(); // ticker -> pessimistic whole-unit batches per regular 24 h
   for (const t of base.workers?.types || [])
-    for (const n of t.population===0?[]:t.needs || []) if (Number.isFinite(n.perInterval) && n.perInterval > 0) drain.set(n.ticker, (drain.get(n.ticker) || 0) + n.perInterval);
+    for (const n of t.population===0?[]:t.needs || []) if (Number.isFinite(n.perInterval) && n.perInterval > 0) drain.set(n.ticker, (drain.get(n.ticker) || 0) + Math.ceil(n.perInterval));
   const run = (withWorkers) => {
     const events = [];
     for (const line of base.lines)
@@ -294,7 +296,7 @@ export function stockWarnings(base, now, since) {
     const warnings = [];
     let previousMaxDraws = 0;
     for (const e of events) {
-      // Worst-case envelope separately for every material, not a prediction of joint tick times.
+      // Pessimistic regular-cycle scenario; exceptional events not modelled.
       if (withWorkers && e.t >= since) {
         const maxDraws = Math.floor((e.t - since) / WORKER_INTERVAL_MS) + 1;
         const additional = Math.max(0, maxDraws - previousMaxDraws);
@@ -325,8 +327,8 @@ export function stockWarnings(base, now, since) {
 
 /**
  * Per material the workers of a base use: FIO stock, FIO consumption per interval, and when the
- * stock first fails to cover a full 24 h batch. Each material's next draw is unknown:
- * show the conservative earliest shortage and the theoretical days of autonomy.
+ * stock first fails to cover a rounded-up batch in a pessimistic regular-cycle scenario.
+ * Each material's next draw is unknown; theoretical days of autonomy remain fractional.
  * Counts only workers from the observation. null when the base has
  * no workers data or no stock data.
  */
@@ -336,22 +338,23 @@ export function workerSupply(base, since) {
   for (const t of base.workers.types)
     for (const n of t.population===0?[]:t.needs) {
       if (!(n.perInterval > 0)) continue;
-      const cur = use.get(n.ticker) || { perInterval: 0, essential: false };
+      const cur = use.get(n.ticker) || { perInterval: 0, batch: 0, essential: false };
       cur.perInterval += n.perInterval;
+      cur.batch += Math.ceil(n.perInterval);
       cur.essential ||= n.essential;
       use.set(n.ticker, cur);
     }
   return [...use]
     .map(([ticker, u]) => {
       const stock = base.stocks[ticker] || 0;
-      return { ticker, stock, perInterval: u.perInterval, essential: u.essential, autonomyDays: stock / u.perInterval, runsOut: since + Math.floor(stock / u.perInterval) * WORKER_INTERVAL_MS };
+      return { ticker, stock, perInterval: u.perInterval, batch: u.batch, essential: u.essential, autonomyDays: stock / u.perInterval, runsOut: since + Math.floor(stock / u.batch) * WORKER_INTERVAL_MS };
     })
     .sort((a, b) => a.runsOut - b.runsOut);
 }
 
 const WORKER_LABELS = {PIONEER:"Pionieri", SETTLER:"Coloni", TECHNICIAN:"Tecnici", ENGINEER:"Ingegneri", SCIENTIST:"Scienziati"};
 
-/** Satisfaction and stock risk are independent; stock projection uses the existing 24 h model. */
+/** Satisfaction and stock risk are independent; stock projection uses a pessimistic regular-cycle scenario. */
 export function workforceNeedStatus(need, supply, now) {
   const s = need.satisfaction;
   const observed = s?.status === "valido" && Number.isFinite(s.value) && s.value >= 0 && s.value <= 1
@@ -460,9 +463,9 @@ export function lineDeadlines(line, s, now) {
   return {first:s.ambiguous && first!==null && first>now?null:first,last:null,recurring:true};
 }
 export function deadlineText(d, now) {
-  const date = t => t===null ? "ignota" : t<=now ? "già libero (stima FIO)" : clock(t,now)+" (stima)";
+  const date = t => t===null ? "ignota" : t<=now ? "già libero (stima FIO)" : clock(t,now)+" (fra "+span(t-now)+"; stima)";
   if (d.first!==null && d.first===d.last) return d.first<=now ?
-    "Già libero · coda finita (stima FIO)" : "Primo libero e fine coda: "+date(d.first);
+    "Già libero · coda finita (stima FIO)" : "Primo libero e fine coda: "+clock(d.first,now)+" (libera fra "+span(d.first-now)+"; stima)";
   return "Primo libero: "+date(d.first)+" · Fine coda: "+(d.recurring?"ricorrente, non determinabile":d.last!==null&&d.last<=now?"già finita":date(d.last));
 }
 
@@ -535,7 +538,7 @@ function lineCard({ line, s, state, title, warnings, hasWorkers, deadlines }, no
   const warnHtml = (warnings || [])
     .map(
       (w) =>
-        `<div class="queue-order queue-warn">⚠ <button type="button" class="tk" data-material="${escapeHTML(w.ticker)}">${escapeHTML(w.ticker)}</button> finisce ${escapeHTML(clock(w.at, now))} (fra ${span(w.at - now)}): l'ordine di ${productText(w.order)} si ferma · stima${!hasWorkers ? ", con dati dei lavoratori assenti o incompleti" : !w.workerNeed ? "" : (w.byWorkers ? ", per colpa del consumo dei lavoratori" : ", con il consumo dei lavoratori") + " (lotti teorici di 24 h, fase e arrotondamento ignoti: stima prudenziale)"}</div>`,
+        `<div class="queue-order queue-warn">⚠ <button type="button" class="tk" data-material="${escapeHTML(w.ticker)}">${escapeHTML(w.ticker)}</button> finisce ${escapeHTML(clock(w.at, now))} (fra ${span(w.at - now)}): l'ordine di ${productText(w.order)} si ferma · stima${!hasWorkers ? ", con dati dei lavoratori assenti o incompleti" : !w.workerNeed ? "" : (w.byWorkers ? ", per colpa del consumo dei lavoratori" : ", con il consumo dei lavoratori") + " (lotti interi per categoria ogni 24 h: scenario prudenziale; ritardi ed eventi eccezionali ignoti)"}</div>`,
     )
     .join("");
   const orders = doneHtml + currentHtml;
@@ -667,7 +670,7 @@ export function renderQueues() {
         : '<div class="hint">Nessuna linea nota in FIO.</div>';
       return `<div class="home-base"><b>${escapeHTML(b.planet || "Base")}</b>${queueHtml}${supplyHtml(b, snap, since, now)}<details class="info" data-workforce-site="${escapeHTML(b.siteId || b.planet || "Base")}"${openWorkforce.has(b.siteId || b.planet || "Base") ? " open" : ""}><summary>Soddisfazione lavoratori e rischi scorte · ${workforceSummary(b,since,now)}</summary>${workforceObservationHtml(b, null, now, since)}</details></div>`;
     });
-    home.innerHTML = (blocks.length ? blocks.join("") : "Nessuna coda in FIO.") + `<div class="mini">Dati FIO di ${escapeHTML(ago(snap.syncedAt, now))}. Scorte e fabbisogni teorici FIO, lotti ogni 24 h per risorsa anche a linee ferme. Fase e arrotondamento dei prelievi ignoti: autonomia e carenze stimate.</div>`;
+    home.innerHTML = (blocks.length ? blocks.join("") : "Nessuna coda in FIO.") + `<div class="mini">Dati FIO di ${escapeHTML(ago(snap.syncedAt, now))}. Scorte e fabbisogni teorici FIO anche a linee ferme. Prelievi arrotondati per eccesso; intervallo regolare minimo 24 h, prolungabile. Carenze: scenario prudenziale per categoria ogni 24 h; fase, ritardi ed eventi eccezionali ignoti.</div>`;
   }
 }
 
