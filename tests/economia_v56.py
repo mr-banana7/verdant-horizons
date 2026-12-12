@@ -405,6 +405,9 @@ with sync_playwright() as p:
       eq(buildingEstimate.cost,null,'per building cost unknown');
       eq(buildingEstimate.theoretical,workersCost({...local,workers:{types:[kt[0]]}},price).theoretical/4,'same formula per building');
       eq(buildingEstimate.subtotal,(.5+.2)*10,'per building subtotal');
+      const incompleteBuilding=estimateWorkerType(kt[0],n=>n.per100,price,{observationComplete:false});
+      eq(incompleteBuilding.cost,null,'incomplete observation blocks complete building cost');
+      eq(incompleteBuilding.subtotal,incompleteBuilding.theoretical,'known subtotal retained with incomplete observation');
       const missingAsk=workersCost(local,t=>t==='DW'?null:10);
       eq(missingAsk.cost,null,'missing ask incomplete');eq(missingAsk.theoretical,null,'missing theoretical ask');
       const legacy={...local,workers:{types:[{...kt[0],needs:kt[0].needs.map(({satisfaction,...n})=>n)}]}};

@@ -334,7 +334,7 @@ function fioWorkerCost(building) {
       const t=b.workers?.types?.find(t=>t.type===type);
       const full=!!t&&!t.needsIncomplete&&needsComplete(type,t.needs);
       return estimateWorkerType(t||{type,needs:[]},need=>Number.isFinite(need.per100)&&need.per100>=0?n*need.per100/100:null,price,
-        {complete:full,eligible:!!t&&t.population>0&&demandComplete(t)&&!b.workers.incomplete});
+        {complete:full,eligible:!!t&&t.population>0,observationComplete:!!t&&demandComplete(t)});
     });
     const combined=combineWorkerCosts(parts,!!b.workers?.incomplete);
     return {...combined,weight,base:b.planet||"Base",details:combined.details.map(d=>({...d,base:b.planet||"Base"}))};

@@ -78,7 +78,7 @@ export function lineLedger(line, now, price, observedAt = null) {
  * Only 100% observed needs are included at their full theoretical amount.
  * A 0% or intermediate satisfaction does not prove consumption, even if stock is known.
  */
-export function estimateWorkerType(t, quantity, price, {complete = true, eligible = true, counts = () => true} = {}) {
+export function estimateWorkerType(t, quantity, price, {complete = true, eligible = true, observationComplete = true, counts = () => true} = {}) {
   const details = [], missing = [], invalid = [], uncertain = [], counted = [];
   let theoretical = 0, subtotal = 0, known = 0;
   for (const n of t?.needs || []) {
@@ -103,10 +103,10 @@ export function estimateWorkerType(t, quantity, price, {complete = true, eligibl
     details.push({ticker:n.ticker,type:t.type,amount,cost,theoretical:full,reason,relevant:true,chosen:true});
   }
   const theoryKnown = complete && !missing.length && !invalid.length;
-  const costKnown = theoryKnown && eligible && !uncertain.length;
+  const costKnown = theoryKnown && eligible && observationComplete && !uncertain.length;
   return {cost:costKnown ? subtotal : null, theoretical:theoryKnown ? theoretical : null,
     subtotal:known || costKnown ? subtotal : null, missing, invalid, uncertain, counted, details,
-    incomplete:!complete || !eligible};
+    incomplete:!complete || !eligible || !observationComplete};
 }
 
 /** Combine categories inside one base, without inventing costs for an absent category. */
