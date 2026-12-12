@@ -3,7 +3,7 @@
 > Coda di cosa fare, a che punto è, e decisioni con il motivo. Autore: Discussione. Sviluppo lo legge, non lo modifica.
 > Numeri fissi, mai rinumerati. Prefisso libero (M, D...): se il progetto ne usa già uno, tienilo.
 > Tetto: 30.000 caratteri (da tarare), esclusa la sezione "Specifiche in corso", che ha un tetto suo di circa 15.000. Una voce fuori dalle specifiche: al massimo circa 300 caratteri. Il testo lungo (ricerche, fonti, ragionamenti) sta in `STORIA.md` e la voce lo richiama con "dettagli: STORIA.md, [numero]".
-> Note di Sviluppo lette fino a: N60
+> Note di Sviluppo lette fino a: N63
 > Archivio (`STORIA.md`): radice della repo
 
 ## Regole
@@ -18,9 +18,9 @@ Ruoli, passaggi di stato (In attesa → Accettate → In corso → Fatte), conse
 Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...]. Decisione: [una riga]. Motivo: [una riga]`
 
 ## In corso
-- M57 [A] Acquisire soddisfazione FIO per base, categoria e bene; distinguere zero da ignoto. Approvata 12/12; specifica sotto.
-- M58 [B] Avvisi per bisogni non soddisfatti e rischi da scorte locali, con distinzione fra dato FIO e stima. Approvata 12/12; specifica sotto.
-- M59 [A] Costi lavoratori stimati secondo soddisfazione rilevata, coerenti tra Produzione e Bilancio. Approvata 12/12; specifica sotto.
+- M57 [A] Acquisire soddisfazione FIO per base, categoria e bene; distinguere zero da ignoto. Approvata 12/12; specifica sotto. Consegnata v58 (N61), da provare dopo reimport FIO.
+- M58 [B] Avvisi per bisogni non soddisfatti e rischi da scorte locali, con distinzione fra dato FIO e stima. Approvata 12/12; specifica sotto. Consegnata v58 (N62), da provare dopo reimport FIO.
+- M59 [A] Costi lavoratori stimati secondo soddisfazione rilevata, coerenti tra Produzione e Bilancio. Approvata 12/12; specifica sotto. Consegnata v58 (N63), da provare dopo reimport FIO.
 - M35 [B] Test browser permanenti in CI prima dell'APK, inclusi test economici v56. Prima attività v57. Specifica sotto. Consegnata v57 (N53): CI permanente 53/53, build verde; da confermare.
 - M49 [A] Motore unico per Bilancio, Code e avvisi scorte; ricorrenti riaccodati all'avvio. Specifica v57. Consegnata v57 (N55), da provare su FIO reale.
 - M50 [A] Diagnostica v57 (N54). Soddisfazione e fabbisogni WF verificati su Katoa (STORIA.md, 12/12); consumi effettivi, identità ricorrenze e attivi a 0% ancora non verificati. Servono /production e screenshot pertinenti; non risolta.
