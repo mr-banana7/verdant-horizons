@@ -464,7 +464,7 @@ export function lineDeadlines(line, s, now) {
 }
 export function deadlineText(d, now) {
   const date = t => t===null ? "ignota" : t<=now ? "già libero (stima FIO)" : clock(t,now)+" (fra "+span(t-now)+"; stima)";
-  if (d.first!==null && d.first===d.last) return d.first<=now ?
+  if (d.first!==null && d.last!==null && (d.first===d.last || (d.first>now&&d.last>now&&Math.floor(d.first/60000)===Math.floor(d.last/60000)))) return d.first<=now ?
     "Disponibilità e completamento: già libero (stima FIO)" : "Disponibilità e completamento: "+clock(d.first,now)+" (libera fra "+span(d.first-now)+"; stima)";
   return "Disponibilità: "+date(d.first)+" · Completamento: "+(d.recurring?"ricorrente, non determinabile":d.last!==null&&d.last<=now?"già finita":date(d.last));
 }

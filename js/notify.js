@@ -25,7 +25,7 @@ export function settings() {
   const s = { ...defaults, ...raw };
   // v40–v42 stored a single "lead"; do not let the default array mask it.
   s.leads=Array.isArray(raw.leads)?raw.leads:validLead(raw.lead)?[raw.lead]:defaults.leads;
-  s.leads = [...new Set(s.leads.map(Number).filter(validLead))].sort((a, b) => b - a).slice(0, MAX_LEADS);
+  s.leads = [...new Set(s.leads.filter(m=>typeof m==="number"||typeof m==="string"&&m.trim()!=="").map(Number).filter(validLead))].sort((a, b) => b - a).slice(0, MAX_LEADS);
   if (![0, 15, 30, 60, 120, 360].includes(Number(s.background))) s.background = defaults.background;
   return s;
 }

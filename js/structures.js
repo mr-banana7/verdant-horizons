@@ -31,10 +31,10 @@ export function repairQuote(b, ask= ticker=>price(ticker,"ask")) {
     const v=ask(p.ticker);
     if (Number.isFinite(v)&&v>0&&Number.isFinite(v*p.amount)) {subtotal+=v*p.amount;priced++;}
   }
-  return {parts,indicated, total:indicated&&complete&&priced===parts.filter(p=>p.amount>0).length&&Number.isFinite(subtotal)?subtotal:null};
+  return {parts,indicated,complete, total:indicated&&complete&&priced===parts.filter(p=>p.amount>0).length&&Number.isFinite(subtotal)?subtotal:null};
 }
 export function compareStructures(a,b) {
-  const rank=x=>repairQuote(x).indicated?0:x.ticker==="CM"?3:/^HB[1-5]$/.test(x.ticker)?2:1;
+  const rank=x=>repairQuote(x,()=>null).indicated?0:x.ticker==="CM"?3:/^HB[1-5]$/.test(x.ticker)?2:1;
   const r=rank(a)-rank(b);
   if(r) return r;
   const low=x=>conditionText(x.condition)??Infinity;
@@ -56,7 +56,7 @@ function row(b, now) {
         : b.repairState === "unreadable"
           ? `FIO manda ${escapeHTML(String(b.repairSent))} voci ma l'app non le legge (campi diversi dal previsto)`
           : "dato non disponibile (re-importa l'azienda da FIO)";
-  const total=quote.indicated ? ` · Totale Ask: ${quote.total===null?"N/D (dati o prezzi mancanti)":money(quote.total)+" "+escapeHTML(CURRENCY[market.loadedMarket]||market.loadedMarket)}` : "";
+  const total=quote.indicated ? ` · Totale Ask: ${quote.total===null?"N/D (dati o prezzi mancanti)":money(quote.total)+" "+escapeHTML(CURRENCY[market.loadedMarket]||market.loadedMarket)}` : b.repairState==="ok"&&!quote.complete?" · dati di riparazione incompleti":"";
   return `<div class="home-queue struct-row ${cls}"><span><b>${escapeHTML(String(b.ticker || "?"))}</b> ${escapeHTML(String(b.name || ""))}<small class="mini"> · ${escapeHTML(ageText(b.created, now))}</small><br><small class="mini">Riparazione: ${repairText}${total}</small></span><span class="home-queue-when ${cls}">${escapeHTML(pct)}</span></div>`;
 }
 

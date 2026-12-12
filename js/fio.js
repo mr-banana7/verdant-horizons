@@ -282,10 +282,11 @@ function readBuildings(raw) {
  * says "dato non disponibile".
  */
 const unit = (v) => (v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 1 ? Number(v) : null);
+const repairAmount=v=>typeof v==="number"||typeof v==="string"&&v.trim()!==""?Number(v):NaN;
 const readRepair = (raw) =>
   (Array.isArray(raw) ? raw : [])
     .slice(0, 20)
-    .map((x) => ({ ticker: code(x?.MaterialTicker ?? x?.Ticker), amount: (x?.MaterialAmount ?? x?.Amount)==null||(x?.MaterialAmount ?? x?.Amount)===""?NaN:Number(x?.MaterialAmount ?? x?.Amount) }))
+    .map((x) => ({ ticker: code(x?.MaterialTicker ?? x?.Ticker), amount: repairAmount(x?.MaterialAmount ?? x?.Amount) }))
     .filter((p) => isTicker(p.ticker) && Number.isFinite(p.amount) && p.amount >= 0);
 function readStructures(raw) {
   const now = Date.now();

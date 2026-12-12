@@ -99,14 +99,23 @@ function setFavourites(list) {
 const prevKey = (ticker, ex) => ticker + "." + ex;
 
 const utcDay = t => { const d = new Date(t); return Number.isFinite(d.getTime()) ? d.toISOString().slice(0,10) : ""; };
-let quoteDays = {};
+let quoteDays = {}, deltaDay = "";
 export function rememberQuotes(days, rows, at) {
   const day=utcDay(at);
   if (!day) return days;
   const previous=utcDay(new Date(at).getTime()-86400e3);
   const old=days[day];
   if (old && Date.parse(old.at)>Date.parse(at)) return days;
-  const quotes=Object.fromEntries(rows.filter(r=>tickerOf(r)&&code(r.ExchangeCode)).map(r=>[prevKey(tickerOf(r),code(r.ExchangeCode)),{bid:validNum(r.Bid),ask:validNum(r.Ask)}]));
+  const quotes={...old?.quotes};
+  const seen=new Set();
+  for(const r of rows){
+    const ticker=tickerOf(r), ex=code(r.ExchangeCode);
+    if(!ticker||!ex)continue;
+    const key=prevKey(ticker,ex);
+    const number=v=>typeof v==="number"||typeof v==="string"&&v.trim()!==""?validNum(v):null;
+    quotes[key]=seen.has(key)?{bid:null,ask:null}:{bid:number(r.Bid),ask:number(r.Ask)};
+    seen.add(key);
+  }
   return {...(days[previous]?{[previous]:days[previous]}:{}),[day]:{at,quotes}};
 }
 export function dailyDelta(row,side,days,at,now=Date.now()) {
@@ -147,6 +156,7 @@ function myMaterials() {
 
 /** Mercati: favourites, then "I miei materiali"; every other material is found with the search. */
 function renderMarketList() {
+  deltaDay=utcDay(Date.now());
   const target = $("marketList");
   if (!market.current.length) {
     target.innerHTML = '<div class="muted-box">' + (market.all.length ? "Nessuna quotazione per questo Exchange." : "Premi «Aggiorna» per scaricare i prezzi.") + "</div>";
@@ -402,7 +412,7 @@ export function renderFreshness() {
 const exchangeOptions = () => [...$("exchange").options].map((o) => [o.value, o.textContent]);
 
 function saveCache() {
-  const keep = ["MaterialTicker", "ExchangeCode", "Bid", "Ask", "Demand", "Supply", "Timestamp"];
+  const keep = ["MaterialTicker", "FullTicker", "ExchangeCode", "Bid", "Ask", "Demand", "Supply", "Timestamp"];
   writeJSON(KEYS.marketCache, {
     savedAt: market.downloaded,
     selected: code($("exchange").value),
@@ -599,6 +609,7 @@ export function initMarkets() {
     }
   });
   on("market", renderHomeWatch);
+  on("view",name=>{if((name==="marketsView"||name==="dashboardView")&&deltaDay!==utcDay(Date.now())){renderMarketList();renderHomeWatch();}});
   on("profiles", () => {
     renderMarketList();
     renderHomeWatch();
@@ -610,6 +621,7 @@ export function initMarkets() {
   renderFreshness();
   // While the app is open, prices refresh by themselves (autoUpdate waits 5 minutes between downloads).
   setInterval(() => {
+    if(deltaDay!==utcDay(Date.now())){renderMarketList();renderHomeWatch();}
     renderFreshness();
     if (document.visibilityState === "visible") autoUpdate();
   }, 60000);
