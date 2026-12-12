@@ -73,53 +73,69 @@ export function lineLedger(line, now, price, observedAt = null) {
   };
 }
 
-/** Workers of a base, per day: selected needs at Ask. Never present incomplete costs as zero. */
-export function workersCost(base, price, counts) {
+/** M59: shared cost assumption for one type in one base.
+ * quantity(n) is theoretical daily demand, per population or per building.
+ * Only 100% observed needs are included at their full theoretical amount.
+ * A 0% or intermediate satisfaction does not prove consumption, even if stock is known.
+ */
+export function estimateWorkerType(t, quantity, price, {complete = true, eligible = true, observationComplete = true, counts = () => true} = {}) {
+  const details = [], missing = [], invalid = [], uncertain = [], counted = [];
+  let theoretical = 0, subtotal = 0, known = 0;
+  for (const n of t?.needs || []) {
+    if (!counts(n)) continue;
+    const raw = quantity(n);
+    const amount = Number.isFinite(raw) && raw >= 0 ? raw : null;
+    const ask = amount > 0 ? price(n.ticker, "ask") : null;
+    const full = amount === null ? null : amount === 0 ? 0 : Number.isFinite(ask) && ask >= 0 ? amount * ask : null;
+    const satisfied = eligible && n.satisfaction?.status === "valido" && n.satisfaction.value === 1;
+    const cost = amount === 0 || satisfied ? full : null;
+    const reason = amount === null ? "fabbisogno FIO mancante o incoerente" :
+      full === null ? "prezzo Ask mancante" : amount === 0 ? "fabbisogno zero noto" :
+      satisfied ? "100% FIO: ipotesi di fabbisogno pieno" : "soddisfazione non piena o ignota: consumo non determinabile";
+    if (amount === null) invalid.push(n.ticker);
+    else if (full === null) missing.push(n.ticker);
+    else theoretical += full;
+    if (amount > 0 && !satisfied) uncertain.push(n.ticker);
+    if (cost !== null) {
+      subtotal += cost; known++;
+      if (amount > 0) counted.push(n.ticker);
+    }
+    details.push({ticker:n.ticker,type:t.type,amount,cost,theoretical:full,reason,relevant:true,chosen:true});
+  }
+  const theoryKnown = complete && !missing.length && !invalid.length;
+  const costKnown = theoryKnown && eligible && observationComplete && !uncertain.length;
+  return {cost:costKnown ? subtotal : null, theoretical:theoryKnown ? theoretical : null,
+    subtotal:known || costKnown ? subtotal : null, missing, invalid, uncertain, counted, details,
+    incomplete:!complete || !eligible || !observationComplete};
+}
+
+/** Combine categories inside one base, without inventing costs for an absent category. */
+export function combineWorkerCosts(parts, incomplete = false) {
+  const distinct = key => [...new Set(parts.flatMap(p => p[key] || []))].sort();
+  const sumComplete = key => incomplete || parts.some(p => p[key] === null) ? null : parts.reduce((s,p) => s + p[key],0);
+  const known = parts.filter(p => p.subtotal !== null);
+  return {cost:sumComplete("cost"), theoretical:sumComplete("theoretical"),
+    subtotal:known.length ? known.reduce((s,p) => s+p.subtotal,0) : parts.length || incomplete ? null : 0,
+    missing:distinct("missing"), invalid:distinct("invalid"), uncertain:distinct("uncertain"), counted:distinct("counted"),
+    details:parts.flatMap(p=>p.details || []), incomplete:incomplete || parts.some(p=>p.incomplete)};
+}
+
+/** Daily estimate per actual population. No simulation preferences enter automatic balance. */
+export function workersCost(base, price, counts = () => true) {
   if (!Array.isArray(base.workers?.types) || !base.workers.types.length) return null;
-  let cost = 0;
-  const missing = new Set();
-  const invalid = new Set();
-  const per = new Map();
   let incomplete = !!base.workers.incomplete;
-  let available = 0;
-  let selected = 0;
+  const parts = [];
+  let available = 0, selected = 0;
   for (const t of base.workers.types) {
-    if (!Array.isArray(t.needs) || !Number.isFinite(t.population) || t.population < 0) {
-      incomplete = true;
-      continue;
-    }
-    if (!demandComplete(t)) incomplete = true;
+    if (!Number.isFinite(t.population) || t.population < 0 || !Array.isArray(t.needs)) { incomplete = true; continue; }
     if (t.population === 0) continue;
-    for (const n of t.needs) {
-      available++;
-      if (!counts(n)) continue;
-      selected++;
-      // A reported zero with positive per-100 demand and population is inconsistent, not a free need.
-      if (!Number.isFinite(n.perInterval) || n.perInterval < 0 ||
-          (n.perInterval === 0 && n.per100 > 0)) {
-        invalid.add(n.ticker);
-        continue;
-      }
-      if (n.perInterval > 0) per.set(n.ticker, (per.get(n.ticker) || 0) + n.perInterval);
-    }
+    available += t.needs.length;
+    selected += t.needs.filter(counts).length;
+    parts.push(estimateWorkerType(t, n => Number.isFinite(n.perInterval) && n.perInterval >= 0 &&
+      !(n.perInterval === 0 && n.per100 > 0) ? n.perInterval * (DAY / WORKER_INTERVAL_MS) : null,
+      price, {complete:demandComplete(t), counts}));
   }
-  const counted = [];
-  for (const [ticker, perInterval] of per) {
-    const v = price(ticker, "ask");
-    if (v === null || v === undefined || (!Number.isFinite(v) || v < 0)) missing.add(ticker);
-    else {
-      cost += perInterval * (DAY / WORKER_INTERVAL_MS) * v;
-      counted.push(ticker);
-    }
-  }
-  return {
-    cost: incomplete || missing.size || invalid.size ? null : cost,
-    missing: [...missing].sort(),
-    invalid: [...invalid].sort(),
-    counted: counted.sort(),
-    incomplete,
-    noneSelected: available > 0 && selected === 0,
-  };
+  return {...combineWorkerCosts(parts,incomplete), noneSelected:available > 0 && selected === 0};
 }
 
 /** The whole company: net is unknown if any required worker cost is unknown. */
@@ -139,6 +155,10 @@ export function autoBalance(snapshot, now, price) {
       revenue,
       materials,
       workers,
+      workersSeenAt: b.workers?.seenAt ?? null,
+      workersTheoretical: w?.theoretical ?? null,
+      workersSubtotal: w?.subtotal ?? null,
+      workersUncertain: w?.uncertain || [],
       workersMissing: w?.missing || [],
       workersInvalid: w?.invalid || [],
       workersCounted: w?.counted || [],
@@ -158,6 +178,9 @@ export function autoBalance(snapshot, now, price) {
       revenue: sum("revenue"),
       materials: sum("materials"),
       workers: basesWithoutWorkers ? null : sum("workers"),
+      workersTheoretical: bases.some(b=>b.workersTheoretical===null) ? null : sum("workersTheoretical"),
+      workersSubtotal: sum("workersSubtotal"),
+      workersUncertain: [...new Set(bases.flatMap(b=>b.workersUncertain))].sort(),
       net: partial ? null : sum("net"),
       partial,
       productionIncomplete: bases.some(b => b.productionIncomplete),

@@ -17,7 +17,7 @@ Utente unico per ora (italiano); possibile uso da parte di altri giocatori. Repo
 - Compila: GitHub Actions `.github/workflows/android.yml` (Node 24, Java 21; esegue `testDebugUnitTest`). Su `main`
   pubblica la release `apk`: `.../releases/latest/download/verdant-horizons.apk`. In locale: `npm ci`, `npm run android`.
 - Versione: alzare insieme `js/version.js`, `package.json`, `android/app/build.gradle` (code e name), `service-worker.js`
-  (CACHE); se non coincidono la build si ferma. Attuale: **57**. Firma: keystore di debug fisso `android/app/verdant-debug.keystore`.
+  (CACHE); se non coincidono la build si ferma. Attuale: **58**. Firma: keystore di debug fisso `android/app/verdant-debug.keystore`.
 
 ## 2b. Documenti: dove stanno, chi li scrive, quando si leggono
 | File | Dove sta | Autore | Letto |
@@ -39,13 +39,13 @@ Controllo all'avvio legge solo quello che serve alla verifica.
 - `index.html`: markup di tutte le viste (nessuno script o stile inline): Home, Mercati, Materiale, Produzione, Code, Altro, Bilancio, Profili, Notifiche, Cambi, Strutture, Navi.
 - `js/main.js` avvio; `js/state.js` bus eventi `on`/`emit`; `js/nav.js` navigazione; `js/store.js` dati utente in localStorage; `js/util.js`; `js/api.js` dati pubblici FIO.
 - `js/markets.js`: lista materiali, scheda materiale, preferiti, Home (preferiti). `js/history.js`: storico e grafici CXPC.
-- `js/production.js`: ricette (elenco nascosto senza ricerca), margine lordo e netto all'ora (input Ask, output Bid); situazione FIO ponderata per capacità, simulazione separata con bisogni pertinenti e soddisfazione teorica (formule comunitarie PCT, ipotesi dichiarate). Lavoratori da `/building/allbuildings`, bisogni da `/workforce`.
-- `js/queues.js`: code reali da FIO, `productionEvents` (motore condiviso), `scheduleLine`, `simulateLine` (stima tra letture FIO, fallback all'ora di import), `stockWarnings` (avvisi materiali con il consumo dei lavoratori, stima), `workerSupply` (scorte dei lavoratori, stima), notifiche code.
-- `js/balance.js`: Bilancio (automatico da FIO in cima, scenario a mano) e riepilogo azienda in Home. `js/ledger.js`: calcolo del bilancio automatico: previsione code `projectLine` dagli eventi condivisi, fabbisogni teorici per base, dati parziali espliciti; indipendente dalle spunte di simulazione. `js/profiles.js`.
+- `js/production.js`: ricette (elenco nascosto senza ricerca), margine lordo e netto all'ora (input Ask, output Bid); situazione FIO ponderata per capacità, simulazione separata con bisogni pertinenti e soddisfazione teorica (formule comunitarie PCT, ipotesi dichiarate). Lavoratori da `/building/allbuildings`, bisogni e soddisfazione rilevata per base/categoria/bene da `/workforce`.
+- `js/queues.js`: code reali da FIO, `productionEvents` (motore condiviso), `scheduleLine`, `simulateLine` (stima tra letture FIO, fallback all'ora di import), `stockWarnings` (avvisi materiali con il consumo dei lavoratori, stima), `workerSupply` (scorte dei lavoratori, stima), `workforceObservationHtml` (soddisfazione rilevata e rischio scorte separati), notifiche code.
+- `js/balance.js`: Bilancio (automatico da FIO in cima, scenario a mano) e riepilogo azienda in Home. `js/ledger.js`: calcolo del bilancio automatico: previsione code `projectLine` dagli eventi condivisi, `estimateWorkerType` condiviso con Produzione (fabbisogno pieno per bisogni al 100%, altri ignoti), dati parziali espliciti; indipendente dalle spunte di simulazione. `js/profiles.js`.
 - `js/fio.js`: collegamento FIO, import azienda (sites, storage, production, workforce, navi, voli), chiave (in memoria nel browser, nel Keystore nell'app), pulsante temporaneo «Copia risposta» (lavoratori, `/sites`, magazzini, navi, voli, linea completa `/production`).
 - `js/structures.js`: Strutture (`/sites`). `js/ships.js`: Navi, carico e carburante (`/ship/*`, `/storage`), avviso d'arrivo. `js/notify.js`, `js/notifyView.js`: notifiche e anticipi (anche a mano); `js/alerts.js`: alert di prezzo; `js/background.js`: controllo ad app chiusa.
 - `js/fx.js`: cambi, tassi a mano. `js/updates.js`: aggiornamenti da GitHub. `service-worker.js`: cache (solo browser). `scripts/build-www.mjs`: prepara i file per Capacitor.
-- `tests/`: suite browser permanente (30 standard + 23 regressioni v57, Playwright, risposte FIO simulate); `python3 tests/run.py`, vedi 4b.
+- `tests/`: suite browser permanente (30 standard + 26 regressioni v57-v58, Playwright, risposte FIO simulate); `python3 tests/run.py`, vedi 4b.
 - `android/app/src/main/java/.../`: `MainActivity`, `VerdantNativePlugin` (ponte JS-Java), `SecureKeyStore` (chiave cifrata AES-256-GCM),
   `BackgroundCheckWorker` (WorkManager: code e prezzi ad app chiusa), `QueueLogic` e `PriceLogic` (logica pura, test JUnit in `src/test/`).
 
@@ -137,14 +137,15 @@ Stanno in `MODIFICHE.md`, con il motivo. Qui non si scrive niente.
 
 ## 8. Stato attuale
 - Funziona: Home per base (code in scadenza e scorte dei lavoratori, stima), Mercati («I miei materiali»), scheda materiale, alert, Produzione (lordo e netto, stima), Code da FIO con stima e avvisi materiali (stima), notifiche code, Bilancio automatico, Strutture, Navi con avviso d'arrivo, Cambi con comandi APEX, aggiornamenti dall'app, chiave salvata.
-- In lavorazione: v57 unita (PR #45); M35, M49–M54 e voce rapida UI consegnate da provare, M50 solo diagnostica con verifica reale sospesa. Prove utente v56/v57 pendenti; coda in MODIFICHE.md.
-- Rotto o incompleto: anticipo personalizzato delle notifiche da confermare sul telefono (M29); dati FIO reali M50 e prova UI v57 pendenti. CI permanente su dati simulati, non sostituisce le prove reali.
+- In lavorazione: v58 (M57–M59), prove utente dopo aggiornamento e reimport; M35, M49–M54 consegnate da provare. M50: soddisfazione FIO verificata a 100% su Katoa, restano consumi effettivi, identità ricorrenze e attivi a 0%. Coda in MODIFICHE.md.
+- Rotto o incompleto: anticipo personalizzato delle notifiche da confermare sul telefono (M29); verifiche reali M50 e M57–M59 pendenti (M55 provata). CI permanente su dati simulati, non sostituisce le prove reali.
 
 ## 9. Prossimi passi
 Vedi `MODIFICHE.md`. Qui non si scrive niente.
 
 ## 10. Problemi noti / cose da non rifare
 - Campi FIO verificati su risposte vere (7/12/2026): `/workforce/{utente}` è una lista per base con `SiteId`, `PlanetName`, `Timestamp` e `Workforces[]` (`WorkforceTypeName`, `Population`, `WorkforceNeeds[]` con `MaterialTicker`, `Essential`, `UnitsPerInterval` = popolazione/100 × `UnitsPerOneHundred`). `/building/allbuildings` (pubblico): `Ticker`, `Pioneers`, `Settlers`, `Technicians`, `Engineers`, `Scientists`. Intervallo documentato: 24 h per materiale, anche a linee ferme; orari dei prelievi ignoti, autonomia/scadenze stimate (https://handbook.apex.prosperousuniverse.com/wiki/efficiency-factors/). Efficiency: frazione FIO verificata dall'utente (1,588 = 158,8%); la simulazione non riapplica fattori a quel valore.
+- Riscontro reale 12/12/2026: `Workforces[].Satisfaction` e `WorkforceNeeds[].Satisfaction` sono frazioni (1 = 100% verificato), `Required` indica organico richiesto. Timestamp è rilevazione, non prelievo. Intermedi e 0 con popolazione positiva non verificati sul gioco; nessuna prova di unità effettive consumate. Reimportare per nuovi campi, snapshot vecchie ignote. Costi M59: ipotesi pieno fabbisogno per bisogni al 100%, subtotal parziale e teorico se calcolabili, mai consumo proporzionale o zero dedotto.
 - Il pulsante «Copia risposta» (Profili e FIO) è temporaneo: si toglie con una voce dedicata. M50: identità delle ricorrenze, fornitura effettiva dei bisogni e attivi a 0% da verificare su estratti reali senza chiave; non dedurre identità da ricetta o durata. Reimportare FIO per snapshot prive delle nuove informazioni di completezza.
 - Campi di `/sites`, navi e voli: STORIA.md (9/12). Non verificato: `FlightId` sul volo (lega volo e nave). Il workflow salta la build per soli `*.md`.
 - FIO riceve i dati solo quando l'utente apre la scheda nel gioco (FIO Client attivo): dati vecchi = code incomplete e notifiche sbagliate. Non è un bug: mostrarlo, non nasconderlo.

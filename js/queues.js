@@ -71,16 +71,30 @@ export function demandComplete(t) {
   return !t.needsIncomplete&&needsComplete(t.type,t.needs)&&t.needs.every(n=>Number.isFinite(n.perInterval)&&n.perInterval>=0&&!(n.perInterval===0&&n.per100>0));
 }
 
+// FIO satisfaction is a fraction, not a quantity consumed. Preserve provenance for old snapshots.
+export function readSatisfaction(raw) {
+  if (raw === undefined || raw === null) return { value: null, status: "assente" };
+  return typeof raw === "number" && Number.isFinite(raw) && raw >= 0 && raw <= 1
+    ? { value: raw, status: "valido" } : { value: null, status: "invalido" };
+}
+
+export function satisfactionLabel(s) {
+  return s?.status === "valido" && Number.isFinite(s.value) && s.value >= 0 && s.value <= 1
+    ? money(s.value * 100) + "%" : s?.status === "invalido" ? "ignota (dato invalido)" : "ignota (dato assente; reimporta FIO)";
+}
+
 function readWorkers(site) {
   const types = (Array.isArray(site?.Workforces) ? site.Workforces : [])
     .slice(0, 10)
     .map((w) => ({
       type: String(w?.WorkforceTypeName || "").slice(0, 20),
       population: num(w?.Population),
+      required: num(w?.Required),
+      satisfaction: readSatisfaction(w?.Satisfaction),
       needsIncomplete: !Array.isArray(w?.WorkforceNeeds) || w.WorkforceNeeds.length > 40 || w.WorkforceNeeds.some((n) => !isTicker(code(n?.MaterialTicker)) || typeof n?.Essential !== "boolean") || new Set(w.WorkforceNeeds.map(n => code(n?.MaterialTicker))).size !== w.WorkforceNeeds.length,
       needs: (Array.isArray(w?.WorkforceNeeds) ? w.WorkforceNeeds : [])
         .slice(0, 40)
-        .map((n) => ({ ticker: code(n?.MaterialTicker), perInterval: num(n?.UnitsPerInterval), per100: num(n?.UnitsPerOneHundred), essential: !!n?.Essential, essentialKnown: typeof n?.Essential === "boolean" }))
+        .map((n) => ({ ticker: code(n?.MaterialTicker), perInterval: num(n?.UnitsPerInterval), per100: num(n?.UnitsPerOneHundred), essential: !!n?.Essential, essentialKnown: typeof n?.Essential === "boolean", satisfaction: readSatisfaction(n?.Satisfaction) }))
         .filter((n) => isTicker(n.ticker)),
     }))
     .filter((t) => t.type && t.population !== null && t.population >= 0);
@@ -146,11 +160,18 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
   if (storage.status === 200 && Array.isArray(storage.data)) {
     const stores = storage.data.filter((s) => s && typeof s === "object" && String(s.Type || "").toUpperCase() === "STORE");
     for (const s of stores) {
-      // With a single base and a single base store the match is unambiguous.
-      const only = stores.length === 1 && bases.length === 1 ? bases[0] : null;
-      const b = bases.find((x) => x.siteId && x.siteId === s.AddressableId) || bases.find((x) => sameText(x.planet, s.Name)) || only || baseFor(s.AddressableId, s.Name);
+      // Never use a store from a different explicit SiteId, even if the planet name matches.
+      const candidates = bases.filter(x => (!s.AddressableId || !x.siteId) && sameText(x.planet, s.Name));
+      const only = stores.length === 1 && bases.length === 1 && (!s.AddressableId || !bases[0].siteId) ? bases[0] : null;
+      const b = bases.find(x => x.siteId && x.siteId === s.AddressableId) ||
+        (candidates.length === 1 ? candidates[0] : null) || only ||
+        (s.AddressableId ? baseFor(s.AddressableId, s.Name) : null);
+      if (!b) continue;
       b.stocksKnown = true;
-      for (const p of parts(s.StorageItems)) b.stocks[p.ticker] = (b.stocks[p.ticker] || 0) + p.amount;
+      const items = parts(s.StorageItems);
+      b.stocksObservationComplete = b.stocksObservationComplete !== false &&
+        Array.isArray(s.StorageItems) && items.length === s.StorageItems.length;
+      for (const p of items) b.stocks[p.ticker] = (b.stocks[p.ticker] || 0) + p.amount;
     }
   }
 
@@ -159,9 +180,11 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
     for (const w of workforce.data.slice(0, 30)) {
       if (!w || typeof w !== "object") continue;
       // An explicit SiteId must match; never merge different bases sharing a planet name.
-      const b = w.SiteId ? bases.find(x => x.siteId === w.SiteId) : bases.find(x => sameText(x.planet,w.PlanetName) || sameText(x.planet,w.PlanetNaturalId));
+      const matches = w.SiteId ? bases.filter(x => x.siteId === w.SiteId) :
+        bases.filter(x => sameText(x.planet,w.PlanetName) || sameText(x.planet,w.PlanetNaturalId));
+      const b = matches.length === 1 ? matches[0] : null;
       if (b) b.workers = b.workers ? { ...b.workers, incomplete: true } : readWorkers(w);
-      else if (w.SiteId) bases.push({planet:String(w.PlanetName || "Base").slice(0,80),siteId:w.SiteId,stocks:{},stocksKnown:false,workers:readWorkers(w),lines:[]});
+      else if (w.SiteId && matches.length === 0) bases.push({planet:String(w.PlanetName || "Base").slice(0,80),siteId:w.SiteId,stocks:{},stocksKnown:false,workers:readWorkers(w),lines:[]});
     }
 
   return {
@@ -323,6 +346,70 @@ export function workerSupply(base, since) {
       return { ticker, stock, perInterval: u.perInterval, essential: u.essential, autonomyDays: stock / u.perInterval, runsOut: since + Math.floor(stock / u.perInterval) * WORKER_INTERVAL_MS };
     })
     .sort((a, b) => a.runsOut - b.runsOut);
+}
+
+const WORKER_LABELS = {PIONEER:"Pionieri", SETTLER:"Coloni", TECHNICIAN:"Tecnici", ENGINEER:"Ingegneri", SCIENTIST:"Scienziati"};
+
+/** Satisfaction and stock risk are independent; stock projection uses the existing 24 h model. */
+export function workforceNeedStatus(need, supply, now) {
+  const s = need.satisfaction;
+  const observed = s?.status === "valido" && Number.isFinite(s.value) && s.value >= 0 && s.value <= 1
+    ? s.value < 1 ? "unmet" : "full" : "unknown";
+  const entry = supply?.find(x => x.ticker === need.ticker);
+  const risk = !Number.isFinite(now) || !supply || !Number.isFinite(need.perInterval) || need.perInterval < 0 ||
+    (need.perInterval > 0 && (!entry || !Number.isFinite(entry.runsOut))) ? "unknown" :
+    entry && entry.runsOut <= now + 2 * WORKER_INTERVAL_MS ? "risk" : "clear";
+  return { observed, risk, entry };
+}
+
+/** Observations only. Never infer satisfaction from storage or from another site. */
+export function workforceObservationHtml(base, staff = null, now = Date.now(), since = null) {
+  const w = base.workers;
+  const types = (w?.types || []).filter(t => !staff || staff[t.type] > 0);
+  const seen = w?.seenAt;
+  const timestamp = Number.isFinite(seen) && seen > 0
+    ? new Date(seen).toLocaleString("it-IT") + (now - seen > OLD_SNAPSHOT_MS ? " (dato vecchio)" : "")
+    : "ignoto; reimporta FIO";
+  const label = type => escapeHTML(WORKER_LABELS[type] || type);
+  const supply = Number.isFinite(since) && base.stocksObservationComplete === true ? workerSupply(base, since) : null;
+  const rows = types.map(t => {
+    const required = t.required > 0 || staff?.[t.type] > 0;
+    if (t.population === 0) return required ? `<div class="mini">${label(t.type)}: popolazione 0, personale richiesto assente.</div>` : "";
+    const needs = (t.needs || []).map(n => {
+      const status = workforceNeedStatus(n, supply, now);
+      const observedClass = status.observed === "unmet" ? "neg" : status.observed === "full" && status.risk === "clear" ? "pos" : "";
+      const riskText = status.risk === "unknown" ? "rischio scorte ignoto" : status.risk === "risk" ?
+        (status.entry.runsOut <= now ? "scorte insufficienti o carenza possibile" : "carenza possibile entro 2 giorni") + " (stima)" :
+        "nessun rischio noto entro 2 giorni (stima)";
+      return `<div class="mini"><b>${escapeHTML(n.ticker)}</b> · <span class="${observedClass}">soddisfazione FIO: ${escapeHTML(satisfactionLabel(n.satisfaction))}${status.observed === "unmet" ? " · non pienamente soddisfatto" : ""}</span> · <span class="${status.risk === "risk" ? "worker-risk" : ""}">${escapeHTML(riskText)}${status.entry ? " · scorte locali FIO: " + escapeHTML(money(status.entry.stock)) : ""}</span></div>`;
+    }).join("");
+    return `<div class="mini"><b>${label(t.type)}</b> · soddisfazione FIO: ${escapeHTML(satisfactionLabel(t.satisfaction))}</div>${needs || '<div class="mini">Bisogni ignoti; reimporta FIO.</div>'}`;
+  });
+  for (const [type,n] of Object.entries(staff || {}))
+    if (n > 0 && !types.some(t => t.type === type)) rows.push(`<div class="mini">${label(type)}: personale richiesto, dato FIO ignoto.</div>`);
+  return `<div class="micro-note"><b>${escapeHTML(base.planet || "Base")}</b> · rilevazione FIO: ${escapeHTML(timestamp)} (non ora del prelievo)</div>${rows.join("") || '<div class="mini">Nessun bisogno attivo noto.</div>'}${!w || w.incomplete ? '<div class="mini">Dati lavoratori incompleti; reimporta FIO.</div>' : ""}`;
+}
+
+// Compact Home summary; the full per-category observations remain accessible below it.
+function workforceSummary(base, since, now) {
+  if (!base.workers?.types?.length) return "Dati lavoratori ignoti";
+  const supply = base.stocksObservationComplete === true ? workerSupply(base,since) : null;
+  let unmet=0,risk=0,unknown=0,active=0;
+  for (const t of base.workers.types) {
+    if (t.population===0) { if(t.required>0) unmet++; continue; }
+    for (const n of t.needs || []) {
+      active++;
+      const s=workforceNeedStatus(n,supply,now);
+      if(s.observed==="unmet")unmet++;
+      if(s.risk==="risk")risk++;
+      if(s.observed==="unknown"||s.risk==="unknown")unknown++;
+    }
+  }
+  if(base.workers.incomplete||base.workers.types.some(t=>!demandComplete(t)))unknown++;
+  return [unmet?`<span class="neg">${unmet} carenze FIO / organico</span>`:"",
+    risk?`<span class="worker-risk">${risk} rischi scorte (stima)</span>`:"",
+    unknown?`${unknown} dati ignoti`:""].filter(Boolean).join(" · ") ||
+    (active?'<span class="pos">Nessun rischio noto entro 2 giorni (stima)</span>':"Nessun bisogno attivo noto");
 }
 
 // ---- Formatting ----
@@ -541,12 +628,13 @@ export function renderQueues() {
   if (!snap) home.textContent = "Importa l'azienda da FIO per vedere le code.";
   else {
     const since = new Date(snap.syncedAt).getTime();
+    const openWorkforce = new Set([...home.querySelectorAll("details[data-workforce-site][open]")].map(d=>d.dataset.workforceSite));
     const blocks = snap.bases.map((b) => {
       const rows = lines.filter((l) => l.base === b && l.state.sortKey !== Infinity).slice(0, 3);
       const queueHtml = rows.length
         ? rows.map((l) => `<div class="home-queue ${l.state.kind}"><span>${escapeHTML(l.line.building)}</span><span class="home-queue-when">${escapeHTML(l.state.label)}</span></div>`).join("")
         : b.lines.length ? '<div class="hint">Tutte le linee hanno ordini ricorrenti.</div>' : '<div class="hint">Nessuna coda in FIO.</div>';
-      return `<div class="home-base"><b>${escapeHTML(b.planet || "Base")}</b>${queueHtml}${supplyHtml(b, snap, since, now)}</div>`;
+      return `<div class="home-base"><b>${escapeHTML(b.planet || "Base")}</b>${queueHtml}${supplyHtml(b, snap, since, now)}<details class="info" data-workforce-site="${escapeHTML(b.siteId || b.planet || "Base")}"${openWorkforce.has(b.siteId || b.planet || "Base") ? " open" : ""}><summary>Soddisfazione lavoratori e rischi scorte · ${workforceSummary(b,since,now)}</summary>${workforceObservationHtml(b, null, now, since)}</details></div>`;
     });
     home.innerHTML = (blocks.length ? blocks.join("") : "Nessuna coda in FIO.") + `<div class="mini">Dati FIO di ${escapeHTML(ago(snap.syncedAt, now))}. Scorte e fabbisogni teorici da FIO; prelievi ogni 24 h per risorsa, anche a linee ferme. Orari ignoti: prima carenza stimata in modo prudenziale.</div>`;
   }

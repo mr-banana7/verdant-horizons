@@ -3,7 +3,8 @@
 import { getArray } from "./api.js";
 import { market, recipes, price, emit, on } from "./state.js";
 import { KEYS, activeProfile } from "./store.js";
-import { WORKER_INTERVAL_MS, needsComplete } from "./queues.js";
+import { WORKER_INTERVAL_MS, needsComplete, workforceObservationHtml, demandComplete } from "./queues.js";
+import { estimateWorkerType, combineWorkerCosts } from "./ledger.js";
 import { showView } from "./nav.js";
 import { $, code, dateValue, escapeHTML, fillSelect, money, readJSON, validNum, writeJSON } from "./util.js";
 
@@ -214,7 +215,13 @@ function needControls(needs) {
 function recipeNeedControls(building, simulated) {
   const staff = staffOf.get(building);
   const needs = workerNeeds();
-  if (!simulated) return '<div class="micro-note">Situazione FIO: costo teorico a pieno fabbisogno (tutti i beni), non consumo effettivo; passa a Simulazione per selezionare i bisogni.</div>';
+  if (!simulated) {
+    const bases = activeProfile()?.fioSnapshot?.bases || [];
+    const matching = bases.filter(b => b.lines?.some(l => l.building === building));
+    return '<div class="micro-note">Situazione FIO: stima dei costi secondo soddisfazione rilevata (100% = ipotesi di fabbisogno pieno), non consumo effettivo; passa a Simulazione per selezionare i bisogni.</div>' +
+      (!staff || !matching.length ? '<div class="mini">Contesto FIO dell’edificio ignoto; aggiorna e reimporta FIO.</div>' :
+        matching.map(b => workforceObservationHtml(b, staff, Date.now(), Date.parse(activeProfile()?.fioSnapshot?.syncedAt))).join(""));
+  }
   if (!staff || !needs) return '<div class="micro-note">Spunte della simulazione non disponibili: mancano i dati FIO dell’edificio o dei lavoratori. Aggiorna i dati in Produzione e reimporta l’azienda in Profili.</div>';
   const relevant = Object.fromEntries(Object.entries(needs).filter(([type]) => staff[type] > 0));
   const controls = needControls(relevant);
@@ -306,6 +313,52 @@ function workerCost(building, simulated = false) {
   return problems.length ? { ...result, why: problems.join("; ") } : { ...result, perHour: perInterval / (WORKER_INTERVAL_MS / 3600e3) };
 }
 
+/** Same M59 assumption as the balance, but theoretical quantity per building and
+ * the same capacity-weighted base context as FIO efficiency. Manual simulation is separate.
+ */
+function fioWorkerCost(building) {
+  const staff = staffOf.get(building);
+  if (!staff) return {why:"numero di lavoratori dell'edificio non disponibile da FIO"};
+  const relevant = Object.entries(staff).filter(([,n])=>n>0);
+  const bases = (activeProfile()?.fioSnapshot?.bases || []).filter(b=>b.lines?.some(l=>l.building===building));
+  if (!relevant.length) return {perHour:0, theoreticalDay:0, subtotalDay:0, details:[], counted:[]};
+  if (!bases.length) {
+    const theoretical=workerCost(building,false);
+    return {why:"contesto FIO dell'edificio non disponibile",theoreticalDay:theoretical.perHour===undefined?null:theoretical.perHour*24};
+  }
+  const estimates=bases.map(b=>{
+    const lines=b.lines.filter(l=>l.building===building);
+    const weight=lines.every(l=>l.capacityKnown===true&&Number.isFinite(l.capacity)&&l.capacity>0)
+      ? lines.reduce((s,l)=>s+l.capacity,0):null;
+    const parts=relevant.map(([type,n])=>{
+      const t=b.workers?.types?.find(t=>t.type===type);
+      const full=!!t&&!t.needsIncomplete&&needsComplete(type,t.needs);
+      return estimateWorkerType(t||{type,needs:[]},need=>Number.isFinite(need.per100)&&need.per100>=0?n*need.per100/100:null,price,
+        {complete:full,eligible:!!t&&t.population>0,observationComplete:!!t&&demandComplete(t)});
+    });
+    const combined=combineWorkerCosts(parts,!!b.workers?.incomplete);
+    return {...combined,weight,base:b.planet||"Base",details:combined.details.map(d=>({...d,base:b.planet||"Base"}))};
+  });
+  const totalWeight=estimates.every(e=>Number.isFinite(e.weight)&&e.weight>0)?estimates.reduce((s,e)=>s+e.weight,0):null;
+  const mean=key=>totalWeight===null||estimates.some(e=>e[key]===null)?null:estimates.reduce((s,e)=>s+e[key]*e.weight,0)/totalWeight;
+  const all=key=>[...new Set(estimates.flatMap(e=>e[key]||[]))].sort();
+  const day=mean("cost"), theoreticalDay=mean("theoretical");
+  // A partial subtotal uses the whole building denominator, not only the known bases.
+  const subtotalDay=totalWeight===null||estimates.every(e=>e.subtotal===null)?null:
+    estimates.reduce((s,e)=>s+(e.subtotal??0)*e.weight,0)/totalWeight;
+  const problems=[];
+  if(totalWeight===null)problems.push("capacità delle linee FIO ignota");
+  if(estimates.some(e=>e.incomplete))problems.push("dati dei lavoratori incompleti o personale richiesto assente");
+  if(all("missing").length)problems.push("manca il prezzo di "+all("missing").join(", "));
+  if(all("invalid").length)problems.push("fabbisogno FIO non disponibile per "+all("invalid").join(", "));
+  if(all("uncertain").length)problems.push("soddisfazione non piena o ignota per "+all("uncertain").join(", "));
+  return {perHour:day===null?undefined:day/(WORKER_INTERVAL_MS/3600e3),
+    why:day===null?problems.join("; ")||"stima parziale: reimporta FIO":"",
+    theoreticalDay,subtotalDay,details:estimates.flatMap(e=>e.details),counted:all("counted"),
+    selected:[...new Set(estimates.flatMap(e=>e.details.map(d=>d.ticker)))].sort(),
+    baseEstimates:estimates.map(({base,cost,theoretical,subtotal})=>({base,cost,theoretical,subtotal}))};
+}
+
 /** Capacity-weighted FIO efficiency across all matching building lines. */
 function fioEfficiency(building) {
   const lines = (activeProfile()?.fioSnapshot?.bases || []).flatMap(b => b.lines || []).filter(l => l.building === building);
@@ -348,7 +401,7 @@ function calcRecipe(r, settings) {
   const effSource = simulated ? "simulazione, pieno organico e fattori esterni ipotetici" : eff === null ? "FIO non la dà" : "FIO";
   const hours = r.hours && eff !== null && eff > 0 ? r.hours / eff : null;
   // Net of the workers (M6): they use goods for as long as the cycle lasts.
-  const w = workerCost(r.building, simulated);
+  const w = simulated ? workerCost(r.building, true) : fioWorkerCost(r.building);
   const perHour = eff === 0 ? 0 : margin !== null && hours ? margin / hours : null;
   return {
     ...r,
@@ -359,6 +412,9 @@ function calcRecipe(r, settings) {
     fullMultiplier,
     basesMissingWorkers: (activeProfile()?.fioSnapshot?.bases || []).filter(b => !b.workers).map(b => b.planet || "Base"),
     workerHour: w.perHour ?? null,
+    workerTheoreticalDay: w.theoreticalDay ?? null,
+    workerSubtotalDay: w.subtotalDay ?? null,
+    workerBaseEstimates: w.baseEstimates || [],
     workerCounted: w.counted || [],
     workerSelected: w.selected || [],
     workerDetails: w.details || [],
@@ -415,7 +471,7 @@ function simulationHtml(r) {
   const eff = r.eff === null ? "—" : money(r.eff * 100) + "%";
   const status = r.eff === 0 ? "Produzione ferma" : r.eff === null ? "Efficienza non determinabile" : "Durata stimata " + duration;
   const types = r.sim?.types.map(t => `<div class="mini">${escapeHTML(workerName(t.type))}: ${t.value === null ? "soddisfazione non determinabile" : "soddisfazione stimata " + money(t.value*100) + "%"}${t.omitted.length ? " · essenziali esclusi: " + escapeHTML(t.omitted.join(", ")) : ""}${t.value === 0 ? " · categoria ferma" : ""}</div>`).join("") || "";
-  return `<div class="micro-note">${r.simulated ? "Simulazione (stime comunitarie PCT, pieno organico, media per addetti nelle categorie miste (approssimazione, FAQ documenta la disponibilità, non soddisfazioni diverse), fattori esterni ipotetici: " + money(r.fullMultiplier * 100) + "% a piena soddisfazione; nessun bonus FIO)." : "Situazione FIO (efficienza rilevata, nessun bonus riapplicato; aggregazione per edificio tra le basi)."} Efficienza: ${eff}. ${status}.</div>${types}${r.basesMissingWorkers.length ? '<div class="mini">Dati lavoratori mancanti nelle basi: ' + escapeHTML(r.basesMissingWorkers.join(", ")) + '. Definizioni teoriche dalle altre basi.</div>' : ""}<div class="micro-note">Costo lavoratori stimato al giorno/edificio: ${fmt(r.workerHour === null ? null : r.workerHour * 24)}</div>`;
+  return `<div class="micro-note">${r.simulated ? "Simulazione (stime comunitarie PCT, pieno organico, media per addetti nelle categorie miste (approssimazione, FAQ documenta la disponibilità, non soddisfazioni diverse), fattori esterni ipotetici: " + money(r.fullMultiplier * 100) + "% a piena soddisfazione; nessun bonus FIO)." : "Situazione FIO (efficienza rilevata, nessun bonus riapplicato; aggregazione per edificio tra le basi)."} Efficienza: ${eff}. ${status}.</div>${types}${r.basesMissingWorkers.length ? '<div class="mini">Dati lavoratori mancanti nelle basi: ' + escapeHTML(r.basesMissingWorkers.join(", ")) + '. Definizioni teoriche dalle altre basi.</div>' : ""}<div class="micro-note">Costo lavoratori stimato al giorno/edificio: ${fmt(r.workerHour === null ? null : r.workerHour * 24)}</div>${r.simulated ? "" : `<div class="micro-note">Riferimento teorico completo al giorno/edificio: ${fmt(r.workerTheoreticalDay)}.${r.workerWhy ? " Subtotale parziale dei bisogni al 100% (stima): " + fmt(r.workerSubtotalDay) + ". Netto non determinabile; nessun costo zero dedotto dalla soddisfazione." : ""}</div>${r.workerBaseEstimates.map(b=>`<div class="mini">${escapeHTML(b.base)} · stima/edificio: ${fmt(b.cost)}${b.cost===null?" · subtotale parziale "+fmt(b.subtotal):""} · teorico completo ${fmt(b.theoretical)}</div>`).join("")}`}`;
 }
 function countedHtml(r) {
   const notCounted = [...new Set(r.workerDetails.filter((d) => d.relevant && d.chosen && d.cost === null).map((d) => d.ticker))].sort();
@@ -434,18 +490,18 @@ function workerDetailHtml(r) {
   const factor = r.workerCycleHours === null ? null : r.workerCycleHours * 3600e3 / WORKER_INTERVAL_MS;
   const lines = [...groups].sort(([a],[b]) => a.localeCompare(b)).map(([ticker, rows]) => {
     const body = rows.map((d) => {
-      const type = escapeHTML(workerName(d.type));
+      const type = escapeHTML((d.base ? d.base + " · " : "") + workerName(d.type));
       if (!d.relevant) return `<div class="mini">${type}: non consumato dai lavoratori della ricetta</div>`;
       const periodFactor = factor ?? 1;
       const amount = d.amount !== null ? d.amount * periodFactor : null;
       const cost = d.cost !== null ? d.cost * periodFactor : null;
       const status = d.reason || (!d.chosen ? "escluso dalla selezione" : factor === null ? "durata non disponibile" : "conteggiato");
       const applied = !d.chosen ? 0 : cost;
-      return `<div class="worker-detail-row"><span>${type} · ${needQuantity(amount)} unità/${factor === null ? "giorno" : "ciclo"}</span><strong>${fmt(applied)}</strong></div><div class="mini">${escapeHTML(status)}${!d.chosen && cost !== null ? " · costo se selezionato: " + fmt(cost) : ""}</div>`;
+      return `<div class="worker-detail-row"><span>${type} · ${needQuantity(amount)} unità/${factor === null ? "giorno" : "ciclo"}</span><strong>${fmt(applied)}</strong></div><div class="mini">${escapeHTML(status)}${!r.simulated && d.theoretical !== null && d.theoretical !== undefined ? " · teorico " + fmt(d.theoretical * periodFactor) : ""}${!d.chosen && cost !== null ? " · costo se selezionato: " + fmt(cost) : ""}</div>`;
     }).join("");
     return `<div class="worker-detail-item"><b>${escapeHTML(ticker)}</b>${body}</div>`;
   }).join("");
-  return `<div class="micro-note">Stima per ${factor === null ? "giorno (ciclo non determinabile)" : "ciclo"}, per edificio · costo imputato al Netto (Ask, valuta Exchange). Prelievi ogni 24 h per risorsa; costo medio ripartito sul ciclo, non orario reale.</div>${lines}${r.workerMissingTypes.length ? '<div class="mini">Dati mancanti per altri tipi di lavoratori: il dettaglio può essere incompleto.</div>' : ""}`;
+  return `<div class="micro-note">Stima per ${factor === null ? "giorno (ciclo non determinabile)" : "ciclo"}, per edificio · ${r.simulated ? "costo imputato al Netto" : "fabbisogno teorico e stima per base, solo bisogni al 100% conteggiati; se parziale il Netto resta ignoto"} (Ask, valuta Exchange). Prelievi ogni 24 h per risorsa; costo medio ripartito sul ciclo, non orario reale.</div>${lines}${r.workerMissingTypes.length ? '<div class="mini">Dati mancanti per altri tipi di lavoratori: il dettaglio può essere incompleto.</div>' : ""}`;
 }
 
 // Recompute the complete filtered ranking, including recipes outside the visible limit.
