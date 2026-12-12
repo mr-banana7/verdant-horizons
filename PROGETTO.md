@@ -36,7 +36,7 @@ Controllo all'avvio legge solo quello che serve alla verifica.
 - Mai segreti (chiavi, password, token) nei file: solo il promemoria che esistono. La chiave di firma è di debug e pubblica nella repo: non è un segreto.
 
 ## 3. Mappa dei file di codice (è l'indice: leggila prima di aprire altri file)
-- `index.html`: markup di tutte le viste (nessuno script o stile inline): Home, Mercati, Materiale, Produzione, Code, Altro, Bilancio, Profili, Notifiche, Cambi, Strutture, Navi.
+- `index.html`: markup di tutte le viste (nessuno script o stile inline): Home, Mercati, Materiale, Produzione, Code, Altro, Bilancio, Pianificazione aziendale, Profili, Notifiche, Cambi, Strutture, Navi.
 - `js/main.js` avvio; `js/state.js` bus eventi `on`/`emit`; `js/nav.js` navigazione; `js/store.js` dati utente in localStorage; `js/util.js`; `js/api.js` dati pubblici FIO.
 - `js/markets.js`: lista materiali in due colonne per I miei materiali, variazioni Bid/Ask con riferimento locale UTC, scheda materiale, preferiti, Home (preferiti). `js/history.js`: storico e grafici CXPC.
 - `js/production.js`: ricette (elenco nascosto senza ricerca), margine lordo e netto all'ora, al giorno a regime, per unità singola e ordine ipotetico (input Ask, output Bid); situazione FIO ponderata per capacità, simulazione separata con bisogni pertinenti e soddisfazione teorica (formule comunitarie PCT, ipotesi dichiarate). Lavoratori da `/building/allbuildings`, bisogni e soddisfazione rilevata per base/categoria/bene da `/workforce`.
@@ -136,9 +136,9 @@ All'inizio ti dico quale sei ("discussione", "sviluppo" o "controllo"). Se non l
 Stanno in `MODIFICHE.md`, con il motivo. Qui non si scrive niente.
 
 ## 8. Stato attuale
-- Funziona: Home per base (code in scadenza e scorte dei lavoratori, stima), Mercati («I miei materiali»), scheda materiale, alert, Produzione (lordo e netto, stima), Code da FIO con stima e avvisi materiali (stima), notifiche code, Bilancio automatico, Strutture, Navi con avviso d'arrivo, Cambi con comandi APEX, aggiornamenti dall'app, chiave salvata.
-- In lavorazione: v60 M63–M67, prove utente dopo pubblicazione; v59 M56/M60/M62 consegnate; M61 arrotondamento confermato da fonte ufficiale; verifica prelievi reali, fase e ritardo aperta. Prove v58 M57–M59 e v59 pendenti; M35, M49–M54 consegnate da provare. M50: soddisfazione FIO verificata a 100% su Katoa, restano consumi effettivi, identità ricorrenze e attivi a 0%. Coda in MODIFICHE.md.
-- Rotto o incompleto: anticipo personalizzato delle notifiche da confermare sul telefono (M29); verifiche reali M50 e M57–M59 pendenti (M55 provata). CI permanente su dati simulati, non sostituisce le prove reali.
+- Funziona: Home per base (code in scadenza e scorte dei lavoratori, stima), Mercati («I miei materiali»), scheda materiale, alert, Produzione (lordo e netto, stima), Code da FIO con stima e avvisi materiali (stima), notifiche code, Bilancio automatico, Pianificazione aziendale separata, Strutture, Navi con avviso d'arrivo, Cambi con comandi APEX, aggiornamenti dall'app, chiave salvata.
+- In lavorazione: v60 M63–M67 implementate e unite in PR #59 (7ee66cd), CI PR 65/65 browser e build/test Java verdi. Pubblicazione: verificare run 49028250420 e release apk prima della prova utente. v59 M56/M60/M62 consegnate; M61 arrotondamento confermato da fonte ufficiale; verifica prelievi reali, fase e ritardo aperta. Prove v58 M57–M59 e v59 pendenti; M35, M49–M54 consegnate da provare. M50: soddisfazione FIO verificata a 100% su Katoa, restano consumi effettivi, identità ricorrenze e attivi a 0%. Coda in MODIFICHE.md.
+- Rotto o incompleto: prova reale anticipi e ricezione notifiche dopo v60 (M29/M67); verifiche reali M50 e M57–M59 pendenti (M55 provata). CI permanente su dati simulati, non sostituisce le prove reali.
 
 ## 9. Prossimi passi
 Vedi `MODIFICHE.md`. Qui non si scrive niente.

@@ -11,11 +11,11 @@ Barra in basso con cinque schede; in alto, sempre visibili, l'Exchange scelto, �
 | Scheda | Cosa fa |
 | --- | --- |
 | **Home** | Azienda attiva, prossime scadenze delle code FIO, preferiti con il prezzo e la variazione |
-| **Mercati** | Preferiti e «I miei materiali» (quelli che le tue code FIO producono e consumano) con Bid/Ask e variazione dall'ultimo download; gli altri con la ricerca |
+| **Mercati** | Preferiti e «I miei materiali» in due colonne (produzione, consumi e lavoratori FIO), Bid/Ask con variazioni rispetto all'ultima rilevazione locale del giorno precedente UTC; gli altri con la ricerca |
 | **Scheda materiale** | Si apre toccando qualsiasi codice: prezzi in tutti gli Exchange (ordinati in una valuta se imposti i cambi), ordini 5+5, storico e grafici CXPC, ricette che lo producono/usano, comandi APEX da copiare, ☆ preferito |
 | **Produzione** | Tutte le ricette FIO in righe compatte con il margine all'ora (input all'Ask, output al Bid) |
-| **Code** | Code reali da FIO con orari di fine e avvisi (stima) quando un materiale sta per finire |
-| **Altro** | Bilancio automatico FIO, Pianificazione aziendale manuale, Profili e collegamento FIO, Cambi (tassi di riferimento), Aggiorna app |
+| **Code** | Code reali da FIO, filtro base, disponibilità e completamento stimati, avvisi quando un materiale sta per finire |
+| **Altro** | Bilancio automatico FIO, Pianificazione aziendale manuale, Profili e collegamento FIO, Strutture con costo riparazioni stimato, Navi, Notifiche, Cambi (tassi di riferimento), Aggiorna app |
 
 ## App Android (APK)
 
