@@ -194,7 +194,8 @@
       <!-- Altro -->
       <div id="moreView" class="none" data-title="Altro" data-tab="moreView">
         <section class="panel more-list">
-          <button type="button" class="secondary more-item" data-nav="bilancioView">▤ <span>Bilancio<small>Margine teorico dell'azienda</small></span></button>
+          <button type="button" class="secondary more-item" data-nav="bilancioView">▤ <span>Bilancio<small>Previsione economica da FIO</small></span></button>
+          <button type="button" class="secondary more-item" data-nav="planningView">▧ <span>Pianificazione aziendale<small>Scenario economico manuale</small></span></button>
           <button type="button" class="secondary more-item" data-nav="profilesView">▣ <span>Profili e FIO<small>Azienda, collegamento FIO, backup</small></span></button>
           <button type="button" class="secondary more-item" data-nav="shipsView">🚀 <span>Navi<small>Condizione, posizione e volo in corso</small></span></button>
           <button type="button" class="secondary more-item" data-nav="structuresView">⚙ <span>Strutture<small>Condizione, età e riparazioni degli edifici</small></span></button>
@@ -234,12 +235,17 @@
       <div id="bilancioView" class="none" data-title="Bilancio" data-tab="moreView" data-back="moreView">
         <section class="panel" id="dashAutoPanel">
           <b>Bilancio automatico da FIO · al giorno (stima)</b>
+          <label>Profilo aziendale<select id="autoProfile"></select></label>
           <div id="dashAutoMeta" class="hint"></div>
           <div id="dashAuto"></div>
-          <p class="micro-note">Previsione dalle code FIO, condizionata alla disponibilità dei materiali produttivi: non garantisce gli avvii. Ricavi al Bid, materiali all'Ask, valuta Exchange; esclusi carburante, viaggi, riparazioni e commissioni. Ricorrenti: completamenti previsti nelle prossime 24 h, non rendimento a regime. Un ciclo lungo senza completamenti nelle 24 h può dare ricavi zero pur essendo redditizio. Code finite: dalla lettura attuale alla fine dell'ultimo ordine, normalizzate al giorno su almeno 24 h. Lavoratori: fabbisogno teorico completo all'Ask, inclusi i lussi; FIO non dimostra fornitura effettiva. Prelievi ogni 24 h per materiale, fase ignota; stime anche a linee ferme. Le spunte della simulazione non influiscono. Lo scenario manuale qui sotto non cambia.</p>
+          <p class="micro-note">Previsione condizionata alla disponibilità dei materiali produttivi: non garantisce gli avvii. Ricorrenti: prossime 24 h, non rendimento a regime. Costi lavoratori stimati, non prelievi effettivi.</p>
+          <details class="info"><summary>ⓘ Ipotesi del bilancio</summary><p class="micro-note">Ricavi al Bid, materiali all'Ask, valuta Exchange; esclusi carburante, viaggi, riparazioni e commissioni. Un ciclo lungo senza completamenti nelle 24 h può dare ricavi zero pur essendo redditizio. Code finite: dalla lettura attuale alla fine dell'ultimo ordine, normalizzate al giorno su almeno 24 h. Lavoratori: riferimento teorico completo all'Ask, inclusi i lussi; costo stimato a fabbisogno pieno solo per bisogni al 100%. Lotti teorici di 24 h per materiale, fase e arrotondamento ignoti; stime anche a linee ferme. Le spunte e lo scenario manuale non influiscono.</p></details>
         </section>
+      </div>
+      <div id="planningView" class="none" data-title="Pianificazione aziendale" data-tab="moreView" data-back="moreView">
         <section class="panel">
-          <b>Bilancio · Analisi economica</b>
+          <b>Pianificazione aziendale · scenario manuale</b>
+          <p class="micro-note">Stima ipotetica indipendente dalle code e dal Bilancio FIO. Nessuna modifica al gioco.</p>
           <details class="info"><summary>ⓘ Dettagli</summary><p>Bilancio di scenario. Carica le ricette e le quotazioni FIO, seleziona un profilo aziendale e aggiungi le
             produzioni da simulare. Le spese sono stime inserite da te: nessun valore è spacciato per un costo aziendale
             reale.</p></details>

@@ -76,7 +76,7 @@ with sync_playwright() as p:
     page.wait_for_function("document.getElementById('status').className === 'success'")
     page.wait_for_function("Array.from(document.querySelectorAll('#prodBuilding option')).some(o => o.value === 'BMP')")
     def nav(v):
-        if v in ("profilesView","bilancioView","shipsView"):
+        if v in ("profilesView","bilancioView","planningView","shipsView"):
             page.click('.tabbar [data-nav="moreView"]')
             page.click(f'#moreView [data-nav="{v}"]')
         else: page.click(f'.tabbar [data-nav="{v}"]')
@@ -480,6 +480,33 @@ with sync_playwright() as p:
     expect(page.locator("#bilancioView")).to_contain_text("inclusi i lussi")
     expect(page.locator("#bilancioView")).to_contain_text("non rendimento a regime")
     print("OK M54: ipotesi esplicite nel Bilancio")
+    # M62: two independent views, single-base total is not duplicated, scenario persists.
+    expect(page.locator("#dashAuto .home-base")).to_have_count(3)
+    expect(page.locator("#dashAuto")).to_contain_text("Totale azienda")
+    assert not page.locator("#planningView").is_visible()
+    page.evaluate("""async () => { const {activeProfile}=await import('./js/store.js'); const p=activeProfile(); window.testBases=p.fioSnapshot.bases; p.fioSnapshot.bases=p.fioSnapshot.bases.slice(0,1); }""")
+    nav("bilancioView")
+    expect(page.locator("#dashAuto .home-base")).to_have_count(1)
+    expect(page.locator("#dashAuto")).not_to_contain_text("Totale azienda")
+    page.evaluate("""async () => { const {activeProfile}=await import('./js/store.js'); activeProfile().fioSnapshot.bases=window.testBases; }""")
+    before=balance_values()
+    nav("planningView")
+    expect(page.locator("#planningView")).to_be_visible()
+    expect(page.locator("#bilancioView")).not_to_be_visible()
+    page.select_option("#dashProfile",index=0)
+    page.select_option("#dashRecipe",index=1)
+    page.click("#dashAdd")
+    page.fill("#dashOther","123")
+    expect(page.locator("#dashLines [data-dash-remove]")).to_have_count(1)
+    assert balance_values()==before
+    page.reload()
+    nav("planningView")
+    page.select_option("#dashProfile",index=0)
+    expect(page.locator("#dashOther")).to_have_value("123")
+    expect(page.locator("#dashLines [data-dash-remove]")).to_have_count(1)
+    page.click("#viewBack")
+    expect(page.locator("#moreView")).to_be_visible()
+    print("OK M62: viste separate, totale singolo/multiplo, navigazione e scenario persistente")
     # Prior v54/v55 cargo regression retained, independently of economic changes.
     nav("shipsView")
     cards = page.locator("#shipsResults .recipe-section")
