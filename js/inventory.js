@@ -1,8 +1,8 @@
 // M77–M81: pure inventory, conditional transfer and chronological requirement calculations.
 import { forecastBase } from "./stock-forecast.js";
 import { WORKER_INTERVAL_MS } from "./workforce-domain.js";
-import { cleanInventory } from "./store.js";
-import { isTicker } from "./util.js";
+import { cleanInventory } from "./inventory-schema.js";
+import { isTicker } from "./ticker.js";
 
 const DAY=WORKER_INTERVAL_MS, OLD=6*3600e3, EPS=1e-8;
 const nonnegative=x=>Number.isFinite(x)&&x>=0;

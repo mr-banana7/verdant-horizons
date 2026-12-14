@@ -95,6 +95,10 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
 
+## Novità della v64
+
+- Ciclo tecnico M83–M87/M33: separazione conservativa dei moduli; nessuna funzionalità nuova. Consegna subordinata al completamento delle verifiche del ciclo.
+
 ## Novità della v63
 
 Limiti: piani su più depositi senza allocazione produttiva verificata limitati all'anteprima; manca ancora il riepilogo esplicito dello spazio potenzialmente liberabile (M81).

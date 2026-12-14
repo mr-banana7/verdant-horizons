@@ -4,11 +4,11 @@
 // StartedEpochMs, CompletionEpochMs, Recurring, IsHalted; stores with Type "STORE" and
 // StorageItems[{MaterialTicker, MaterialAmount}].
 import { emit, on } from "./state.js";
-import { activeProfile, commitProfiles } from "./store.js";
+import { activeProfile } from "./store.js";
 import { showView } from "./nav.js";
 import { hasFioSession, importCompany } from "./fio.js";
 import { GROUP, scheduleGroup, settings } from "./notify.js";
-import { $, code, escapeHTML, fillSelect, isTicker, money } from "./util.js";
+import { $, escapeHTML, fillSelect, money } from "./util.js";
 
 const SOON_MS = 2 * 3600e3; // a line free within 2 h is highlighted
 import { WORKER_INTERVAL_MS, demandComplete } from "./workforce-domain.js";
@@ -20,168 +20,11 @@ export { WORKER_INTERVAL_MS, needsComplete, demandComplete } from "./workforce-d
 export { productionEvents, scheduleLine, simulateLine, lineDeadlines } from "./production-events.js";
 export { forecastBase, stockWarnings, workerSupply, workforceNeedStatus } from "./stock-forecast.js";
 
-// ---- Parsing FIO data into a compact snapshot ----
-
-const num = (v) => ((typeof v === "number" || typeof v === "string" && v.trim() !== "") && Number.isFinite(Number(v)) ? Number(v) : null);
-
-const parts = (raw) =>
-  (Array.isArray(raw) ? raw : [])
-    .map((x) => ({ ticker: code(x?.MaterialTicker ?? x?.Ticker), amount: num(x?.MaterialAmount ?? x?.Amount) }))
-    .filter((p) => isTicker(p.ticker) && p.amount !== null && p.amount >= 0);
-
-function readOrder(o) {
-  const started = num(o?.StartedEpochMs), completion = num(o?.CompletionEpochMs);
-  const durationMs = num(o?.DurationMs) || (started && completion > started ? completion - started : null);
-  const outputs = parts(o?.Outputs);
-  if (!durationMs || durationMs <= 0 || !outputs.length) return null;
-  return {
-    recipe: String(o.StandardRecipeName || "").slice(0, 80),
-    inputs: parts(o.Inputs),
-    outputs,
-    partsIncomplete: !Array.isArray(o.Inputs) || !Array.isArray(o.Outputs) || parts(o.Inputs).length !== o.Inputs.length || outputs.length !== o.Outputs.length,
-    durationMs,
-    started: num(o.StartedEpochMs),
-    completion: num(o.CompletionEpochMs),
-    recurring: typeof o.Recurring === "boolean" ? o.Recurring : null,
-    recurringKnown: typeof o.Recurring === "boolean",
-    halted: !!o.IsHalted,
-  };
-}
-
-// FIO satisfaction is a fraction, not a quantity consumed. Preserve provenance for old snapshots.
-export function readSatisfaction(raw) {
-  if (raw === undefined || raw === null) return { value: null, status: "assente" };
-  return typeof raw === "number" && Number.isFinite(raw) && raw >= 0 && raw <= 1
-    ? { value: raw, status: "valido" } : { value: null, status: "invalido" };
-}
+export { buildSnapshot, fioTime, readSatisfaction } from "./fio-snapshot.js";
 
 export function satisfactionLabel(s) {
   return s?.status === "valido" && Number.isFinite(s.value) && s.value >= 0 && s.value <= 1
     ? money(s.value * 100) + "%" : s?.status === "invalido" ? "ignota (dato invalido)" : "ignota (dato assente; reimporta FIO)";
-}
-
-function readWorkers(site) {
-  const types = (Array.isArray(site?.Workforces) ? site.Workforces : [])
-    .slice(0, 10)
-    .map((w) => ({
-      type: String(w?.WorkforceTypeName || "").slice(0, 20),
-      population: num(w?.Population),
-      required: num(w?.Required),
-      satisfaction: readSatisfaction(w?.Satisfaction),
-      needsIncomplete: !Array.isArray(w?.WorkforceNeeds) || w.WorkforceNeeds.length > 40 || w.WorkforceNeeds.some((n) => !isTicker(code(n?.MaterialTicker)) || typeof n?.Essential !== "boolean") || new Set(w.WorkforceNeeds.map(n => code(n?.MaterialTicker))).size !== w.WorkforceNeeds.length,
-      needs: (Array.isArray(w?.WorkforceNeeds) ? w.WorkforceNeeds : [])
-        .slice(0, 40)
-        .map((n) => ({ ticker: code(n?.MaterialTicker), perInterval: num(n?.UnitsPerInterval), per100: num(n?.UnitsPerOneHundred), essential: !!n?.Essential, essentialKnown: typeof n?.Essential === "boolean", satisfaction: readSatisfaction(n?.Satisfaction) }))
-        .filter((n) => isTicker(n.ticker)),
-    }))
-    .filter((t) => t.type && t.population !== null && t.population >= 0);
-  // A workforce category is unique within a site. Do not double its population if FIO repeats it.
-  const unique = [...new Map(types.map(t => [t.type,t])).values()];
-  return unique.length ? { seenAt: fioTime(site?.Timestamp), types: unique, incomplete: unique.length !== site.Workforces.length } : null;
-}
-
-/** FIO "Timestamp" of a line (ISO, usually UTC without "Z") in ms, or null. */
-export function fioTime(v) {
-  if (typeof v === "number") return Number.isFinite(v) && v > 0 ? v : null;
-  const t = String(v ?? "").trim();
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(t)) return null;
-  const ms = Date.parse(/(Z|[+-]\d{2}:?\d{2})$/i.test(t) ? t : t + "Z");
-  return Number.isFinite(ms) ? ms : null;
-}
-
-/** Building ticker of a line: its Type when it looks like a ticker, else the recipe prefix ("FRM:…"). */
-function buildingOf(line, orders) {
-  const type = code(line?.Type);
-  if (/^[A-Z0-9]{2,3}$/.test(type)) return type; // building tickers: FRM, RIG, FP, PP1…
-  const prefix = orders.map((o) => o.recipe.match(/^([A-Z0-9]{2,4})[:@]/)?.[1]).find(Boolean);
-  return prefix || type.slice(0, 12) || "LINEA";
-}
-
-const sameText = (a, b) => !!a && !!b && String(a).toLowerCase() === String(b).toLowerCase();
-
-/**
- * Bases with stocks and production lines from the raw FIO responses.
- * `sites` are the already-parsed /sites entries ({planet, siteId}).
- */
-export function buildSnapshot(sites, storage, production, workforce = { status: 0 }) {
-  const observedAt=Date.now();
-  const bases = sites.map((s) => ({ planet: s.planet, siteId: s.siteId, stocks: {}, stocksKnown: false, workers: null, lines: [] }));
-  const baseFor = (siteId, ...names) => {
-    let b = bases.find((x) => x.siteId && x.siteId === siteId) || bases.find((x) => (!siteId || !x.siteId) && names.some((n) => sameText(x.planet, n)));
-    if (!b) bases.push((b = { planet: String(names.find(Boolean) || "Base").slice(0, 80), siteId: String(siteId || ""), stocks: {}, stocksKnown: false, workers: null, lines: [] }));
-    if (siteId && !b.siteId) b.siteId = String(siteId);
-    return b;
-  };
-
-  const anyData = storage.status === 200 || production.status === 200 || workforce.status === 200;
-  const productionComplete = production.status===200 && Array.isArray(production.data) && production.data.length<=200 &&
-    production.data.every(line=>line&&typeof line==="object"&&!Array.isArray(line)&&(line.SiteId||line.PlanetName||line.PlanetNaturalId||line.PlanetIdentifier));
-  if (production.status === 200 && Array.isArray(production.data))
-    for (const line of production.data.slice(0, 200)) {
-      if (!line || typeof line !== "object" || Array.isArray(line)) continue;
-      const raw = Array.isArray(line.Orders) ? line.Orders : [];
-      const orders = raw.slice(0, 200).map(readOrder).filter(Boolean);
-      baseFor(line.SiteId, line.PlanetName, line.PlanetNaturalId, line.PlanetIdentifier).lines.push({
-        building: buildingOf(line, orders),
-        capacity: Math.max(1, Math.min(200, Math.floor(num(line.Capacity) || 1))),
-        capacityKnown: Number.isInteger(num(line.Capacity)) && num(line.Capacity) > 0 && num(line.Capacity) <= 200,
-        efficiency: num(line.Efficiency),
-        seenAt: fioTime(line.Timestamp), // when FIO last saw this line in the game
-        observedAt, // local receipt; fallback only, never presented as FIO Timestamp
-        ordersKnown: Array.isArray(line.Orders),
-        fioOrders: Array.isArray(line.Orders) ? raw.length : null, // absent Orders is not a known empty queue
-        orders,
-      });
-    }
-
-  if (storage.status === 200 && Array.isArray(storage.data)) {
-    const stores = storage.data.filter((s) => s && typeof s === "object" && String(s.Type || "").toUpperCase() === "STORE");
-    const seenStores=new Set();
-    for (const s of stores) {
-      // Never use a store from a different explicit SiteId, even if the planet name matches.
-      const candidates = bases.filter(x => (!s.AddressableId || !x.siteId) && sameText(x.planet, s.Name));
-      const only = stores.length === 1 && bases.length === 1 && (!s.AddressableId || !bases[0].siteId) ? bases[0] : null;
-      const b = bases.find(x => x.siteId && x.siteId === s.AddressableId) ||
-        (candidates.length === 1 ? candidates[0] : null) || only ||
-        (s.AddressableId ? baseFor(s.AddressableId, s.Name) : null);
-      if (!b) continue;
-      // M38: these identifiers, loads, capacities and unit dimensions were verified on /storage.
-      b.stores ??= [];
-      const nonnegative=v=>typeof v==="number"&&Number.isFinite(v)&&v>=0?v:null;
-      const id=typeof s.StorageId==="string"&&s.StorageId?s.StorageId:null;
-      if(id&&seenStores.has(id)){b.stocksObservationComplete=false;for(const x of bases)if(x.stores?.some(v=>v.id===id))x.stocksObservationComplete=false;continue;}
-      if(id)seenStores.add(id);
-      const items = parts(s.StorageItems);
-      b.stores.push({id,siteVerified:!!b.siteId&&s.AddressableId===b.siteId,name:String(s.Name||"Magazzino").slice(0,80),seenAt:fioTime(s.Timestamp),items,complete:Array.isArray(s.StorageItems)&&items.length===s.StorageItems.length,weight:nonnegative(s.WeightLoad),weightCapacity:nonnegative(s.WeightCapacity),
-        volume:nonnegative(s.VolumeLoad),volumeCapacity:nonnegative(s.VolumeCapacity),
-        units:(Array.isArray(s.StorageItems)?s.StorageItems:[]).filter(i=>isTicker(code(i?.MaterialTicker))).map(i=>({ticker:code(i.MaterialTicker),weight:nonnegative(i.MaterialWeight),volume:nonnegative(i.MaterialVolume)}))});
-      b.stocksKnown = true;
-      b.stocksObservationComplete = b.stocksObservationComplete !== false &&
-        Array.isArray(s.StorageItems) && items.length === s.StorageItems.length;
-      for (const p of items) b.stocks[p.ticker] = (b.stocks[p.ticker] || 0) + p.amount;
-    }
-  }
-
-  // Workers only enrich bases already known: an unmatched site is ignored, not turned into a base.
-  if (workforce.status === 200 && Array.isArray(workforce.data))
-    for (const w of workforce.data.slice(0, 30)) {
-      if (!w || typeof w !== "object") continue;
-      // An explicit SiteId must match; never merge different bases sharing a planet name.
-      const matches = w.SiteId ? bases.filter(x => x.siteId === w.SiteId) :
-        bases.filter(x => sameText(x.planet,w.PlanetName) || sameText(x.planet,w.PlanetNaturalId));
-      const b = matches.length === 1 ? matches[0] : null;
-      if (b) b.workers = b.workers ? { ...b.workers, incomplete: true } : readWorkers(w);
-      else if (w.SiteId && matches.length === 0) bases.push({planet:String(w.PlanetName || "Base").slice(0,80),siteId:w.SiteId,stocks:{},stocksKnown:false,workers:readWorkers(w),lines:[]});
-    }
-
-  return {
-    syncedAt: new Date(observedAt).toISOString(),
-    productionStatus: production.status,
-    productionComplete,
-    storageStatus: storage.status,
-    workforceStatus: workforce.status,
-    bases: anyData ? bases : [],
-  };
 }
 
 const WORKER_LABELS = {PIONEER:"Pionieri", SETTLER:"Coloni", TECHNICIAN:"Tecnici", ENGINEER:"Ingegneri", SCIENTIST:"Scienziati"};
@@ -426,25 +269,7 @@ export const leadText = (lead) =>
 /** Keys of the queue warnings scheduled by the open app (for the background check). */
 export const queueNotificationKeys = () => scheduledKeys;
 
-/**
- * Production read by the background check while the app was closed: rebuild the snapshot with it,
- * keeping bases and stocks from the last import.
- */
-export function applyBackgroundProduction(raw, at) {
-  const p = activeProfile();
-  const snap = p?.fioSnapshot;
-  if (!snap || !Array.isArray(raw) || !(at > new Date(snap.syncedAt).getTime())) return false;
-  const next = buildSnapshot(p.fioSites || [], { status: 0 }, { status: 200, data: raw });
-  for(const b of next.bases) for(const line of b.lines) line.observedAt=at;
-  for (const b of next.bases) {
-    const old = snap.bases.find(x=>b.siteId&&x.siteId?x.siteId===b.siteId:!!b.planet&&x.planet===b.planet);
-    if (old) Object.assign(b, { stocks: old.stocks, stocksKnown: old.stocksKnown, stocksObservationComplete:old.stocksObservationComplete, stores:old.stores, workers: old.workers ?? null });
-  }
-  next.bases.push(...snap.bases.filter((o) => o.stocksKnown && !next.bases.some(b=>b.siteId&&o.siteId?b.siteId===o.siteId:b.planet===o.planet)));
-  p.fioSnapshot = { ...next, syncedAt: new Date(at).toISOString(), storageStatus: snap.storageStatus, workforceStatus: snap.workforceStatus };
-  commitProfiles();
-  return true;
-}
+export { applyBackgroundProduction } from "./company-background.js";
 
 export function renderQueues() {
   const now = Date.now();

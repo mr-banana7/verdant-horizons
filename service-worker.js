@@ -1,6 +1,6 @@
 // Network-first for the app's own files, with an offline fallback.
 // FIO requests (another origin) are never intercepted or cached.
-const CACHE = "verdant-horizons-v63";
+const CACHE = "verdant-horizons-v64";
 const STATIC = [
   "./",
   "./index.html",
@@ -38,6 +38,18 @@ const STATIC = [
   "./js/state.js",
   "./js/store.js",
   "./js/util.js",
+  "./js/data-values.js",
+  "./js/storage-json.js",
+  "./js/storage-keys.js",
+  "./js/inventory-schema.js",
+  "./js/fio-snapshot.js",
+  "./js/company-background.js",
+  "./js/fio-ships.js",
+  "./js/fio-access.js",
+  "./js/fio-company.js",
+  "./js/fio-session.js",
+  "./js/recipe-data.js",
+  "./js/market-cache.js",
 ];
 
 self.addEventListener("install", (e) => {
