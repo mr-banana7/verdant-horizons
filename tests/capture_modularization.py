@@ -116,7 +116,7 @@ with sync_playwright() as p:
                 expect(row).to_be_visible()
                 if row.get_attribute("open") is None:
                     row.locator(":scope > summary").click()
-            page.evaluate("window.scrollTo(0,0)")
+            page.evaluate("document.activeElement?.blur(); window.scrollTo(0,0)")
             page.screenshot(path=str(OUT / f"{width}-{view}.png"), full_page=True, animations="disabled")
         assert not errors, errors
         ctx.close()

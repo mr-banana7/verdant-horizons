@@ -4,7 +4,7 @@ import { $, escapeHTML } from "./util.js";
 import { LEADS, MAX_LEAD, MAX_LEADS, askExact, askPermission, exactStatus, isNative, permission, saveSettings, settings, showNow } from "./notify.js";
 import { hasBackground, lastBackgroundRun, pullBackground, runBackgroundNow } from "./background.js";
 import { activeProfile } from "./store.js";
-import { hasFioSession } from "./fio.js";
+import { hasFioSession } from "./fio-session.js";
 
 const leadLabel = (m) =>
   m % 1440 === 0 ? `${m / 1440} ${m === 1440 ? "giorno" : "giorni"}` : m % 60 === 0 ? `${m / 60} ${m === 60 ? "ora" : "ore"}` : m > 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;

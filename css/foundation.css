@@ -1,0 +1,95 @@
+/* Verdant Horizons — APEX-inspired dark theme, mobile first. */
+
+:root {
+  --orange: #f5a900;
+  --orange-border: #e5a02b;
+  --gold: #ffd37a;
+  --text: #e9f1f8;
+  --muted: #a9c0d1;
+  --note: #adc4d5;
+  --tile: #203954;
+  --tile-border: #385471;
+  color-scheme: dark;
+  font-family: Inter, Roboto, "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  font-synthesis: none;
+}
+* { box-sizing: border-box; }
+html { min-height: 100%; background: #101b2c; }
+body {
+  min-height: 100vh;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 18px calc(84px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, #213553 0, #121f32 235px, #101b2c 100%);
+  color: var(--text);
+  line-height: 1.45;
+}
+a { color: #69d2f3; }
+small { display: block; margin-top: 11px; line-height: 1.5; color: var(--muted); }
+.muted { color: var(--muted); }
+.mini, .hint { font-size: 0.79rem; color: var(--note); }
+.micro-note { font-size: 0.79rem; line-height: 1.45; color: var(--note); margin: 8px 0 12px; }
+.warning { color: var(--gold); }
+.error { color: #ffaaa4 !important; }
+.success { color: #aaff72 !important; }
+.none { display: none; }
+[hidden] { display: none !important; }
+
+/* ---- Form controls ---- */
+button, input, select { font: inherit; }
+button {
+  padding: 10px 12px;
+  border: 1px solid var(--orange-border);
+  border-radius: 4px;
+  background: var(--orange);
+  color: #152237;
+  font-size: 0.85rem;
+  font-weight: 720;
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 0 #69480638;
+  cursor: pointer;
+}
+button.secondary { background: #294866; color: #e0f0f8; border-color: #426786; }
+button:disabled { opacity: 0.45; }
+input, select {
+  width: 100%;
+  min-height: 43px;
+  margin: 6px 0 12px;
+  padding: 9px 10px;
+  border: 1px solid #47637d;
+  border-radius: 4px;
+  background: #17283e;
+  color: #f4f9ff;
+  font-size: 0.93rem;
+}
+input:focus, select:focus, button:focus-visible { outline: 2px solid #8bd8f2; outline-offset: 2px; }
+label { display: block; font-size: 0.85rem; font-weight: 600; line-height: 1.4; color: #e5f3ff; }
+
+/* ---- Layout ---- */
+.panel {
+  margin: 12px 0;
+  padding: 15px;
+  border: 1px solid #354e68;
+  border-radius: 5px;
+  background: linear-gradient(160deg, #203451 0%, #18283e 100%);
+  box-shadow: 0 3px 12px #08132428;
+}
+.panel > .panel { background: #17273e; border-color: #324c66; box-shadow: none; }
+.panel > b { display: block; margin-bottom: 10px; font-size: 1rem; line-height: 1.35; color: #f0f6fc; }
+.panel .panel > b { font-size: 0.94rem; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.row > * { flex: 1; min-width: 160px; }
+.scroll { overflow: auto; max-height: 65vh; }
+.muted-box { padding: 12px; border: 1px solid var(--tile-border); border-radius: 5px; background: var(--tile); color: #b8cbd8; }
+.quote { padding: 12px; border: 1px solid var(--tile-border); border-radius: 5px; background: var(--tile); }
+.quote strong { display: block; margin-bottom: 8px; font-size: 0.99rem; color: #ecf7ff; overflow-wrap: anywhere; }
+.quote .pair { display: flex; justify-content: space-between; margin: 6px 0; }
+.price-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 12px; }
+.analysis-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.analysis-summary .quote { min-height: 88px; }
+.analysis-summary .quote strong { font-size: 1.13rem; }
+.segment { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.segment button.active { background: var(--orange); color: #1e2731; }
+

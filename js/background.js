@@ -5,7 +5,7 @@ import { activeProfile } from "./store.js";
 import { settings } from "./notify.js";
 import { armedAlerts, markTriggered } from "./alerts.js";
 import { applyBackgroundProduction } from "./company-background.js";
-import { queueNotificationKeys } from "./queues.js";
+import { queueNotificationKeys } from "./queue-notifications.js";
 
 const cap = window.Capacitor;
 const native = !!(cap?.isNativePlatform?.() && cap.PluginHeaders?.some((h) => h.name === "VerdantNative"));

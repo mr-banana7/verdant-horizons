@@ -3,17 +3,22 @@
 // StandardRecipeName, Inputs/Outputs[{MaterialTicker, MaterialAmount}], DurationMs,
 // StartedEpochMs, CompletionEpochMs, Recurring, IsHalted; stores with Type "STORE" and
 // StorageItems[{MaterialTicker, MaterialAmount}].
-import { emit, on } from "./state.js";
+import { on } from "./state.js";
 import { activeProfile } from "./store.js";
 import { showView } from "./nav.js";
 import { hasFioSession, importCompany } from "./fio.js";
-import { GROUP, scheduleGroup, settings } from "./notify.js";
-import { $, escapeHTML, fillSelect, money } from "./util.js";
-
-const SOON_MS = 2 * 3600e3; // a line free within 2 h is highlighted
-import { WORKER_INTERVAL_MS, demandComplete } from "./workforce-domain.js";
-import { scheduleLine, lineDeadlines } from "./production-events.js";
-import { OLD_SNAPSHOT_MS, forecastBase, stockWarnings, workerSupply, workforceNeedStatus } from "./stock-forecast.js";
+import { $, escapeHTML, fillSelect } from "./util.js";
+import { WORKER_INTERVAL_MS } from "./workforce-domain.js";
+import { OLD_SNAPSHOT_MS, forecastBase } from "./stock-forecast.js";
+import { allLines, oldestSeen } from "./queue-model.js";
+import { clock, ago } from "./queue-format.js";
+import { lineCard, deadlineText, supplyHtml } from "./queue-cards.js";
+import { workforceObservationHtml, workforceSummary } from "./workforce-view.js";
+import { syncNotifications } from "./queue-notifications.js";
+export { leadText } from "./queue-format.js";
+export { deadlineText } from "./queue-cards.js";
+export { workforceObservationHtml, satisfactionLabel } from "./workforce-view.js";
+export { queueNotificationKeys } from "./queue-notifications.js";
 
 // Compatibility exports for existing consumers and browser checks.
 export { WORKER_INTERVAL_MS, needsComplete, demandComplete } from "./workforce-domain.js";
@@ -22,252 +27,7 @@ export { forecastBase, stockWarnings, workerSupply, workforceNeedStatus } from "
 
 export { buildSnapshot, fioTime, readSatisfaction } from "./fio-snapshot.js";
 
-export function satisfactionLabel(s) {
-  return s?.status === "valido" && Number.isFinite(s.value) && s.value >= 0 && s.value <= 1
-    ? money(s.value * 100) + "%" : s?.status === "invalido" ? "ignota (dato invalido)" : "ignota (dato assente; reimporta FIO)";
-}
-
-const WORKER_LABELS = {PIONEER:"Pionieri", SETTLER:"Coloni", TECHNICIAN:"Tecnici", ENGINEER:"Ingegneri", SCIENTIST:"Scienziati"};
-
-/** Observations only. Never infer satisfaction from storage or from another site. */
-export function workforceObservationHtml(base, staff = null, now = Date.now(), since = null) {
-  const w = base.workers;
-  const types = (w?.types || []).filter(t => !staff || staff[t.type] > 0);
-  const seen = w?.seenAt;
-  const timestamp = Number.isFinite(seen) && seen > 0
-    ? new Date(seen).toLocaleString("it-IT") + (now - seen > OLD_SNAPSHOT_MS ? " (dato vecchio)" : "")
-    : "ignoto; reimporta FIO";
-  const label = type => escapeHTML(WORKER_LABELS[type] || type);
-  const supply = Number.isFinite(since) && base.stocksObservationComplete === true ? workerSupply(base, since) : null;
-  const rows = types.map(t => {
-    const required = t.required > 0 || staff?.[t.type] > 0;
-    if (t.population === 0) return required ? `<div class="mini">${label(t.type)}: popolazione 0, personale richiesto assente.</div>` : "";
-    const needs = (t.needs || []).map(n => {
-      const status = workforceNeedStatus(n, supply, now);
-      const observedClass = status.observed === "unmet" ? "neg" : status.observed === "full" && status.risk === "clear" ? "pos" : "";
-      const riskText = status.risk === "unknown" ? "rischio scorte ignoto" : status.risk === "risk" ?
-        (status.entry.runsOut <= now ? "scorte insufficienti o carenza possibile" : "carenza possibile entro 2 giorni") + " (stima)" :
-        "nessun rischio noto entro 2 giorni (stima)";
-      return `<div class="mini"><b>${escapeHTML(n.ticker)}</b> · <span class="${observedClass}">soddisfazione FIO: ${escapeHTML(satisfactionLabel(n.satisfaction))}${status.observed === "unmet" ? " · non pienamente soddisfatto" : ""}</span> · <span class="${status.risk === "risk" ? "worker-risk" : ""}">${escapeHTML(riskText)}${status.entry ? " · scorte locali FIO: " + escapeHTML(money(status.entry.stock)) : ""}</span></div>`;
-    }).join("");
-    return `<div class="mini"><b>${label(t.type)}</b> · soddisfazione FIO: ${escapeHTML(satisfactionLabel(t.satisfaction))}</div>${needs || '<div class="mini">Bisogni ignoti; reimporta FIO.</div>'}`;
-  });
-  for (const [type,n] of Object.entries(staff || {}))
-    if (n > 0 && !types.some(t => t.type === type)) rows.push(`<div class="mini">${label(type)}: personale richiesto, dato FIO ignoto.</div>`);
-  return `<div class="micro-note"><b>${escapeHTML(base.planet || "Base")}</b> · rilevazione FIO: ${escapeHTML(timestamp)} (non ora del prelievo)</div>${rows.join("") || '<div class="mini">Nessun bisogno attivo noto.</div>'}${!w || w.incomplete ? '<div class="mini">Dati lavoratori incompleti; reimporta FIO.</div>' : ""}`;
-}
-
-// Compact Home summary; the full per-category observations remain accessible below it.
-function workforceSummary(base, since, now) {
-  if (!base.workers?.types?.length) return "Dati lavoratori ignoti";
-  const supply = base.stocksObservationComplete === true ? workerSupply(base,since) : null;
-  let unmet=0,risk=0,unknown=0,active=0;
-  for (const t of base.workers.types) {
-    if (t.population===0) { if(t.required>0) unmet++; continue; }
-    for (const n of t.needs || []) {
-      active++;
-      const s=workforceNeedStatus(n,supply,now);
-      if(s.observed==="unmet")unmet++;
-      if(s.risk==="risk")risk++;
-      if(s.observed==="unknown"||s.risk==="unknown")unknown++;
-    }
-  }
-  if(base.workers.incomplete||base.workers.types.some(t=>!demandComplete(t)))unknown++;
-  return [unmet?`<span class="neg">${unmet} carenze FIO / organico</span>`:"",
-    risk?`<span class="worker-risk">${risk} rischi scorte (stima)</span>`:"",
-    unknown?`${unknown} dati ignoti`:""].filter(Boolean).join(" · ") ||
-    (active?'<span class="pos">Nessun rischio noto entro 2 giorni (stima)</span>':"Nessun bisogno attivo noto");
-}
-
-// ---- Formatting ----
-
-function span(ms) {
-  const min = Math.max(0, Math.round(ms / 60000));
-  if (min < 60) return min + " min";
-  const h = Math.floor(min / 60);
-  if (h < 48) return h + " h " + String(min % 60).padStart(2, "0") + " min";
-  return Math.floor(h / 24) + " g " + (h % 24) + " h";
-}
-
-// M36: a weekday alone is read as "the next one": 8 days ahead "gio 03:44" looked like tomorrow. From
-// 5 days ahead (or back) the date is added too.
-function clock(t, now) {
-  const d = new Date(t);
-  const sameDay = new Date(now).toDateString() === d.toDateString();
-  const far = Math.abs(t - now) >= 5 * 86400e3;
-  return d.toLocaleString("it-IT", sameDay ? { hour: "2-digit", minute: "2-digit" } : far ? { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" } : { weekday: "short", hour: "2-digit", minute: "2-digit" });
-}
-
-const productText = (o) =>
-  o.outputs.map((p) => `${money(p.amount).replace(/,00$/, "")} <button type="button" class="tk" data-material="${escapeHTML(p.ticker)}">${escapeHTML(p.ticker)}</button>`).join(" + ");
-
-/** Status of a line for colours and sorting. */
-export function deadlineText(d, now) {
-  const date = t => t===null ? "ignota" : t<=now ? "già libero (stima FIO)" : clock(t,now)+" (fra "+span(t-now)+"; stima)";
-  if (d.first!==null && d.last!==null && (d.first===d.last || (d.first>now&&d.last>now&&Math.floor(d.first/60000)===Math.floor(d.last/60000)))) return d.first<=now ?
-    "Disponibilità e completamento: già libero (stima FIO)" : "Disponibilità e completamento: "+clock(d.first,now)+" (libera fra "+span(d.first-now)+"; stima)";
-  return "Disponibilità: "+date(d.first)+" · Completamento: "+(d.recurring?"ricorrente, non determinabile":d.last!==null&&d.last<=now?"già finita":date(d.last));
-}
-
-function lineState(s, now) {
-  if (s.uncertainActive) return {kind:"idle",label:"attivo FIO a 0%: esito incerto",sortKey:Infinity};
-  if (s.recurring) return { kind: "", label: "↻ ricorrente", sortKey: Infinity };
-  if (s.lastEnd <= now) return { kind: "idle", label: "ferma", sortKey: s.firstIdle };
-  if (s.firstIdle <= now) return { kind: "idle", label: "edificio senza ordini", sortKey: s.firstIdle };
-  const left = s.firstIdle - now;
-  return { kind: left <= SOON_MS ? "soon" : "", label: "libera fra " + span(left), sortKey: s.firstIdle };
-}
-
-// ---- Rendering ----
-
-const oldestSeen = (snap) => {
-  const t = snap.bases.flatMap((b) => b.lines.map((l) => l.seenAt)).filter(Boolean);
-  return t.length ? Math.min(...t) : null;
-};
-
 const snapshot = () => activeProfile()?.fioSnapshot;
-
-function allLines(now) {
-  const snap = snapshot();
-  if (!snap) return [];
-  const since = new Date(snap.syncedAt).getTime();
-  return snap.bases.flatMap((b) => {
-    const warnings = stockWarnings(b, now, since);
-    return b.lines.map((line) => {
-      const s = scheduleLine(line, now, since);
-      return { base: b, line, s, deadlines: lineDeadlines(line,s,now), state: line.ordersKnown!==true ? {kind:"idle",label:"ordini non disponibili",sortKey:Infinity} : lineState(s, now), title: line.building + (b.planet ? " · " + b.planet : ""), warnings: warnings.filter((w) => w.line === line), hasWorkers: !!b.workers && !b.workers.incomplete && !!b.workers.types?.length && b.workers.types.every(demandComplete) };
-    });
-  });
-}
-
-// M73: presentation only; the engine, sorting and notification deadlines stay unchanged.
-function queueCountdown(ms) {
-  if(ms>0&&ms<60000)return "< 1 min";
-  const min=Math.max(0,Math.floor(ms/60000)),d=Math.floor(min/1440),h=Math.floor((min%1440)/60),m=min%60;
-  return `${d?d+" g ":""}${h} h ${String(m).padStart(2,"0")} min`;
-}
-
-function deadlineCards(d,now) {
-  const same=d.first!==null && d.last!==null && (d.first===d.last || (d.first>now&&d.last>now&&Math.floor(d.first/60000)===Math.floor(d.last/60000)));
-  const card=(label,t,kind)=> {
-    const recurring=kind==="last"&&d.recurring;
-    const value=recurring?"Ricorrente":t===null?"Ignota":t<=now?(kind==="last"?"Già finita":"Già libero"):queueCountdown(t-now);
-    const date=recurring?"Fine non determinabile":t===null?"Dato non determinabile":t<=now?"Stima da FIO":new Date(t).toLocaleString("it-IT",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" · stima";
-    return `<div class="queue-deadline"><span>${label}</span><strong>${escapeHTML(value)}</strong><small class="mini">${escapeHTML(date)}</small></div>`;
-  };
-  return `<div class="queue-deadlines${same?" single":""}" data-deadline>${same?card("Disponibilità e completamento",d.first,"both"):card("Disponibilità",d.first,"first")+card("Completamento",d.last,"last")}</div>`;
-}
-
-function lineCard({ line, s, state, title, warnings, hasWorkers, deadlines }, now) {
-  // Reality (FIO) vs estimate (the app moves the queue on from the FIO data).
-  const sim = s.items;
-  const done = sim.filter((p) => !p.uncertain && p.end <= now);
-  const current = sim.filter((p) => p.uncertain || p.start <= now && p.end > now);
-  // Future repeats of recurring orders are not listed: the ↻ on the order says it.
-  const waiting = sim.filter((p) => p.start > now && !p.again).sort((a, b) => a.start - b.start);
-  // «finisce» riguarda solo gli ordini in coda: quelli già in corso non contano (M1).
-  const lastEnd = waiting.length ? Math.max(...waiting.map((p) => p.end)) : null;
-  const bar = (p) => {
-    const pct = Math.max(0, Math.min(100, ((now - p.start) / (p.end - p.start)) * 100));
-    return `<div class="queue-bar${p.fio ? "" : " sim"}"><div style="width:${pct.toFixed(1)}%"></div></div>`;
-  };
-  const doneHtml = done.length
-    ? `<div class="queue-order done">✓ Finiti (stima): ${done
-        .slice(-6)
-        .map((p) => `${productText(p.order)} alle ${escapeHTML(clock(p.end, now))}`)
-        .join(", ")}${done.length > 6 ? ` e altri ${done.length - 6}` : ""}</div>`
-    : "";
-  const currentHtml = current
-    .map((p) =>
-      p.fio
-        ? p.uncertain ? `<div class="queue-order queue-warn">▸ ${productText(p.order)} · attivo FIO, efficienza 0%: completamento non verificabile</div>` : `<div class="queue-order">▸ ${productText(p.order)} · ${Number.isFinite(p.start)?"iniziato "+escapeHTML(clock(p.start,now))+" · ":""}fine ${escapeHTML(clock(p.end, now))} (fra ${queueCountdown(p.end - now)})${bar(p)}</div>`
-        : `<div class="queue-order sim">▹ ${productText(p.order)}${p.order.recurring ? " · ↻" : ""} · iniziato ${escapeHTML(clock(p.start, now))} (stima), fine ${escapeHTML(clock(p.end, now))} (fra ${queueCountdown(p.end - now)})${bar(p)}</div>`,
-    )
-    .join("");
-  const SHOWN = 8;
-  const queuedHtml =
-    waiting
-      .slice(0, SHOWN)
-      .map(
-        (p) =>
-          `<div class="queue-order queued">⋯ ${productText(p.order)}${p.order.recurring ? " · ↻" : ""} · parte ${escapeHTML(clock(p.start, now))}, fine ${escapeHTML(clock(p.end, now))}</div>`,
-      )
-      .join("") + (waiting.length > SHOWN ? `<div class="queue-order queued">… e altri ${waiting.length - SHOWN}</div>` : "");
-  const warnHtml = (warnings || [])
-    .map(
-      (w) =>
-        `<div class="queue-order queue-warn">⚠ <button type="button" class="tk" data-material="${escapeHTML(w.ticker)}">${escapeHTML(w.ticker)}</button> finisce ${escapeHTML(clock(w.at, now))} (fra ${span(w.at - now)}): l'ordine di ${productText(w.order)} si ferma · stima${!hasWorkers ? ", con dati dei lavoratori assenti o incompleti" : !w.workerNeed ? "" : (w.byWorkers ? ", per colpa del consumo dei lavoratori" : ", con il consumo dei lavoratori") + " (lotti interi per categoria ogni 24 h: scenario prudenziale; ritardi ed eventi eccezionali ignoti)"}</div>`,
-    )
-    .join("");
-  const orders = doneHtml + currentHtml;
-  const idleSlots = s.slots - s.running;
-  const more = [
-    line.ordersKnown!==true ? "Coda FIO non disponibile" : waiting.length ? `In coda: ${waiting.length === 1 ? "1 ordine, finisce" : waiting.length + " ordini, l'ultimo finisce"} ${clock(lastEnd, now)}` : "Nessun ordine in coda",
-    idleSlots > 0 && !s.queued ? `${idleSlots} di ${s.slots} edifici senza ordini` : "",
-    s.ambiguous ? "⚠ Identità ricorrenze incerta: proiezione prudenziale" : "",
-    s.stopped ? "Efficienza 0%: nessun nuovo avvio previsto" : "",
-    s.truncated ? "Limite della proiezione raggiunto" : "",
-    s.halted ? `⚠ ${s.halted === 1 ? "1 ordine sospeso" : s.halted + " ordini sospesi"}` : "",
-    line.ordersKnown !== true ? "⚠ Lista ordini FIO non disponibile: reimporta" : "",
-    line.fioOrders - line.orders.length === 1 ? "⚠ 1 ordine di FIO non leggibile" : line.fioOrders > line.orders.length ? `⚠ ${line.fioOrders - line.orders.length} ordini di FIO non leggibili` : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  const capacity=line.capacityKnown===true&&Number.isInteger(line.capacity)&&line.capacity>0?line.capacity+" "+(line.capacity===1?"edificio":"edifici"):"Numero edifici non disponibile";
-  return `<div class="queue-line ${state.kind}"><div class="queue-head"><strong>${escapeHTML(title)}</strong><span class="mini">${capacity}</span></div>${deadlineCards(deadlines,now)}${orders}${queuedHtml}${warnHtml}<div class="queue-more">${escapeHTML(more)}</div>${seenText(line, now)}</div>`;
-}
-
-/** When FIO saw the line: anything changed in the game after that is not here. */
-function seenText(line, now) {
-  if (!line.seenAt) return "";
-  const old = now - line.seenAt > OLD_SNAPSHOT_MS;
-  return (
-    `<div class="queue-seen${old ? " old" : ""}">FIO ha visto questa linea ${escapeHTML(clock(line.seenAt, now))} (${escapeHTML(ago(line.seenAt, now))}) con ${line.fioOrders ?? line.orders.length} ordini` +
-    (old ? ". Gli ordini aggiunti dopo non compaiono: apri PROD nel gioco con FIO Client attivo." : "") +
-    "</div>"
-  );
-}
-
-function ago(iso, now) {
-  const ms = now - (typeof iso === "number" ? iso : new Date(iso).getTime());
-  return ms < 60000 ? "adesso" : span(ms) + " fa";
-}
-
-let notifiedFor = "";
-let scheduledKeys = [];
-
-/** Schedule "a line is about to run out of work" notifications from the FIO snapshot. */
-function syncNotifications(force = false) {
-  const snap = snapshot();
-  const prefs = settings();
-  const signature = [activeProfile()?.name, snap?.syncedAt, prefs.queues, prefs.leads.join(",")].join("|");
-  if (!force && signature === notifiedFor) return;
-  notifiedFor = signature;
-  const now = Date.now();
-  const events = !snap || !prefs.queues ? [] : allLines(now)
-    .filter((l) => l.state.sortKey !== Infinity && l.s.firstIdle > now)
-    .flatMap((l) =>
-      prefs.leads.map((lead) => ({
-        // Same key as QueueLogic.java: the background check skips what is scheduled here.
-        key: `${l.line.building}|${lead}|${Math.floor(l.s.firstIdle / 60000)}`,
-        at: l.s.firstIdle - lead * 60000,
-        title: `Coda in scadenza: ${l.title}`,
-        body: `${l.s.lastEnd > l.s.firstIdle ? "Un edificio resta" : "La linea resta"} senza lavoro ${leadText(lead)}alle ${clock(l.s.firstIdle, l.s.firstIdle - lead * 60000)}.`,
-      })),
-    );
-  scheduledKeys = events.filter((e) => e.at > now + 5000).map((e) => e.key);
-  scheduleGroup(GROUP.queues, events);
-  emit("queue-notifications");
-}
-
-export const leadText = (lead) =>
-  lead <= 0 ? "" :
-  lead % 1440 === 0 ? `fra ${lead === 1440 ? "1 giorno" : lead / 1440 + " giorni"}, ` :
-  lead % 60 === 0 ? `fra ${lead / 60} h, ` :
-  lead > 60 ? `fra ${Math.floor(lead / 60)} h ${lead % 60} min, ` : `fra ${lead} min, `;
-
-/** Keys of the queue warnings scheduled by the open app (for the background check). */
-export const queueNotificationKeys = () => scheduledKeys;
 
 export { applyBackgroundProduction } from "./company-background.js";
 
@@ -277,7 +37,7 @@ export function renderQueues() {
   const meta = $("fioQueuesMeta");
   const list = $("fioQueues");
 
-  const lines = allLines(now).sort((a, b) => a.state.sortKey - b.state.sortKey);
+  const lines = allLines(snap, now).sort((a, b) => a.state.sortKey - b.state.sortKey);
   const baseSelect=$("queueBase");
   const bases=snap?.bases||[];
   fillSelect(baseSelect,[["","Tutte le basi"],...bases.map((b,i)=>[String(b.siteId||i),b.planet||"Base "+(i+1)])]);
@@ -321,28 +81,6 @@ export function renderQueues() {
     });
     home.innerHTML = (blocks.length ? blocks.join("") : "Nessuna coda in FIO.") + `<div class="mini">Dati FIO di ${escapeHTML(ago(snap.syncedAt, now))}. Scorte e fabbisogni teorici FIO anche a linee ferme. Prelievi arrotondati per eccesso; intervallo regolare minimo 24 h, prolungabile. Carenze: scenario prudenziale per categoria ogni 24 h; fase, ritardi ed eventi eccezionali ignoti.</div>`;
   }
-}
-
-/** Workers' supplies of a base for the Home: FIO figures plus the estimated end, or why there is no figure. */
-function supplyHtml(b, snap, since, now) {
-  const note = (t) => `<div class="hint home-supply">${t}</div>`;
-  if (!b.workers) {
-    const st = snap.workforceStatus;
-    return note(
-      st === 204 ? "Lavoratori: FIO non ha ancora i dati (apri la schermata nel gioco con FIO Client attivo)." :
-      st === 200 ? "Lavoratori: FIO non ha dati per questa base." :
-      st > 0 ? `Lavoratori: dato non disponibile (HTTP ${st}).` : "Lavoratori: dato non disponibile, aggiorna da FIO.",
-    );
-  }
-  if (!b.stocksKnown) return note("Lavoratori: le scorte della base non sono disponibili da FIO.");
-  const supply = workerSupply(b, since);
-  if (supply === null) return note("Lavoratori: consumo non disponibile o incompleto; autonomia non calcolabile. Reimporta FIO.");
-  if (!supply.length) return note(b.workers.types.every(t=>t.population===0)?"Lavoratori: popolazione 0 verificata.":"Lavoratori: fabbisogno zero noto.");
-  const row = (s) => {
-    const left = s.runsOut - now;
-    return `<div class="home-queue home-supply${left <= 0 ? " idle" : left <= 2 * 86400e3 ? " soon" : ""}"><span><button type="button" class="tk" data-material="${escapeHTML(s.ticker)}">${escapeHTML(s.ticker)}</button> ${escapeHTML(money(s.stock).replace(/,00$/, ""))}${s.essential ? "" : " · lusso"} · ${money(s.autonomyDays)} g</span><span class="home-queue-when">${left <= 0 ? "carenza possibile (stima)" : escapeHTML("carenza da " + clock(s.runsOut, now) + " (fra " + span(left) + ") · stima")}</span></div>`;
-  };
-  return `<div class="mini home-supply">Scorte per i lavoratori (prime carenze possibili; autonomia teorica)</div>${supply.slice(0, 3).map(row).join("")}`;
 }
 
 export async function refreshFromFio(meta = $("fioQueuesMeta"), render = renderQueues) {

@@ -5,7 +5,8 @@
 import { emit, on } from "./state.js";
 import { activeProfile } from "./store.js";
 import { $, escapeHTML, isTicker, money } from "./util.js";
-import { leadText, refreshFromFio } from "./queues.js";
+import { leadText } from "./queue-format.js";
+import { refreshFromFio } from "./queues.js";
 import { GROUP, scheduleGroup, settings } from "./notify.js";
 
 const OLD_MS = 3 * 3600e3; // FIO data older than this are called old

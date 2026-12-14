@@ -1,0 +1,22 @@
+/* ---- Phones ---- */
+@media (max-width: 620px) {
+  body { padding: 0 10px calc(80px + env(safe-area-inset-bottom)); }
+  .app-bar { margin: 0 -10px 4px; padding-left: 10px; padding-right: 10px; }
+  .vh-section-name { font-size: 1.12rem; }
+  #vhMarketToolbar { margin-top: 7px; }
+  .panel { padding: 12px; }
+  .row > * { min-width: min(100%, 155px); }
+  .scroll { margin-inline: -8px; }
+  th, td { padding: 9px 7px; }
+  .analysis-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .recipe-card .stats { gap: 6px; }
+}
+@media (max-width: 480px) {
+  .dash-kpi strong { font-size: 1rem; }
+}
+@media (max-width: 380px) {
+  .home-summary-grid { grid-template-columns: 1fr; }
+  .home-summary-tile.home-wide { grid-column: auto; }
+}
+
+

@@ -5,7 +5,7 @@
 import { getPrivate } from "./api.js";
 import { on } from "./state.js";
 import { activeProfile } from "./store.js";
-import { fillProfileForm } from "./profiles.js";
+import { fillProfileForm } from "./profile-form.js";
 import { readAll } from "./fio-access.js";
 import { saveImportedCompany } from "./fio-company.js";
 import { $ } from "./util.js";
