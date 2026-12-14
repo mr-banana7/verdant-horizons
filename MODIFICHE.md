@@ -3,7 +3,7 @@
 > Coda di cosa fare, a che punto è, e decisioni con il motivo. Autore: Discussione. Sviluppo lo legge, non lo modifica.
 > Numeri fissi, mai rinumerati. Prefisso libero (M, D...): se il progetto ne usa già uno, tienilo.
 > Tetto: 30.000 caratteri (da tarare), esclusa la sezione "Specifiche in corso", che ha un tetto suo di circa 15.000. Una voce fuori dalle specifiche: al massimo circa 300 caratteri. Il testo lungo (ricerche, fonti, ragionamenti) sta in `STORIA.md` e la voce lo richiama con "dettagli: STORIA.md, [numero]".
-> Note di Sviluppo lette fino a: N76
+> Note di Sviluppo lette fino a: N79
 > Archivio (`STORIA.md`): radice della repo
 
 ## Regole
@@ -18,9 +18,9 @@ Ruoli, passaggi di stato (In attesa → Accettate → In corso → Fatte), conse
 Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...]. Decisione: [una riga]. Motivo: [una riga]`
 
 ## In corso
-- M71 [A] Estendere motore M49 a scorte, capacità peso/volume, consumi e trasferimenti; verificare dati e arresti. Passata a Sviluppo v62 il 14/12/2026; specifica sotto.
-- M74 [A] Bilancio: distinguere regime, prossime 24 h e valore residuo code; margine operativo stimato. Passata a Sviluppo v62 il 14/12/2026; specifica sotto.
-- M82 [C] Strutture: riquadri compatti per edifici con elenco riparazioni FIO validamente vuoto; preservare M66/M68. Approvata e passata a Sviluppo v62 il 14/12/2026; specifica sotto.
+- M71 [A] Estendere motore M49 a scorte, capacità peso/volume, consumi e trasferimenti; verificare dati e arresti. Passata a Sviluppo v62 il 14/12/2026; specifica sotto. Consegnata v62 (N77), da provare. Capacità parziale, riprese non inferite.
+- M74 [A] Bilancio: distinguere regime, prossime 24 h e valore residuo code; margine operativo stimato. Passata a Sviluppo v62 il 14/12/2026; specifica sotto. Consegnata v62 (N78), da provare. Costo residuo lavoratori ignoto.
+- M82 [C] Strutture: riquadri compatti per edifici con elenco riparazioni FIO validamente vuoto; preservare M66/M68. Approvata e passata a Sviluppo v62 il 14/12/2026; specifica sotto. Consegnata v62 (N79), da provare.
 - M68 [B] Strutture: riquadri a due colonne, condizione, riparazioni e costo totale; preservare M66. Passata a Sviluppo v61 il 14/12/2026; specifica sotto. Consegnata v61 (N73), da provare.
 - M72 [B] Produzione: ricetta compatta, tabella margini, input/output e dettagli espandibili; formule invariate. Passata a Sviluppo v61 il 14/12/2026; specifica sotto. Consegnata v61 (N74), da provare.
 - M73 [B] Code: scadenze in riquadri, countdown e date leggibili, refresh FIO in alto; regole M56/M64 invariate. Passata a Sviluppo v61 il 14/12/2026; specifica sotto. Consegnata v61 (N75), da provare.
@@ -74,7 +74,7 @@ Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...].
 - M80 [B] Riserve minime aggiuntive per materiale/base; persistenti, collegate M81. Approvata 14/12/2026; dettagli: STORIA.md, M80.
 - M81 [A] Fabbisogni ed eccedenze temporali con riserve e rifornimenti; dipende M71/M78/M80. Approvata 14/12/2026; dettagli: STORIA.md, M81.
 
-Roadmap: v61 consegnata, prove pendenti; v62 autorizzata e in corso (M71/M74/M82); successive versioni proposte, non autorizzate: v63 M77–M81; v64 M69/M70/M75. Dettagli: STORIA.md, 14/12/2026.
+Roadmap: v61 consegnata, prove pendenti; v62 consegnata (M71/M74/M82), prove pendenti; successive versioni proposte, non autorizzate: v63 M77–M81; v64 M69/M70/M75. Dettagli: STORIA.md, 14/12/2026.
 
 ## In pausa (con motivo e cosa la sblocca)
 - M31 [C] Progettazione di base (strutture, guadagno possibile, materiali e costo di costruzione). Fuori per ora: è un planner e va contro M16 (esiste PrUn Planner). Si riapre solo se l'utente lo chiede, magari ridotta al costo di costruzione.
