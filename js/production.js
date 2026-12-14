@@ -470,6 +470,8 @@ function partLine(x) {
   return `<li><div><button type="button" class="tk" data-material="${escapeHTML(x.ticker)}">${escapeHTML(x.ticker)}</button> ${escapeHTML(name)}</div><div class="mini">${escapeHTML(String(x.amount))} × ${fmt(x.price)} /unità <strong class="prod-part-total">= ${fmt(total)}</strong></div></li>`;
 }
 
+const partTotal = parts => parts.every(p=>Number.isFinite(p.price)&&p.price>=0&&Number.isFinite(p.price*p.amount)) ? parts.reduce((sum,p)=>sum+p.price*p.amount,0) : null;
+
 const list = (parts) => parts.map((p) => p.amount + " " + p.ticker).join(" + ");
 
 /** Where the efficiency applied to a recipe comes from (M39). FIO gives a fraction: 1.588 = 158.8%. */
@@ -528,7 +530,7 @@ function workerDetailHtml(r) {
 function refreshWorkerMargins() {
   renderProduction(true);
 }
-function orderHtml(r,s,o) {
+function orderHtml(o) {
   const items=parts=>parts.map(p=>`${needQuantity(p.amount)} ${escapeHTML(p.ticker)}`).join(" + ")||"nessuno";
   return `<details class="info" data-order-economics><summary>Ordine ipotetico · ${o.cycles===null?"moltiplicatore non valido":o.cycles+" cicli per edificio"}</summary>
   <label>Moltiplicatore (cicli per edificio)<input data-order-cycles type="number" min="1" max="999" step="1" value="${escapeHTML($("prodCycles").value)}"></label>
@@ -548,9 +550,9 @@ function card(r, s, sort) {
 <div class="mini">Efficienza: ${r.eff===null?"—":money(r.eff*100)+"%"} (${escapeHTML(r.effSource)}) · ${r.eff===0?"Produzione ferma":r.workerCycleHours===null?"Durata non determinabile":"Durata stimata "+money(r.workerCycleHours)+" h"}</div>
 ${marginTable(r,o)}
 ${r.complete ? "" : '<div class="incomplete">Prezzi incompleti: margine non calcolabile.</div>'}
-<div class="prod-parts"><div><b>Input (Ask)</b><ul>${r.costParts.map(partLine).join("") || "<li>Nessuno</li>"}</ul><div class="mini">Totale input/ciclo: <strong>${fmt(r.cost)}</strong></div></div><div><b>Output (Bid)</b><ul>${r.revParts.map(partLine).join("")}</ul><div class="mini">Totale output/ciclo: <strong>${fmt(r.complete?r.revParts.reduce((sum,p)=>sum+p.price*p.amount,0):null)}</strong></div></div></div>
+<div class="prod-parts"><div><b>Input (Ask)</b><ul>${r.costParts.map(partLine).join("") || "<li>Nessuno</li>"}</ul><div class="mini">Totale input/ciclo: <strong>${fmt(partTotal(r.costParts))}</strong></div></div><div><b>Output (Bid)</b><ul>${r.revParts.map(partLine).join("")}</ul><div class="mini">Totale output/ciclo: <strong>${fmt(r.revParts.length?partTotal(r.revParts):null)}</strong></div></div></div>
 <div class="mini">Costo lavoratori/ciclo (stima): <strong>${fmt(r.workerHour===null||r.workerCycleHours===null?null:r.workerHour*r.workerCycleHours)}</strong></div>
-${orderHtml(r,s,o)}
+${orderHtml(o)}
 <div class="recipe-needs">${recipeNeedControls(r.building, r.simulated)}<div class="micro-note" data-worker-counted>${escapeHTML(countedHtml(r))}</div><details class="info"><summary>Dettaglio bisogni per lavoratore</summary><div data-worker-detail>${workerDetailHtml(r)}</div></details></div>
 <details class="info" data-prod-assumptions><summary>Soddisfazione e ipotesi</summary><div data-worker-sim>${simulationHtml(r)}</div>
 <div class="micro-note">Netto = lordo meno il costo medio stimato dei beni durante il ciclo (Ask). Esclusi carburante, viaggi e riparazioni. È una stima: fabbisogni teorici FIO su 24 h anche a linee ferme (prelievi interi, intervallo prolungabile; fase e ritardo esatto ignoti) e organico previsto dall'elenco edifici FIO.${fioEff(r)}</div></details>
@@ -563,7 +565,7 @@ function section(heading, subtitle, rows, s, sort, openIds = new Set()) {
     ? visible.map((r) => card(r, s, sort)).join("") +
       (rows.length > MAX_PER_SECTION ? `<p class="micro-note">Mostrate le prime ${MAX_PER_SECTION} ricette di questa sezione, più quelle già aperte.</p>` : "")
     : '<div class="recipe-empty">Nessuna ricetta trovata.</div>';
-  return `<section class="recipe-section"><h3>${heading} (${rows.length})</h3><p class="micro-note">${subtitle}</p>${body}</section>`;
+  return `<section class="recipe-section"><h3>${heading} (${rows.length})</h3>${subtitle?`<p class="micro-note">${subtitle}</p>`:""}${body}</section>`;
 }
 
 export function renderProduction(preserveOpen = false) {
@@ -617,7 +619,7 @@ export function renderProduction(preserveOpen = false) {
 
   const unique = new Map([...producers, ...consumers, ...other].map((x) => [x.id, x]));
   const complete = [...unique.values()].filter((x) => x.complete).length;
-  status.textContent = `${recipes.list.length} ricette FIO caricate · ${unique.size} corrispondenti · ${complete} con prezzi completi su ${market.loadedMarket || "Exchange non caricato"}.`;
+  status.textContent = search ? `${recipes.list.length} ricette FIO caricate · ${unique.size} corrispondenti · ${complete} con prezzi completi su ${market.loadedMarket || "Exchange non caricato"}.` : `Prezzi completi per ${complete} ricette su ${market.loadedMarket || "Exchange non caricato"}.`;
   summary.innerHTML = search ? `<div class="quote"><div class="mini">Ricette che producono</div><strong>${producers.length}</strong></div><div class="quote"><div class="mini">Ricette che consumano</div><strong>${consumers.length}</strong></div>` : "";
   const what = search ? " " + escapeHTML(search.toUpperCase()) : " materiali";
   const hideButton = !search && !building ? '<button type="button" class="secondary" data-prod-toggle="hide">Nascondi elenco</button>' : "";
