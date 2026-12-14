@@ -3,7 +3,9 @@
 // Excluded: fuel, trips, repairs, fees. Missing price: the order stays out of the totals and is listed.
 // The duration of each order is the one FIO sends (already the real one, efficiency included): the
 // efficiency is NOT applied again (answer of the user, 9 Dec 2026).
-import { WORKER_INTERVAL_MS, productionEvents, demandComplete, forecastBase } from "./queues.js";
+import { WORKER_INTERVAL_MS, demandComplete } from "./workforce-domain.js";
+import { productionEvents } from "./production-events.js";
+import { forecastBase } from "./stock-forecast.js";
 
 const DAY = 86400e3;
 export const MIN_PERIOD_MS = DAY; // lines without recurring orders: shorter periods are diluted over 24 h, not stretched

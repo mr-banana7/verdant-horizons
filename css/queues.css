@@ -1,0 +1,37 @@
+/* ---- FIO queues ---- */
+.queue-line { padding: 11px; border: 1px solid #3b5a75; border-radius: 5px; background: #1a3048; font-size: 0.85rem; }
+.queue-line.soon { border-color: #dba032; }
+.queue-line.idle { border-color: #c46a5b; background: #3c2935; }
+.queue-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.queue-head strong { color: #f1c36a; }
+.queue-end { font-weight: 700; white-space: nowrap; }
+.queue-line.soon .queue-end { color: var(--gold); }
+.queue-line.idle .queue-end { color: #ffb7aa; }
+.queue-order { margin-top: 7px; color: #dce9f4; overflow-wrap: anywhere; }
+.queue-order.queued { color: #9fb3c4; font-size: 0.95em; }
+.queue-bar { height: 6px; margin-top: 4px; overflow: hidden; border-radius: 3px; background: #24364c; }
+.queue-bar > div { height: 100%; background: linear-gradient(90deg, #208cab, #44b8d7); }
+.queue-more { margin-top: 6px; font-size: 0.79rem; color: var(--note); }
+.queue-order.sim { color: #b9d3e6; font-style: italic; }
+.queue-order.done { color: var(--note); font-size: 0.85em; }
+.queue-order.queue-warn { color: #f2b84b; font-size: 0.9em; }
+.queue-bar.sim > div { background: repeating-linear-gradient(45deg, #5fa8d3 0 6px, #2f5f80 6px 12px); }
+.ship-storage { margin: 10px 0; padding: 8px; border: 1px solid #2c4560; border-radius: 5px; background: var(--tile); }
+.ship-load { margin: 8px 0; font-size: 0.84rem; }
+.ship-load-label { display: flex; justify-content: space-between; gap: 8px; }
+.ship-load-label strong { text-align: right; }
+.queue-legend { margin: 4px 0 8px; font-size: 0.74rem; color: var(--note); }
+.queue-seen { margin-top: 3px; font-size: 0.74rem; color: var(--note); opacity: 0.8; }
+.queue-seen.old { color: #f2b84b; opacity: 1; }
+.fio-queue-actions { margin-top: 10px; align-items: end; }
+.home-queue { display: flex; justify-content: space-between; gap: 8px; }
+.home-queue + .home-queue { margin-top: 4px; }
+.home-queue-when { font-weight: 700; white-space: nowrap; }
+.queue-end[data-deadline], .home-queue-when[data-deadline] { white-space: normal; min-width: 0; max-width: 76%; overflow-wrap: anywhere; text-align: right; }
+.margins { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+.margins > div { display: grid; gap: 3px; padding: 8px; border: 1px solid #2c4560; border-radius: 5px; font-size: 0.84rem; }
+.home-base + .home-base { margin-top: 12px; padding-top: 10px; border-top: 1px solid #2c4560; }
+.home-base .home-supply { margin-top: 5px; }
+.home-queue.soon .home-queue-when { color: var(--gold); }
+.home-queue.idle .home-queue-when { color: #ffb7aa; }
+

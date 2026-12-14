@@ -1,0 +1,18 @@
+/* ---- PROD · Ricette ---- */
+#prodStatus { font-size: 0.83rem; }
+#productionView input, #productionView select { max-width: 100%; }
+.recipe-section { margin: 16px 0 24px; }
+.recipe-section > h3 { margin: 0 0 4px; font-size: 0.99rem; color: var(--gold); }
+.recipe-section > p.micro-note { margin: 0 0 10px; }
+.recipe-card { margin: 10px 0; padding: 12px; border: 1px solid #3c5871; border-radius: 6px; background: var(--tile); }
+.recipe-card h3 { margin: 0 0 8px; font-size: 0.94rem; line-height: 1.4; color: var(--gold); }
+.recipe-card .muted { font-size: 0.84rem; }
+.recipe-card .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+.recipe-card .stats span { padding: 9px; border-radius: 4px; background: #172b42; font-size: 0.79rem; overflow-wrap: anywhere; }
+.recipe-card details { margin-top: 8px; }
+.recipe-card summary { color: #ffbd4c; cursor: pointer; }
+.recipe-card .incomplete { color: var(--gold); }
+.recipe-card ul { padding-left: 20px; }
+.recipe-card li { margin: 5px 0; }
+.recipe-empty { padding: 12px; border: 1px solid #3c5871; border-radius: 6px; color: #a7b8c8; }
+

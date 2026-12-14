@@ -56,34 +56,16 @@ così i telefoni scaricano la versione nuova; nell'app c'è anche il pulsante **
 
 ## Struttura
 
-```
-index.html            markup delle sezioni (nessuno script o stile inline)
-css/style.css         tema, un solo foglio organizzato per sezione
-js/main.js            avvio
-js/state.js           stato condiviso + piccolo bus di eventi (market, recipes, profiles, company, view)
-js/store.js           localStorage: profili e backup (formati compatibili con v21–v36)
-js/api.js             chiamate FIO pubbliche e autenticate
-js/markets.js         Mercati, scheda materiale, preferiti, cache dei prezzi
-js/history.js         storico e grafici della scheda materiale
-js/production.js      PROD · Ricette
-js/queues.js          code reali da FIO (Code e Home) e avvisi di scadenza
-js/notify.js          notifiche: browser o plugin nativo Android
-js/notifyView.js      pagina Altro › Notifiche
-js/alerts.js          alert di prezzo
-js/balance.js         Bilancio e Dashboard
-js/profiles.js        Profili, watchlist, backup
-js/fio.js             collegamento FIO in sola lettura
-js/fx.js              Cambi: tassi di riferimento e conversione
-js/nav.js             schede in basso, pagine con «indietro», preferenze, aggiornamento app
-js/util.js            funzioni di formato e di supporto
-service-worker.js     cache offline (network-first), solo nel browser
-android/              progetto Android generato da Capacitor (icone, firma, permessi)
-scripts/build-www.mjs copia l'app in www/ per Capacitor
-.github/workflows/    compilazione automatica dell'APK
-```
+- `index.html`, `css/style.css` (14 fogli tematici importati nell'ordine originale): interfaccia.
+- `js/main.js`, `state.js`, `nav.js`: avvio, stato condiviso e navigazione.
+- `api.js`, `fio-*.js`, `recipe-data.js`, `market-cache.js`: accesso FIO, normalizzazione e cache.
+- `store.js`, `storage-*.js`, `inventory-schema.js`: persistenza e backup compatibili.
+- `production-events.js`, `stock-forecast.js`, `workforce-domain.js`, `ledger.js`, `recipe-economics.js`, `inventory.js`: motori di calcolo.
+- `queues.js`, `production.js` e moduli dedicati a schede, modello vista e notifiche; altre viste in `js/`.
+- `service-worker.js`, `android/`, `scripts/build-www.mjs`: PWA e pacchetto Android.
+- `tests/`: 77 controlli browser storici, test motori Node, compatibilità, confronto visuale e packaging.
 
-I moduli non si "avvolgono" a vicenda: quando cambia qualcosa (nuovi prezzi, ricette caricate, profilo attivo…)
-chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
+I flussi e i contratti sono documentati in [ARCHITETTURA.md](ARCHITETTURA.md); baseline in [BASELINE-M83.md](BASELINE-M83.md).
 
 ## Privacy e chiave FIO
 
@@ -94,6 +76,10 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
   backup. «Scollega» la cancella. Serve al controllo in background delle code.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
+
+## Novità della v64
+
+- **M83–M87/M33:** refactoring tecnico conservativo: baseline v63, motori produttivi/previsionali/economici, servizi FIO e cache, separazione UI/CSS, suite per dominio e documentazione dei flussi. Nessuna modifica funzionale o grafica prevista; dati e firma invariati. Verifiche indipendenti e prove reali ancora aperte.
 
 ## Novità della v63
 

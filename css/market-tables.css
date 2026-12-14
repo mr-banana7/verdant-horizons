@@ -1,0 +1,35 @@
+/* ---- Tables ---- */
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { padding: 10px 8px; border-bottom: 1px solid #35536b; text-align: left; white-space: nowrap; }
+th { position: sticky; top: 0; z-index: 1; background: #285174; color: #f3faff; }
+
+#vhMarketToolbar.none { display: none !important; }
+
+.freshness.stale { color: var(--gold); }
+.freshness.error { color: #ffaaa4; }
+
+/* ---- Mercati details ---- */
+.toolbar-export { margin-top: 12px; }
+#status { font-size: 0.83rem; line-height: 1.5; color: #c2d0dd; }
+.kpis { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.kpis span { padding: 7px 9px; border: 1px solid #385572; border-radius: 3px; background: #2a4763; font-size: 0.75rem; color: #cfdfec; }
+
+/* ---- Order book ---- */
+details.book { margin-top: 10px; padding-top: 10px; border-top: 1px solid #395267; }
+details.book summary { padding: 7px 0; font-weight: 650; color: var(--orange); cursor: pointer; }
+details.book[open] summary { color: var(--gold); }
+.bookcontent { margin-top: 9px; overflow-x: auto; }
+.bookcontent table { font-size: 0.8rem; }
+.bookcontent th, .bookcontent td { padding: 6px 7px; }
+.book-sell { margin-top: 13px; }
+
+/* ---- Analisi / ADV ---- */
+.history-info { margin-top: 10px; }
+.history-caption { margin: 12px 0; }
+.graphrow { display: grid; grid-template-columns: 82px 1fr 85px; gap: 7px; align-items: center; margin: 6px 0; font-size: 0.75rem; }
+.graphrow > span:last-child { text-align: right; }
+.chartbar { height: 13px; overflow: hidden; border-radius: 4px; background: #24364c; }
+.chartbar > div { height: 100%; background: linear-gradient(90deg, #208cab, #44b8d7); }
+#advDays { margin-top: 6px; margin-bottom: 14px; }
+.chart-svg { display: block; width: 100%; max-width: 800px; height: auto; margin-top: 15px; }
+

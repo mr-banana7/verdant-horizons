@@ -2,20 +2,14 @@
 // Storage keys and formats are unchanged from v21–v36, so existing data keeps working.
 // (Stocks and manual orders of the old Planner are no longer read or written: old keys are left untouched.)
 import { emit } from "./state.js";
-import { isPlainObject, isTicker, readJSON, writeJSON } from "./util.js";
+import { isPlainObject } from "./data-values.js";
+import { isTicker } from "./ticker.js";
+import { readJSON, writeJSON } from "./storage-json.js";
+import { cleanInventory } from "./inventory-schema.js";
+export { cleanInventory } from "./inventory-schema.js";
 
-export const KEYS = {
-  planner: "verdant-horizons-planner-v21", // profiles + active profile
-  dashboard: "verdant-horizons-dashboard-v22",
-  prefs: "verdant-horizons-pref-v20",
-  marketCache: "verdant-horizons-market-cache-v38", // last downloaded prices (public data)
-  recipeCache: "verdant-horizons-recipe-cache-v38",
-  buildingCache: "verdant-horizons-building-cache-v48", // workers each building needs (public FIO data)
-  fx: "verdant-horizons-fx-v39", // manual exchange rates to a reference currency
-  notify: "verdant-horizons-notify-v40",
-  alerts: "verdant-horizons-alerts-v40",
-  updates: "verdant-horizons-updates-v42",
-};
+import { KEYS } from "./storage-keys.js";
+export { KEYS } from "./storage-keys.js";
 
 /** Live data. */
 export const db = { profiles: [], activeProfile: "" };
@@ -58,16 +52,6 @@ export function renameProfile(oldName, newName) {
   emit("renamed", oldName, newName);
   emit("profiles");
   return true;
-}
-
-// M78/M80: local hypothetical plans and reserves belong to their company.
-// Restored plans never become active until manually revalidated on a fresh snapshot.
-export function cleanInventory(raw) {
-  const id=v=>typeof v==="string"&&v.length>0&&v.length<=120?v:null;
-  const amount=v=>typeof v==="number"&&Number.isFinite(v)&&v>=0&&v<=1e12;
-  const reserves=(Array.isArray(raw?.reserves)?raw.reserves:[]).slice(0,1000).filter(x=>x&&typeof x.ticker==="string"&&isTicker(x.ticker)&&amount(x.amount)&&(x.siteId===""||id(x.siteId))).map(x=>({siteId:x.siteId,ticker:x.ticker,amount:x.amount}));
-  const plans=(Array.isArray(raw?.plans)?raw.plans:[]).slice(0,100).filter(x=>x&&id(x.id)&&id(x.siteId)&&id(x.storeId)&&id(x.shipId)&&["load","unload"].includes(x.direction)&&typeof x.ticker==="string"&&isTicker(x.ticker)&&amount(x.amount)&&x.amount>0&&Number.isFinite(x.at)&&x.at>0&&x.at<=8640000000000000).map(x=>({id:x.id,siteId:x.siteId,storeId:x.storeId,shipId:x.shipId,direction:x.direction,ticker:x.ticker,amount:x.amount,at:x.at,snapshot:id(x.snapshot)||null}));
-  return {reserves:[...new Map(reserves.map(x=>[JSON.stringify([x.siteId,x.ticker]),x])).values()],plans:[...new Map(plans.map(x=>[x.id,x])).values()]};
 }
 
 // ---- Backup ----

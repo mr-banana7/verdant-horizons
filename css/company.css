@@ -1,0 +1,21 @@
+/* ---- Lists (Planner, Profili, Bilancio) ---- */
+.plan-list { display: grid; gap: 8px; margin-top: 12px; }
+.plan-entry { padding: 11px; border: 1px solid #3b5a75; border-radius: 5px; background: #1a3048; font-size: 0.85rem; overflow-wrap: anywhere; }
+.plan-entry strong { color: #f1c36a; }
+.plan-entry small { margin: 3px 0 0; }
+.plan-entry .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.plan-entry .row > span { flex: 1 1 220px; min-width: 160px; }
+.plan-entry button { flex: 0; min-width: unset; padding: 7px 9px; font-size: 0.74rem; }
+.plan-entry .row > button { flex: 0 0 auto; width: auto; min-width: 92px; white-space: nowrap; overflow-wrap: normal; word-break: keep-all; }
+.plan-alert { border-color: #c46a5b; background: #3c2935; }
+.plan-good { border-color: #497c65; }
+.plan-status-bad { color: #ffb7aa; }
+.plan-status-good { color: #aaff72; }
+#plannerView .panel > .panel, #profilesView .panel > .panel { margin: 12px 0; padding: 12px; }
+#plannerView input:not([type="checkbox"]), #profilesView input { margin-bottom: 9px; }
+#plannerView .panel > .panel.custom-recipe { margin: 8px 0 14px; }
+.custom-recipe input[type="checkbox"] { width: auto; margin-right: 6px; }
+#planRecipeCount { margin-top: 4px; }
+#planCustomFields[hidden] { display: none; }
+.profile-actions { margin-bottom: 6px; }
+

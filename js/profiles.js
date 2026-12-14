@@ -7,32 +7,8 @@ import { $, escapeHTML, isTicker, saveBlob } from "./util.js";
 
 const MAX_BACKUP_BYTES = 2e6;
 
-// Name of the profile shown in the form ("" = a new profile is being created).
-let editing = "";
-
-function showEditing() {
-  $("profileEditHint").textContent = editing
-    ? `Stai modificando «${editing}». Se cambi il nome, il profilo viene rinominato e scorte, code e scenari lo seguono. Per un'altra azienda usa «Nuovo profilo».`
-    : "Nuovo profilo: compila i campi e premi «Salva profilo».";
-}
-
-/** Show a profile in the edit form. */
-export function fillProfileForm(p) {
-  editing = p.name;
-  $("profileName").value = p.name;
-  $("profilePlanet").value = p.planet || "";
-  $("profileBuildings").value = p.buildings || "";
-  $("profileWatch").value = (p.watch || []).join(", ");
-  $("profileFioUser").value = p.fioUser || "";
-  showEditing();
-}
-
-function newProfile() {
-  editing = "";
-  for (const id of ["profileName", "profilePlanet", "profileBuildings", "profileWatch", "profileFioUser"]) $(id).value = "";
-  showEditing();
-  $("profileName").focus();
-}
+import { editing, setEditing, showEditing, fillProfileForm, newProfile } from "./profile-form.js";
+export { fillProfileForm } from "./profile-form.js";
 
 function saveProfile() {
   const name = $("profileName").value.trim();
@@ -54,7 +30,7 @@ function saveProfile() {
   profile ??= sameName;
   if (profile) Object.assign(profile, fields);
   else db.profiles.push((profile = { name, ...fields }));
-  editing = profile.name;
+  setEditing(profile.name);
   showEditing();
   setActiveProfile(profile.name);
 }

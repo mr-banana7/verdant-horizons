@@ -1,0 +1,83 @@
+/* ==== v39: market list ==== */
+.market-list { display: grid; gap: 4px; margin-top: 4px; }
+.list-head { margin: 10px 0 2px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #91b1c6; }
+.market-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 10px; /* M40: righe dei materiali più piccole (erano 10px 12px, 0.9rem) */
+  border: 1px solid #35526d;
+  border-radius: 6px;
+  background: #1a3048;
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  box-shadow: none;
+}
+.mr-name { display: flex; flex-direction: column; min-width: 0; }
+.mr-name b { color: #f1c36a; }
+.mr-name small, .mr-price small { margin: 0; font-size: 0.68rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mr-price { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chg { font-style: normal; font-size: 0.72rem; color: var(--note); }
+.chg.up { color: #8be28b; }
+.chg.down { color: #ff9b8f; }
+.my-material-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; }
+.my-material-grid .market-row { min-width:0; flex-direction:column; align-items:stretch; gap:4px; padding:6px; }
+.my-material-grid .mr-price { align-items:flex-start; white-space:normal; overflow-wrap:anywhere; }
+.my-material-grid .mr-price small, .my-material-grid .mr-name small { white-space:normal; overflow-wrap:anywhere; }
+.watch-list { display: grid; gap: 6px; font-size: 0.85rem; }
+
+/* ==== v39: material sheet ==== */
+.material-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.material-ticker { font-size: 1.6rem; font-weight: 850; letter-spacing: 0.04em; color: #f1c36a; }
+.star-button { white-space: nowrap; }
+.star-button[aria-pressed="true"] { color: var(--orange); border-color: var(--orange); }
+.rank-table { overflow-x: auto; }
+.rank-table table { font-size: 0.84rem; }
+.rank-table td, .rank-table th { padding: 8px 6px; vertical-align: top; }
+.rank-table small { display: inline; margin: 0; font-size: 0.7rem; }
+.rank-table small.conv { display: block; }
+.rank-table td.best { color: #8be28b; font-weight: 700; }
+.rank-table tr.current td:first-child b { color: var(--orange); }
+#comparison { display: grid; gap: 4px; margin-top: 6px; }
+.mini-recipe { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid #2c4560; font-size: 0.84rem; }
+.pos { color: #8be28b; }
+.neg { color: #ff9b8f; }
+.worker-risk { color: var(--orange); }
+.command-list { display: grid; gap: 6px; }
+.command {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid #35526d;
+  background: #13243a;
+  color: var(--text);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: left;
+  box-shadow: none;
+}
+.command code { font-size: 0.95rem; color: #f1c36a; }
+.command small { margin: 0; font-size: 0.72rem; }
+.tk {
+  display: inline;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: #69d2f3;
+  font-size: inherit;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  text-decoration: underline dotted;
+  box-shadow: none;
+}
+
