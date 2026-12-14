@@ -46,6 +46,7 @@
         </section>
         <section class="panel">
           <div class="panel-title"><b>Prossime scadenze</b><button id="homeFioRefresh" type="button" class="small-button">Aggiorna da FIO</button></div>
+          <div id="homeInventory" class="mini"></div>
           <div id="homeQueues" class="home-detail">Importa l'azienda da FIO per vedere le code.</div>
         </section>
         <section class="panel">
@@ -62,6 +63,7 @@
       <div id="marketsView" class="none" data-title="Mercati" data-tab="marketsView" data-toolbar>
         <section class="panel">
           <input id="filter" type="search" placeholder="Cerca materiale: BEA, Water, Rations…" aria-label="Cerca materiale" />
+          <div id="marketInventory" class="mini"></div>
           <div id="marketList" class="market-list"><div class="muted-box">Nessun dato caricato.</div></div>
         </section>
         <!-- Market details -->
@@ -188,6 +190,7 @@
             <b>Code reali da FIO</b>
             <label>Base<select id="queueBase"></select></label>
             <div id="fioQueuesMeta" class="hint">Importa l'azienda da FIO in Profili per vedere code e scorte reali.</div>
+            <div id="queueInventory" class="mini"></div>
             <div id="fioQueues" class="plan-list"></div>
           </section>
       </div>
@@ -198,6 +201,7 @@
           <button type="button" class="secondary more-item" data-nav="bilancioView">▤ <span>Bilancio<small>Previsione economica da FIO</small></span></button>
           <button type="button" class="secondary more-item" data-nav="planningView">▧ <span>Pianificazione aziendale<small>Scenario economico manuale</small></span></button>
           <button type="button" class="secondary more-item" data-nav="profilesView">▣ <span>Profili e FIO<small>Azienda, collegamento FIO, backup</small></span></button>
+          <button type="button" class="secondary more-item" data-nav="warehousesView">▦ <span>Magazzini<small>Scorte, riserve, eccedenze e piani</small></span></button>
           <button type="button" class="secondary more-item" data-nav="shipsView">🚀 <span>Navi<small>Condizione, posizione e volo in corso</small></span></button>
           <button type="button" class="secondary more-item" data-nav="structuresView">⚙ <span>Strutture<small>Condizione, età e riparazioni degli edifici</small></span></button>
           <button type="button" class="secondary more-item" data-nav="notifyView">🔔 <span>Notifiche<small>Code in scadenza e alert di prezzo</small></span></button>
@@ -215,6 +219,47 @@
       </div>
 
       <!-- Navi (M28) -->
+      <div id="warehousesView" class="none" data-title="Magazzini" data-tab="moreView" data-back="moreView">
+        <section class="panel">
+          <b>Inventari FIO e previsione locale</b>
+          <button type="button" id="warehouseRefresh">Aggiorna da FIO</button>
+          <label>Azienda<select id="warehouseProfile"></select></label>
+          <label>Base<select id="warehouseBase"></select></label>
+          <label>Magazzino<select id="warehouseStore"></select></label>
+          <div class="mini" id="warehouseMeta"></div>
+          <div id="warehouseLoads"></div>
+          <div id="warehouseValue"></div>
+          <label>Orizzonte (giorni)<select id="warehouseDays"><option value="1">1</option><option value="3">3</option><option value="7" selected>7</option><option value="14">14</option></select></label>
+          <label>Scenario<select id="warehouseScenario"><option value="baseline">Senza piani</option><option value="plans">Con piani condizionali</option></select></label>
+          <label>Cerca materiale<input id="warehouseFilter" type="search" placeholder="Ticker o nome"></label>
+          <label>Ordina per<select id="warehouseSort"><option value="ticker">Ticker</option><option value="amount">Quantità</option><option value="weight">Peso</option><option value="volume">Volume</option><option value="bid">Valore Bid</option><option value="ask">Valore Ask</option></select></label>
+          <div id="warehouseAllocation"></div>
+          <div id="warehouseItems"></div>
+          <p class="micro-note">Valore indicativo al Bid e costo di riacquisto all’Ask del mercato selezionato, non ricavo garantito né patrimonio. Fabbisogni dagli eventi M71 e prelievi prudenziali, non consumo medio. Nessuna vendita automatica.</p>
+        </section>
+        <section class="panel" id="warehouseReservesPanel">
+          <b>Riserve minime aggiuntive</b>
+          <label>Ambito<select id="reserveBase"></select></label>
+          <label>Materiale<input id="reserveTicker" maxlength="16" placeholder="RAT"></label>
+          <label>Quantità minima<input id="reserveAmount" type="number" min="0" step="any" value="0"></label>
+          <button type="button" id="reserveSave">Salva riserva</button>
+          <div id="reserveMessage" class="mini"></div><div id="reserveList"></div>
+          <p class="micro-note">La riserva globale vale per ogni base; una riserva locale, anche zero, la sostituisce per quel materiale.</p>
+        </section>
+        <section class="panel" id="warehousePlansPanel">
+          <b>Piani manuali di carico/scarico</b>
+          <label>Nave<select id="transferShip"></select></label>
+          <label>Base e magazzino<select id="transferStore"></select></label>
+          <label>Operazione<select id="transferDirection"><option value="load">Carico: magazzino → nave</option><option value="unload">Scarico: nave → magazzino</option></select></label>
+          <label>Materiale<input id="transferTicker" maxlength="16" placeholder="RAT"></label>
+          <label>Quantità<input id="transferAmount" type="number" min="0" step="any"></label>
+          <label>Orario ipotetico<input id="transferAt" type="datetime-local"></label>
+          <div id="transferFlight" class="mini"></div>
+          <div class="row"><button id="transferPreview" type="button" class="secondary">Anteprima</button><button id="transferSave" type="button">Salva piano</button><button id="transferCancel" type="button" class="secondary">Annulla modifica</button></div>
+          <div id="transferMessage" class="mini"></div><div id="transferList"></div>
+          <p class="micro-note">Nessuna azione in gioco. Gli arrivi non sono scarichi; la posizione e l’associazione volo-nave non sono garantite. Dopo un nuovo import o un orario trascorso, il piano non viene applicato finché non riconfermato.</p>
+        </section>
+      </div>
       <div id="shipsView" class="none" data-title="Navi" data-tab="moreView" data-back="moreView">
         <section class="panel">
           <div class="row fio-queue-actions">
@@ -231,6 +276,7 @@
         <section class="panel">
           <label>Base<select id="structBase"></select></label>
           <div id="structMeta" class="hint"></div>
+          <button type="button" class="secondary" data-nav="warehousesView">Scorte e materiali per riparazioni</button>
           <div id="structResults"></div>
           <p class="micro-note">Condizione ed età sono dati di FIO; nessun avviso di soglia. I materiali sono quelli che FIO indica per la riparazione.</p>
         </section>
@@ -243,6 +289,7 @@
           <label>Profilo aziendale<select id="autoProfile"></select></label><div id="autoProfileHint" class="hint"></div>
           <div id="dashAutoMeta" class="hint"></div>
           <div id="dashAuto"></div>
+          <div id="balanceInventory"></div>
           <p class="micro-note">Il margine medio giornaliero a regime assume la configurazione produttiva mantenuta (anche ordini finiti). Previsione condizionata alla disponibilità dei materiali produttivi: non garantisce gli avvii. Le prossime 24 h misurano il periodo, non rendimento a regime. Costi lavoratori stimati, non prelievi effettivi.</p>
           <details class="info"><summary>ⓘ Ipotesi del bilancio</summary><p class="micro-note">Valore economico degli output al Bid, non vendite o ricavi di cassa; input all'Ask, valuta Exchange. Margine operativo produttivo stimato, non utile complessivo: esclusi carburante, viaggi, riparazioni e commissioni. Un ciclo lungo senza completamenti nelle 24 h può dare valore output zero pur essendo redditizio. Regime: capacità FIO e mix osservato pesato per durata; nessun bonus riapplicato. Previsione 24 h: input agli avvii, output ai completamenti, input già impegnati separati. Residuo finito non normalizzato; costo lavoratori residuo non determinabile. Vincoli scorte: ipotesi prudenziale, non blocco certo; arrivo nave non equivale a scarico. Lavoratori: riferimento teorico completo all'Ask, inclusi i lussi; costo stimato a fabbisogno pieno solo per bisogni al 100%. Fabbisogni teorici su 24 h per materiale, anche a linee ferme. Prelievi interi arrotondati per eccesso e intervallo regolare prolungabile; fase e ritardo esatto ignoti. Le spunte e lo scenario manuale non influiscono.</p></details>
         </section>
