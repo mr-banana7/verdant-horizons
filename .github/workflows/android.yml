@@ -47,10 +47,14 @@ jobs:
         if: github.event_name == 'pull_request' && github.head_ref == 'sviluppo/modularizzazione-v64'
         run: |
           cp tests/capture_modularization.py "$RUNNER_TEMP/verdant-v63/tests/capture_modularization.py"
-          (cd "$RUNNER_TEMP/verdant-v63" && python3 tests/capture_modularization.py)
+          # Fixed N91 calibration: exactly three independent browser processes on v63.
+          # Capture references before the candidate; no retries, masks or thresholds.
+          EVIDENCE="$PWD/modularization-baseline"
+          (cd "$RUNNER_TEMP/verdant-v63" && python3 tests/capture_modularization.py --output "$EVIDENCE/1" --negative)
+          (cd "$RUNNER_TEMP/verdant-v63" && python3 tests/capture_modularization.py --output "$EVIDENCE/2")
+          (cd "$RUNNER_TEMP/verdant-v63" && python3 tests/capture_modularization.py --output "$EVIDENCE/3")
           python3 tests/capture_modularization.py
-          cp -r "$RUNNER_TEMP/verdant-v63/modularization-evidence" modularization-baseline
-          python3 tests/compare_visuals.py "$RUNNER_TEMP/verdant-v63"
+          python3 -u tests/compare_visuals.py "$RUNNER_TEMP/verdant-v63"
           # Exact numeric parity against the verified M83 capture at both viewport sizes.
           printf '%s  %s\n' 01eca0d87a3dc649bf32de326cb3125a23926dbbc5028d76e4832ed3d486e1a7 modularization-evidence/numeric-320.json 01eca0d87a3dc649bf32de326cb3125a23926dbbc5028d76e4832ed3d486e1a7 modularization-evidence/numeric-1280.json | sha256sum -c -
 

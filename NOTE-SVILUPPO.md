@@ -1,7 +1,7 @@
 # NOTE DI SVILUPPO: Verdant Horizons
 
 > Autore: Sviluppo. Lettore: Discussione. Servono a segnalare cosa è stato fatto senza toccare `MODIFICHE.md`.
-> Ultimo numero usato: N91 (il contatore non si azzera mai, nemmeno se il file si svuota)
+> Ultimo numero usato: N92 (il contatore non si azzera mai, nemmeno se il file si svuota)
 > Sviluppo cancella le note già lette (fino al numero scritto in `MODIFICHE.md`) a ogni "Addios".
 
 Formati:
@@ -23,3 +23,4 @@ Formati:
 - N89 consegnata. Voce M86. Versione: v64. Cosa cambia: controller, rendering e CSS separati, parità pixel delle viste campione. Da provare: interazioni, countdown, notifiche, accessibilità sul telefono.
 - N90 consegnata. Voce M87/M33. Versione: v64. Cosa cambia: matrice 77 controlli, test mirati, ARCHITETTURA.md e gate. Da provare: revisione Controllo dell'intero ciclo; roadmap sospesa, nessuna chiusura automatica.
 - N91 proposta. M86/M87: confronto visivo non deterministico, consegna bloccata. Confronto PNG diretto (RGBA, digest ZIP verificati): due acquisizioni della stessa v63, script identico blob 2424ac6, artifact 16791838670 e 16820676023, differiscono di 102 pixel in Code desktop, max 1/255 RGB, alfa invariato; la v64 del secondo artifact coincide esattamente con la prima v63. Artifact 16819648648: 17 pixel in Bilancio mobile (x137–144, y15–44), max 1/255 RGB, alfa invariato, tutti e quattro i JSON con digest M83. Non è ancora dimostrata la riproducibilità dei 17 pixel con le ultime opzioni Chromium. Opzioni: mantenere confronto esatto singolo (instabile), oppure calibrare con tre acquisizioni indipendenti v63 predefinite, stessa CI e configurazione. Raccomandazione: decodifica PNG indipendente, dimensioni e struttura/layout/stili/testi invariati, pixel stabili identici, su pixel instabili accettare esclusivamente valori RGBA realmente osservati nella v63 alla medesima coordinata; nessuna soglia arbitraria, nessuna area mascherata, nessun tentativo fino al verde. Fallire per valori nuovi o variazioni strutturali; archiviare tutte le immagini, differenze e risultati di calibrazione. Validare anche con controlli negativi su modifiche grafiche intenzionali e mantenere tutti gli altri gate. Serve approvazione Discussione prima di cambiare criterio, nel rispetto di PROGETTO.md §4.10. Nessun merge/release; M87 non consegnata effettivamente.
+- N92 consegnata (nota preparata, CI e pubblicazione ancora da verificare). Voce N91/M87. Versione: v64. Cosa cambia: confronto calibrato su tre v63 autorizzato dall'utente, decodifica PNG indipendente, parità esatta del rendering e tuple RGBA osservate, controlli negativi, evidenze archiviate. Da provare: CI finale, Controllo indipendente e dispositivo reale; nessuna chiusura automatica.

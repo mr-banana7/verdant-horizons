@@ -2,6 +2,7 @@
 Non appartiene al glob test_*.py: i 77 controlli originali restano immutati.
 Uso: python3 tests/capture_modularization.py (stesso ambiente della suite).
 """
+import argparse
 import functools
 import http.server
 import json
@@ -11,8 +12,12 @@ from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
 import fixtures
 
-OUT = Path("modularization-evidence")
-OUT.mkdir(exist_ok=True)
+parser = argparse.ArgumentParser()
+parser.add_argument("--output", type=Path, default=Path("modularization-evidence"))
+parser.add_argument("--negative", action="store_true")
+args = parser.parse_args()
+OUT = args.output
+OUT.mkdir(parents=True, exist_ok=True)
 CLOCK = "2026-11-18T21:30:00+01:00"
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -64,6 +69,44 @@ def nav(page, view):
     else:
         page.click(f'.tabbar [data-nav="{view}"]')
     expect(page.locator("#" + view)).to_be_visible()
+
+# Compare semantic rendering independently of rasterization, including visible
+# DOM order, computed style, geometry, text, controls and generated content.
+def save_state(page, path):
+    state = page.evaluate("""() => {
+      const styles = [], styleIds = new Map(), nodes = [];
+      const normal = v => typeof v === 'string' ? v.replaceAll(location.origin + '/', '/') : v;
+      const styleId = s => {
+        const values = Array.from(s, k => [k, normal(s.getPropertyValue(k))]);
+        const key = JSON.stringify(values);
+        if (!styleIds.has(key)) { styleIds.set(key, styles.length); styles.push(values); }
+        return styleIds.get(key);
+      };
+      const box = r => [r.x,r.y,r.width,r.height];
+      const visit = (el, parent) => {
+        const s = getComputedStyle(el);
+        if (s.display === 'none' || el.matches('script,style,link,meta,template')) return;
+        const id = nodes.length;
+        const attrs = Array.from(el.attributes, a => [a.name,normal(a.value)]).sort((a,b)=>a[0].localeCompare(b[0]));
+        const pseudo = ['::before','::after','::marker'].map(p => {
+          const ps = getComputedStyle(el,p);
+          return ps.content === 'none' || (ps.content === 'normal' && p !== '::marker') ? null : styleId(ps);
+        });
+        const form = el.matches('input,select,textarea,button,option') ?
+          {value:el.value,checked:el.checked??null,selected:el.selected??null,disabled:el.disabled??null} : null;
+        nodes.push({parent,tag:el.localName,attrs,style:styleId(s),pseudo,
+          rect:box(el.getBoundingClientRect()), rects:Array.from(el.getClientRects(),box),
+          scroll:[el.scrollWidth,el.scrollHeight,el.scrollLeft,el.scrollTop],
+          text:Array.from(el.childNodes).filter(n=>n.nodeType===3).map(n=>n.nodeValue),
+          form});
+        for (const child of el.children) visit(child,id);
+      };
+      visit(document.body,-1);
+      return {viewport:[innerWidth,innerHeight],document:[document.documentElement.scrollWidth,
+        document.documentElement.scrollHeight,scrollX,scrollY],nodes,styles};
+    }""")
+    path.write_text(json.dumps(state, ensure_ascii=False, sort_keys=True,
+                               separators=(",",":"))+"\n", encoding="utf-8")
 
 with sync_playwright() as p:
     # Only evidence capture: fix the raster/compositor path for both revisions.
@@ -133,9 +176,20 @@ with sync_playwright() as p:
               await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
             }""")
             page.wait_for_timeout(150)
+            save_state(page, OUT / f"{width}-{view}.render.json")
             page.screenshot(path=str(OUT / f"{width}-{view}.png"), full_page=True, animations="disabled")
+            # Deliberate CSS regression, in memory only, never in reference images.
+            if args.negative and width == 320 and view == "dashboardView":
+                negative = OUT / "negative"
+                negative.mkdir(exist_ok=True)
+                style = page.add_style_tag(content="#exchange { background: #ff00ff !important; border: 3px solid #00ff00 !important; }")
+                page.wait_for_timeout(150)
+                save_state(page, negative / f"{width}-{view}.render.json")
+                page.screenshot(path=str(negative / f"{width}-{view}.png"), full_page=True, animations="disabled")
+                style.evaluate("(el) => el.remove()")
+                page.wait_for_timeout(150)
         assert not errors, errors
         ctx.close()
     browser.close()
 server.shutdown()
-print("Evidenze M83: 12 PNG e 2 JSON")
+print(f"Evidenze M83/N91: 12 PNG, 12 stati rendering e 2 JSON numerici in {OUT}")
