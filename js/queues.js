@@ -170,6 +170,14 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
         (candidates.length === 1 ? candidates[0] : null) || only ||
         (s.AddressableId ? baseFor(s.AddressableId, s.Name) : null);
       if (!b) continue;
+      // M38: these identifiers, loads, capacities and unit dimensions were verified on /storage.
+      b.stores ??= [];
+      const nonnegative=v=>typeof v==="number"&&Number.isFinite(v)&&v>=0?v:null;
+      const id=typeof s.StorageId==="string"&&s.StorageId?s.StorageId:null;
+      if(id&&b.stores.some(x=>x.id===id)){b.stocksObservationComplete=false;continue;}
+      b.stores.push({id,seenAt:fioTime(s.Timestamp),weight:nonnegative(s.WeightLoad),weightCapacity:nonnegative(s.WeightCapacity),
+        volume:nonnegative(s.VolumeLoad),volumeCapacity:nonnegative(s.VolumeCapacity),
+        units:(Array.isArray(s.StorageItems)?s.StorageItems:[]).filter(i=>isTicker(code(i?.MaterialTicker))).map(i=>({ticker:code(i.MaterialTicker),weight:nonnegative(i.MaterialWeight),volume:nonnegative(i.MaterialVolume)}))});
       b.stocksKnown = true;
       const items = parts(s.StorageItems);
       b.stocksObservationComplete = b.stocksObservationComplete !== false &&
@@ -277,52 +285,120 @@ export function simulateLine(line, now, observedAt = null) {return productionEve
  * Reports the first shortage of each material. It does not know about orders added in the game
  * after the last FIO update.
  */
-export function stockWarnings(base, now, since) {
-  if (!base.stocksKnown) return [];
-  const drain = new Map(); // ticker -> pessimistic whole-unit batches per regular 24 h
-  for (const t of base.workers?.types || [])
-    for (const n of t.population===0?[]:t.needs || []) if (Number.isFinite(n.perInterval) && n.perInterval > 0) drain.set(n.ticker, (drain.get(n.ticker) || 0) + Math.ceil(n.perInterval));
-  const run = (withWorkers) => {
-    const events = [];
-    for (const line of base.lines)
-      for (const it of simulateLine(line, now, since)) {
-        if (it.uncertain) continue;
-        if (it.end > since) events.push({ t: it.end, kind: 0, it, line });
-        if (!it.fio && it.start >= since) events.push({ t: it.start, kind: 1, it, line });
-      }
-    events.sort((a, b) => a.t - b.t || a.kind - b.kind); // at the same time products come in before inputs go out
-    const stocks = { ...base.stocks };
-    const seen = new Set();
-    const warnings = [];
-    let previousMaxDraws = 0;
-    for (const e of events) {
-      // Pessimistic regular-cycle scenario; exceptional events not modelled.
-      if (withWorkers && e.t >= since) {
-        const maxDraws = Math.floor((e.t - since) / WORKER_INTERVAL_MS) + 1;
-        const additional = Math.max(0, maxDraws - previousMaxDraws);
-        for (const [ticker, amount] of drain) if (stocks[ticker] > 0) stocks[ticker] = Math.max(0, stocks[ticker] - amount * additional);
-        previousMaxDraws = maxDraws;
-      }
-      if (e.kind === 0) {
-        for (const p of e.it.order.outputs) stocks[p.ticker] = (stocks[p.ticker] || 0) + p.amount;
-        continue;
-      }
-      for (const p of e.it.order.inputs) {
-        const have = stocks[p.ticker] || 0;
-        if (have + 1e-8 < p.amount && !seen.has(p.ticker)) {
-          if (e.t >= now) seen.add(p.ticker);
-          if (e.t >= now) warnings.push({ line: e.line, order: e.it.order, ticker: p.ticker, at: e.t, missing: p.amount - have });
-        }
-        stocks[p.ticker] = Math.max(0, have - p.amount);
+// M71: project shared M49 events from the stock observation, without manufacturing
+// transfers, negative stocks or a restart time. Scheduled and constrained are independent
+// scenarios; a constrained interruption invalidates subsequent starts on that line.
+export function forecastBase(base, now, since, {horizon=now+14*WORKER_INTERVAL_MS, constrained=false, withWorkers=true}={}) {
+  const issues=new Set(), events=[], warnings=[], limits=[], completed=[], started=[], blocked=new Set(), skipped=new Set();
+  const stores=base.stores||[], store=stores.length===1?stores[0]:null;
+  const stockAt=store?.seenAt;
+  const anchor=Number.isFinite(stockAt)&&stockAt<=now?stockAt:since;
+  const stocks={...base.stocks};
+  const known=base.stocksKnown===true;
+  if(!known||base.stocksObservationComplete!==true)issues.add("scorte assenti o incomplete");
+  if(!Number.isFinite(stockAt)||stockAt>now)issues.add("timestamp magazzino ignoto: riferimento import (stima)");
+  else if(now-stockAt>OLD_SNAPSHOT_MS)issues.add("scorte FIO vecchie");
+  if(stores.length!==1||!store?.id)issues.add("capacità per singolo magazzino non determinabile");
+  const unit=new Map(), conflicts=new Set();
+  for(const x of stores.flatMap(s=>s.units||[])){
+    const old=unit.get(x.ticker);
+    if(old&&(old.weight!==x.weight||old.volume!==x.volume))conflicts.add(x.ticker);
+    else unit.set(x.ticker,x);
+  }
+  for(const t of conflicts)unit.delete(t);
+  const load={weight:store?.weight??null,volume:store?.volume??null};
+  const capacity={weight:store?.weightCapacity??null,volume:store?.volumeCapacity??null};
+  const flagged=new Set();
+  const checkCapacity=(at)=>{
+    for(const k of ["weight","volume"]){
+      if(load[k]===null||capacity[k]===null){issues.add("peso/volume o capacità non determinabili");continue;}
+      if(load[k]>capacity[k]+1e-8&&!flagged.has(k)){flagged.add(k);limits.push({dimension:k,at,load:load[k],capacity:capacity[k],classification:"condizionale"});}
+    }
+  };
+  const change=(ticker,delta)=>{
+    if(!delta)return;
+    stocks[ticker]=Math.max(0,(stocks[ticker]||0)+delta);
+    for(const k of ["weight","volume"]){
+      const u=unit.get(ticker)?.[k];
+      if(load[k]===null||!Number.isFinite(u)){load[k]=null;issues.add("dimensioni unitarie mancanti");}
+      else {load[k]+=u*delta;if(load[k]<-1e-6){load[k]=null;issues.add("carico FIO incoerente con variazioni");}else load[k]=Math.max(0,load[k]);}
+    }
+  };
+  const need=(parts)=>{
+    const total=new Map();
+    for(const p of parts)if(p.amount>0)total.set(p.ticker,(total.get(p.ticker)||0)+p.amount);
+    return total;
+  };
+  const warned=new Set();
+  const shortage=(ticker,amount,at,line=null,order=null,worker=false)=>{
+    if(at>=now&&!warned.has(ticker+":"+worker)){
+      warned.add(ticker+":"+worker);
+      warnings.push({ticker,at,line,order,missing:amount,worker,classification:"condizionale"});
+    }
+  };
+  if(!Number.isFinite(anchor)||anchor>now||!Number.isFinite(horizon)||horizon<now)return {stocks,load,capacity,issues:["orizzonte o rilevazione non determinabili"],warnings,limits,completed,started,events,blocked:[],partial:true};
+  checkCapacity(anchor);
+  for(const line of base.lines){
+    const p=productionEvents(line,now,horizon,since);
+    if(p.ambiguous||p.uncertainActive||p.truncated||p.flags.unknown||line.ordersKnown!==true||line.fioOrders!==line.orders.length||line.capacityKnown!==true||!Number.isFinite(line.efficiency))issues.add("eventi produttivi incompleti o incerti");
+    for(const it of p.items){
+      if(it.uncertain||it.order.partsIncomplete){issues.add("ordine non determinabile");continue;}
+      if(it.end>anchor&&it.end<=horizon)events.push({t:it.end,kind:0,it,line});
+      if(!it.fio&&it.start>=anchor&&it.start<=horizon)events.push({t:it.start,kind:2,it,line});
+      if(!it.fio&&it.start<anchor&&it.end>anchor)issues.add("avvio stimato precedente alla rilevazione scorte");
+    }
+  }
+  const drain=new Map();
+  if(withWorkers){
+    if(!base.workers||base.workers.incomplete||base.workers.types?.some(t=>!demandComplete(t)))issues.add("fabbisogni lavoratori incompleti");
+    for(const t of base.workers?.types||[])for(const n of t.population===0?[]:t.needs||[])if(Number.isFinite(n.perInterval)&&n.perInterval>0)drain.set(n.ticker,(drain.get(n.ticker)||0)+Math.ceil(n.perInterval));
+    if(drain.size)issues.add("prelievi a lotti prudenziali, fase e consumi effettivi ignoti");
+    if(drain.size)for(let t=anchor;t<=horizon;t+=WORKER_INTERVAL_MS)events.push({t,kind:1});
+  }
+  events.sort((a,b)=>a.t-b.t||a.kind-b.kind);
+  for(let i=0;i<events.length;){
+    const at=events[i].t, group=[];
+    while(i<events.length&&events[i].t===at)group.push(events[i++]);
+    // Output before inputs at equal timestamps: conditional convention, not a game guarantee.
+    for(const e of group.filter(e=>e.kind===0)){
+      if(skipped.has(e.it)||(constrained&&blocked.has(e.line)&&!e.it.fio&&e.it.start>=anchor&&!started.some(x=>x.it===e.it)))continue;
+      completed.push(e);
+      if(known)for(const p of e.it.order.outputs)change(p.ticker,p.amount);
+    }
+    checkCapacity(at);
+    for(const e of group.filter(e=>e.kind===1))if(known)for(const [ticker,amount] of drain){
+      const have=stocks[ticker]||0;
+      if(have+1e-8<amount)shortage(ticker,amount-have,at,null,null,true);
+      change(ticker,-Math.min(have,amount));
+    }
+    const starts=group.filter(e=>e.kind===2);
+    // Shared inputs for simultaneous starts: don't select an arbitrary winner.
+    const eligible=starts.filter(e=>!constrained||!blocked.has(e.line));
+    const total=need(eligible.flatMap(e=>e.it.order.inputs));
+    const insufficient=new Set([...total].filter(([ticker,amount])=>known&&(stocks[ticker]||0)+1e-8<amount).map(([ticker])=>ticker));
+    for(const e of eligible){
+      for(const [ticker,amount] of need(e.it.order.inputs))if(insufficient.has(ticker))shortage(ticker,Math.max(0,total.get(ticker)-(stocks[ticker]||0)),at,e.line,e.it.order);
+      if(constrained&&(!known||base.stocksObservationComplete!==true||e.it.order.inputs.some(p=>insufficient.has(p.ticker)))){
+        blocked.add(e.line);skipped.add(e.it);issues.add("avvio non dimostrabile: esito e ripresa successivi incerti");
       }
     }
-    return warnings;
-  };
-  const withWorkers = run(true);
-  if (!drain.size) return withWorkers.map((w) => ({ ...w, workerNeed: false }));
-  const without = run(false);
-  // workerNeed: the material is one the workers use (M24: only then the label mentions them).
-  return withWorkers.map((w) => ({ ...w, workerNeed: drain.has(w.ticker), byWorkers: !without.some((x) => x.ticker === w.ticker && x.order === w.order) }));
+    for(const e of starts){
+      if(constrained&&blocked.has(e.line)){skipped.add(e.it);continue;}
+      started.push(e);
+      if(known)for(const [ticker,amount] of need(e.it.order.inputs))change(ticker,-Math.min(stocks[ticker]||0,amount));
+    }
+    if(insufficient.size)issues.add("deficit di materiali: disponibilità solo ipotetica nello scenario programmato");
+    checkCapacity(at);
+  }
+  return {stocks,load,capacity,issues:[...issues],warnings,limits,completed,started,events,blocked:[...blocked],partial:issues.size>0};
+}
+
+export function stockWarnings(base, now, since) {
+  if(!base.stocksKnown)return [];
+  const withWorkers=forecastBase(base,now,since);
+  const without=forecastBase(base,now,since,{withWorkers:false});
+  const drain=new Set((base.workers?.types||[]).flatMap(t=>t.population===0?[]:(t.needs||[]).filter(n=>n.perInterval>0).map(n=>n.ticker)));
+  return withWorkers.warnings.filter(w=>!w.worker).map(w=>({...w,workerNeed:drain.has(w.ticker),byWorkers:!without.warnings.some(x=>!x.worker&&x.ticker===w.ticker&&x.order===w.order)}));
 }
 
 /**
