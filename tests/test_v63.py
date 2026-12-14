@@ -72,6 +72,7 @@ with sync_playwright() as p:
     page.select_option("#transferShip","cargo")
     page.select_option("#transferStore",'["A","a"]')
     page.fill("#transferTicker","RAT");page.fill("#transferAmount","2")
+    page.fill("#transferAt","2026-11-18T22:45")
     page.click("#transferPreview")
     expect(page.locator("#transferMessage")).to_contain_text("prima:")
     page.click("#transferSave")
