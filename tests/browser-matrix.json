@@ -1,0 +1,177 @@
+{
+  "baseline": "8b9ce59c3e7e5720e2cfb529c2168e364fc24161",
+  "total": 77,
+  "fixturesBlob": "9d91ddf1915dc270ee225567f17f02e97f071b95",
+  "domains": [
+    {
+      "name": "Aggiornamenti e rete",
+      "files": [
+        {
+          "file": "test_aggiornamenti.py",
+          "count": 3,
+          "baselineBlob": "2259aae0e66460c239374a730af506eda33f55b4",
+          "checks": [
+            "B01",
+            "B02",
+            "B03"
+          ]
+        },
+        {
+          "file": "test_rete.py",
+          "count": 1,
+          "baselineBlob": "7f76ab3cdf6794a6e8104e1a8af646107ec92a7d",
+          "checks": [
+            "B04"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Code, scadenze e previsioni",
+      "files": [
+        {
+          "file": "test_code_coda.py",
+          "count": 2,
+          "baselineBlob": "85cc5d531820330175eb76e25e32bbff26f8a756",
+          "checks": [
+            "B05",
+            "B06"
+          ]
+        },
+        {
+          "file": "test_code_stima.py",
+          "count": 5,
+          "baselineBlob": "f9c2d20f702270832c6a00ec805a5f9b532af0fe",
+          "checks": [
+            "B07",
+            "B08",
+            "B09",
+            "B10",
+            "B11"
+          ]
+        },
+        {
+          "file": "test_code_visto.py",
+          "count": 3,
+          "baselineBlob": "2f55deeb7bc293851f95cd53123e8339051fc64c",
+          "checks": [
+            "B12",
+            "B13",
+            "B14"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Notifiche, chiave e background",
+      "files": [
+        {
+          "file": "test_notifiche_chiave_background.py",
+          "count": 16,
+          "baselineBlob": "42950d86c08a75ede8ddeb3bcc01157527abb498",
+          "checks": [
+            "B15",
+            "B16",
+            "B17",
+            "B18",
+            "B19",
+            "B20",
+            "B21",
+            "B22",
+            "B23",
+            "B24",
+            "B25",
+            "B26",
+            "B27",
+            "B28",
+            "B29",
+            "B30"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Interfaccia, mercati e profili",
+      "files": [
+        {
+          "file": "test_v60.py",
+          "count": 8,
+          "baselineBlob": "8b53a48ee55634f568daad2b67819625626e0f5e",
+          "checks": [
+            "B31",
+            "B32",
+            "B33",
+            "B34",
+            "B35",
+            "B36",
+            "B37",
+            "B38"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Inventari, riserve e piani",
+      "files": [
+        {
+          "file": "test_v63.py",
+          "count": 5,
+          "baselineBlob": "7ec668aaf2aa2708a3f5f983f93c7aea3c2aaa1f",
+          "checks": [
+            "B39",
+            "B40",
+            "B41",
+            "B42",
+            "B43"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Economia e regressioni produttive",
+      "files": [
+        {
+          "file": "economia_v56.py",
+          "count": 34,
+          "baselineBlob": "053809533c0ddaf099084d8a903da421ce188da7",
+          "checks": [
+            "B44",
+            "B45",
+            "B46",
+            "B47",
+            "B48",
+            "B49",
+            "B50",
+            "B51",
+            "B52",
+            "B53",
+            "B54",
+            "B55",
+            "B56",
+            "B57",
+            "B58",
+            "B59",
+            "B60",
+            "B61",
+            "B62",
+            "B63",
+            "B64",
+            "B65",
+            "B66",
+            "B67",
+            "B68",
+            "B69",
+            "B70",
+            "B71",
+            "B72",
+            "B73",
+            "B74",
+            "B75",
+            "B76",
+            "B77"
+          ]
+        }
+      ]
+    }
+  ]
+}

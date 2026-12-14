@@ -29,3 +29,37 @@ test("economia: input espliciti, efficienza ponderata e ordine M60",()=>{
   const y=calcRecipe(r,{mode:"fio",fee:0,count:1,cycles:1},{bases,staff:{},choices:{},price:(t,s)=>s==="ask"?10:20});
   assert.equal(y.eff,1.75); assert.equal(y.workerCycleHours,4); assert.equal(y.margin,60); assert.equal(y.perHour,15); assert.equal(y.net,60);
 });
+
+import { rankRecipes, recipesForMaterial } from "../js/recipe-ranking.js";
+import { buildSnapshot, fioTime, readSatisfaction } from "../js/fio-snapshot.js";
+import { reserveFor } from "../js/inventory.js";
+
+test("normalizzazione FIO: timestamp, assenza e soddisfazione non dedotta",()=>{
+  assert.equal(fioTime("2026-11-18T20:30:00"), Date.parse("2026-11-18T20:30:00Z"));
+  assert.equal(fioTime("non-data"),null);
+  assert.deepEqual(readSatisfaction(undefined),{value:null,status:"assente"});
+  assert.deepEqual(readSatisfaction("1"),{value:null,status:"invalido"});
+  assert.deepEqual(readSatisfaction(0),{value:0,status:"valido"});
+  const snap=buildSnapshot([{siteId:"A",planet:"Alpha"}],{status:204},{status:200,data:[]},{status:204});
+  assert.equal(snap.bases[0].stocksKnown,false);
+  assert.equal(snap.bases[0].workers,null);
+  assert.deepEqual(snap.bases[0].lines,[]);
+  assert.equal(snap.storageStatus,204);
+});
+test("ricerca e ordinamento: produttori e consumatori separati",()=>{
+  const rows=[
+    {id:1,building:"FRM",name:"B",inputs:[{ticker:"H2O"}],outputs:[{ticker:"GRN"}],valid:true,perHour:2,complete:true},
+    {id:2,building:"FP",name:"A",inputs:[{ticker:"GRN"}],outputs:[{ticker:"RAT"}],valid:true,perHour:5,complete:true},
+    {id:3,building:"FRM",name:"C",inputs:[],outputs:[{ticker:"GRN"}],valid:true,perHour:7,complete:false}
+  ];
+  const by=rankRecipes(rows,new Map([["GRN","Grain"]]),"grn","","hour",x=>x);
+  assert.deepEqual(by.producers.map(r=>r.id),[3,1]);
+  assert.deepEqual(by.consumers.map(r=>r.id),[2]);
+  assert.equal(by.complete,2);
+  assert.deepEqual(recipesForMaterial("GRN",rows,x=>x).producers.map(r=>r.id),[3,1]);
+});
+test("riserva locale zero prevale su quella globale",()=>{
+  const reserves=[{siteId:"",ticker:"RAT",amount:5},{siteId:"A",ticker:"RAT",amount:0}];
+  assert.equal(reserveFor(reserves,"A","RAT"),0);
+  assert.equal(reserveFor(reserves,"B","RAT"),5);
+});

@@ -40,6 +40,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/verdant-v63"
           git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/verdant-v63"
           python3 tests/compatibility_modularization.py "$RUNNER_TEMP/verdant-v63"
+          python3 tests/check_architecture.py "$RUNNER_TEMP/verdant-v63"
 
       # M83–M87: evidence only on the technical PR; existing browser gate unchanged.
       - name: Acquisisci evidenze modularizzazione
@@ -69,7 +70,9 @@ jobs:
           cache: npm
 
       - name: Test mirati motori ES
-        run: node --test tests/engines.test.mjs
+        run: |
+          python3 tests/check_architecture.py
+          node --test tests/engines.test.mjs
 
       - uses: actions/setup-java@v6
         with:
