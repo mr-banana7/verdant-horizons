@@ -133,9 +133,38 @@ with sync_playwright() as p:
     assert balance_values()==initial_balance
     # M60 order multiplication uses the existing scenario control and keeps the open recipe.
     row=open_recipe("MCG")
+    page.set_viewport_size({"width":320,"height":844})
+    table=row.locator(".prod-margin-table")
+    expect(table).to_be_visible()
+    assert table.evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length")==3
+    assert row.locator(".prod-margin-table,.prod-parts,.recipe-card").evaluate_all("els=>els.every(e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().right<=innerWidth+1)")
+    order=row.locator("[data-order-economics]")
+    order.locator("summary").click()
+    expect(order.locator("[data-order-cycles]")).to_be_visible()
+    order.locator("[data-order-cycles]").fill("3")
+    order.locator("[data-order-cycles]").press("Tab")
+    expect(order).to_have_attribute("open","")
+    expect(order.locator("[data-order-output]")).to_have_text("30 MCG")
+    expect(page.locator("#prodCycles")).to_have_value("3")
+    order.locator("[data-order-cycles]").fill("1")
+    order.locator("[data-order-cycles]").press("Tab")
+    expect(order.locator("[data-order-output]")).to_have_text("10 MCG")
+    row.locator("[data-prod-assumptions] summary").click()
+    expect(row.locator("[data-worker-sim]")).to_be_visible()
+    page.fill("#prodSearch","")
+    page.select_option("#prodBuilding","BMP")
+    expect(page.locator("#prodResults .recipe-section")).to_have_count(1)
+    assert page.locator("#prodResults .recipe-row").count()>0
+    page.select_option("#prodBuilding","")
+    row=open_recipe("MCG")
+    page.set_viewport_size({"width":390,"height":844})
+    print("OK M72: tabella mobile, moltiplicatore locale, ipotesi e lista non duplicata")
     approx(num(row.locator("[data-gross-day]").inner_text()),gross(row)*24,.15)
     approx(num(row.locator("[data-net-day]").inner_text()),net(row)*24,.15)
     approx(num(row.locator("[data-gross-unit]").inner_text()),full_gross/10)
+    order=row.locator("[data-order-economics]")
+    if order.get_attribute("open") is None: order.locator("summary").click()
+    expect(order.locator("[data-order-net]")).to_be_visible()
     one=num(row.locator("[data-order-net]").inner_text())
     page.locator("#prodCycles").evaluate("(e)=>{e.value='3';e.dispatchEvent(new Event('input',{bubbles:true}));}")
     expect(row).to_have_attribute("open","")
@@ -524,7 +553,8 @@ with sync_playwright() as p:
     expect(cards).to_have_count(2)
     for i, wanted in enumerate([[(495.09,500),(281.39,500),(682,1500),(300,300)],[(309.8,500),(154.24,500),(1301,1500),(300,300)]]):
         card = cards.nth(i)
-        expect(card.locator('[role="progressbar"]')).to_have_count(4)
+        expect(card.locator('.ship-load-grid [role="progressbar"]')).to_have_count(4)
+        expect(card.locator('[aria-label="Condizione"][role="progressbar"]')).to_have_count(1)
         actual = []
         for v in card.locator(".ship-load-label strong").all_text_contents():
             left, right = v.split("/")
@@ -533,6 +563,29 @@ with sync_playwright() as p:
     cards.first.locator("[data-ship-cargo] summary").click()
     expect(cards.first.locator("[data-ship-cargo]")).to_contain_text("AL × 2")
     print("OK M28: otto valori attesi e carico espandibile")
+    page.set_viewport_size({"width":320,"height":844})
+    # Synthetic flight and missing data: existing parsing is exercised without inventing real FIO evidence.
+    page.evaluate("""async()=>{const {activeProfile}=await import('./js/store.js');const {buildShips,renderShips}=await import('./js/ships.js');const data=activeProfile().fioShips,s=data.ships[0],now=Date.now();const raw={Registration:s.registration,FlightId:'fixture-flight',Condition:.75};const f={FlightId:'fixture-flight',Origin:'Benten',Destination:'Promitor',DepartureTimeEpochMs:now-3600000,ArrivalTimeEpochMs:now+90000000,CurrentSegmentIndex:1,Segments:[{Type:'TAKE_OFF',StlFuelConsumption:36,Damage:0},{Type:'TRANSIT',StlFuelConsumption:58,Damage:.0023}]};const parsed=buildShips({status:200,data:[raw]},{status:200,data:[f]},{status:0}).ships[0];Object.assign(s,{flightId:parsed.flightId,flight:parsed.flight,location:parsed.location,condition:parsed.condition});s.cargo.weight=499.98;s.sf.amount=0;s.ff.capacity=null;renderShips();}""")
+    first=cards.first
+    expect(first).to_contain_text("In viaggio")
+    expect(first).to_contain_text("Benten → Promitor")
+    expect(first).to_contain_text("posizione esatta non disponibile")
+    expect(first.locator(".ship-countdown")).to_have_text("1 g 1 h 00 min")
+    expect(first.locator(".ship-percent").first).to_have_text(">99,9%")
+    expect(first.locator(".ship-load").nth(2)).to_contain_text("0%")
+    expect(first.locator(".ship-load").nth(3)).to_contain_text("Dato non disponibile")
+    expect(cards.nth(1)).to_contain_text("A terra")
+    assert first.locator(".ship-load-grid").evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length")==2
+    assert cards.evaluate_all("els=>els.every(e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().right<=innerWidth+1)")
+    assert page.locator("#shipsFioRefresh").bounding_box()["y"] < page.locator("#shipsResults").bounding_box()["y"]
+    first.locator("[data-ship-segments] summary").click()
+    expect(first.locator("[data-ship-segments]")).to_contain_text("Decollo")
+    expect(first.locator("[data-ship-segments]")).to_contain_text("Transito")
+    expect(first.locator("[data-ship-segments]")).to_contain_text("0,23%")
+    page.evaluate("""async()=>{const {renderShips}=await import('./js/ships.js');renderShips();}""")
+    expect(first.locator("[data-ship-segments]")).to_have_attribute("open","")
+    expect(first.locator("[data-ship-cargo]")).to_have_attribute("open","")
+    print("OK M76: griglia mobile, volo/terra, quasi pieno, soglie, mancanze e dettagli persistenti")
     assert not errors,errors
     assert "NaN" not in page.locator("#prodResults").inner_text() and "Infinity" not in page.locator("#prodResults").inner_text()
     print("OK nessun errore pagina, NaN o Infinity")

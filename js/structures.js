@@ -57,7 +57,7 @@ function row(b, now) {
           ? `FIO manda ${escapeHTML(String(b.repairSent))} voci ma l'app non le legge (campi diversi dal previsto)`
           : "dato non disponibile (re-importa l'azienda da FIO)";
   const total=quote.indicated ? ` · Totale Ask: ${quote.total===null?"N/D (dati o prezzi mancanti)":money(quote.total)+" "+escapeHTML(CURRENCY[market.loadedMarket]||market.loadedMarket)}` : b.repairState==="ok"&&!quote.complete?" · dati di riparazione incompleti":"";
-  return `<div class="home-queue struct-row ${cls}"><span><b>${escapeHTML(String(b.ticker || "?"))}</b> ${escapeHTML(String(b.name || ""))}<small class="mini"> · ${escapeHTML(ageText(b.created, now))}</small><br><small class="mini">Riparazione: ${repairText}${total}</small></span><span class="home-queue-when ${cls}">${escapeHTML(pct)}</span></div>`;
+  return `<article class="struct-row vh-tile ${cls}"><div><b>${escapeHTML(String(b.ticker || "?"))}</b> ${escapeHTML(String(b.name || ""))}</div><div class="mini">${escapeHTML(ageText(b.created, now))}</div><div class="struct-condition"><span>Condizione</span><strong class="${cls}">${escapeHTML(pct)}</strong></div>${c===null?"":`<div class="queue-bar" role="progressbar" aria-label="Condizione" aria-valuenow="${c*100}" aria-valuemin="0" aria-valuemax="100"><div style="width:${c*100}%"></div></div>`}<div class="mini struct-repair">${repairText}${total?`<div>${total.replace(/^ · /,"")}</div>`:""}</div></article>`;
 }
 
 export function renderStructures() {
@@ -86,7 +86,13 @@ export function renderStructures() {
   target.innerHTML = sites.filter((s,i)=>!selector.value||selector.value===String(s.siteId||i))
     .map((s) => {
       const list = [...s.structures].filter((b) => b && typeof b === "object").sort(compareStructures);
-      return `<section class="recipe-section"><h3>${escapeHTML(String(s.planet || "Base"))} (${list.length})</h3>${list.map((b) => row(b, now)).join("")}</section>`;
+      const quotes=list.map(b=>({b,q:repairQuote(b)}));
+      const known=quotes.filter(({q})=>q.total!==null);
+      const subtotal=known.reduce((sum,{q})=>sum+q.total,0);
+      const incomplete=quotes.some(({b,q})=>q.indicated?q.total===null:!(b.repairState==="empty"||(q.complete&&!q.indicated)))||!Number.isFinite(subtotal);
+      const currency=escapeHTML(CURRENCY[market.loadedMarket]||market.loadedMarket||"");
+      const baseTotal=incomplete?`N/D (dati o prezzi mancanti)${known.length&&Number.isFinite(subtotal)?` · parziale ${money(subtotal)} ${currency}`:""}`:`${money(subtotal)} ${currency}`;
+      return `<section class="recipe-section"><h3>${escapeHTML(String(s.planet || "Base"))} (${list.length})</h3><div class="struct-base-total">Totale base Ask: <strong>${baseTotal}</strong></div><div class="struct-grid">${list.map((b) => row(b, now)).join("")}</div></section>`;
     })
     .join("");
 }

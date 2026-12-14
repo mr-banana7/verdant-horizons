@@ -466,8 +466,11 @@ const fmt = (x) => Number.isFinite(x) ? money(x) : "—";
 
 function partLine(x) {
   const name = market.materials.get(x.ticker) || "";
-  return `<li><button type="button" class="tk" data-material="${escapeHTML(x.ticker)}">${escapeHTML(x.ticker)}</button> ${escapeHTML(name)} × ${escapeHTML(String(x.amount))} <span class="mini">(${fmt(x.price)} /unità)</span></li>`;
+  const total = Number.isFinite(x.price) && x.price >= 0 && Number.isFinite(x.price*x.amount) ? x.price*x.amount : null;
+  return `<li><div><button type="button" class="tk" data-material="${escapeHTML(x.ticker)}">${escapeHTML(x.ticker)}</button> ${escapeHTML(name)}</div><div class="mini">${escapeHTML(String(x.amount))} × ${fmt(x.price)} /unità <strong class="prod-part-total">= ${fmt(total)}</strong></div></li>`;
 }
+
+const partTotal = parts => parts.every(p=>Number.isFinite(p.price)&&p.price>=0&&Number.isFinite(p.price*p.amount)) ? parts.reduce((sum,p)=>sum+p.price*p.amount,0) : null;
 
 const list = (parts) => parts.map((p) => p.amount + " " + p.ticker).join(" + ");
 
@@ -478,8 +481,11 @@ function fioEff(r) {
   return ` Efficienza applicata: ${pct(r.eff)} (${escapeHTML(r.effSource)}).${e !== null ? ` FIO riporta ${escapeHTML(String(Math.round(e * 1000) / 1000))} per le tue linee ${escapeHTML(r.building)} (media ponderata per edifici di tutte le basi).` : ""}`;
 }
 
-function netHtml(r) {
-  return `<b>Netto dei lavoratori (stima)</b>${r.eff === 0 ? '<span class="mini">Produzione ferma: nessun ciclo futuro; i lavoratori mantengono i bisogni.</span>' : r.eff === null ? '<span class="mini">Efficienza non disponibile.</span>' : ""}${r.workerWhy ? `<span class="mini">non disponibile: ${escapeHTML(r.workerWhy)}</span>` : `<span>per ciclo <strong>${fmt(r.net)}</strong></span><span>per ora/edificio <strong>${fmt(r.netPerHour)}</strong></span>`}`;
+function marginTable(r,o) {
+  const labels = ["Ciclo","Ora / edificio","Giorno a regime",...(o.single===null?[]:["Unità"])];
+  const cells = (values,attrs) => values.map((value,i)=>`<span class="prod-margin-cell" data-margin-row="${i+2}"><strong ${attrs[i]||""}>${fmt(value)}</strong></span>`).join("");
+  const note = r.workerWhy ? "Netto non disponibile: "+r.workerWhy : r.eff===0 ? "Produzione ferma: nessun ciclo futuro; i lavoratori mantengono i bisogni." : r.eff===null?"Efficienza non disponibile.":"";
+  return `<div class="prod-margin-table"><div class="prod-margin-labels"><b>Margine</b>${labels.map((v,i)=>`<span class="prod-margin-cell" data-margin-row="${i+2}">${v}</span>`).join("")}</div><div data-worker-gross><b>Lordo</b>${cells([r.margin,r.perHour,o.grossDay,...(o.single===null?[]:[o.grossUnit])],["","","data-gross-day","data-gross-unit"])}</div><div data-worker-net><b>Netto stimato</b>${cells([r.net,r.netPerHour,o.netDay,...(o.single===null?[]:[o.netUnit])],["","","data-net-day","data-net-unit"])}${note?`<span class="prod-margin-note mini">${escapeHTML(note)}</span>`:""}</div></div><div class="mini">Giorno a regime = 24 × margine orario, non previsione del Bilancio.${o.single===null?" Margine per unità non attribuibile: più prodotti o quantità non valida.":""}</div>`;
 }
 
 function simulationHtml(r) {
@@ -524,34 +530,33 @@ function workerDetailHtml(r) {
 function refreshWorkerMargins() {
   renderProduction(true);
 }
-function orderHtml(r,s) {
-  const o=orderEconomics(r,s.cycles);
+function orderHtml(o) {
   const items=parts=>parts.map(p=>`${needQuantity(p.amount)} ${escapeHTML(p.ticker)}`).join(" + ")||"nessuno";
-  return `<div class="panel" data-order-economics><b>Rendimento a regime (stima per edificio)</b>
-  <div class="margins"><div><span>Lordo/giorno <strong data-gross-day>${fmt(o.grossDay)}</strong></span></div><div><span>Netto/giorno <strong data-net-day>${fmt(o.netDay)}</strong></span></div></div>
-  ${o.single===null?'<div class="mini">Margine per unità non attribuibile: più prodotti o quantità non valida.</div>':`<div class="margins"><div><span>Lordo/unità <strong data-gross-unit>${fmt(o.grossUnit)}</strong></span></div><div><span>Netto/unità <strong data-net-unit>${fmt(o.netUnit)}</strong></span></div></div>`}
-  <div class="mini">24 × margine orario, a regime; non è la previsione delle prossime 24 h del Bilancio.</div>
-  <b>Ordine ipotetico · ${o.cycles===null?"moltiplicatore non valido":o.cycles+" cicli per edificio"}</b>
-  ${o.cycles===null?'<div class="incomplete">Inserisci un intero da 1 a 999 nei parametri.</div>':`<div class="mini">Output: <span data-order-output>${items(o.quantity)}</span> · Input: ${items(o.inputs)}</div>
+  return `<details class="info" data-order-economics><summary>Ordine ipotetico · ${o.cycles===null?"moltiplicatore non valido":o.cycles+" cicli per edificio"}</summary>
+  <label>Moltiplicatore (cicli per edificio)<input data-order-cycles type="number" min="1" max="999" step="1" value="${escapeHTML($("prodCycles").value)}"></label>
+  ${o.cycles===null?'<div class="incomplete">Inserisci un intero da 1 a 999.</div>':`<div class="mini">Output: <span data-order-output>${items(o.quantity)}</span> · Input: ${items(o.inputs)}</div>
   <div class="mini">Durata stimata: <strong data-order-hours>${fmt(o.duration)}</strong> h · Lavoratori: <strong data-order-workers>${fmt(o.workers)}</strong></div>
   <div class="margins"><div><span>Lordo/ordine <strong data-order-gross>${fmt(o.gross)}</strong></span></div><div><span>Netto/ordine <strong data-order-net>${fmt(o.net)}</strong></span></div></div>`}
-  <div class="mini">Solo calcolo: nessun ordine aggiunto alle code reali. Quantità per singolo edificio; commissione per ciclo.</div></div>`;
+  <div class="mini">Solo calcolo: nessun ordine aggiunto alle code reali. Quantità per singolo edificio; commissione per ciclo.</div></details>`;
 }
 
 function card(r, s, sort) {
   const value = sort === "margin" ? r.margin : r.perHour;
   const cls = value === null ? "" : value >= 0 ? "pos" : "neg";
   const unit = sort === "margin" ? "/ciclo" : "/h";
+  const o=orderEconomics(r,s.cycles);
   return `<details class="recipe-row" data-recipe-id="${r.id}"><summary><span class="rr-name"><b>${escapeHTML(r.building)}</b> ${escapeHTML(list(r.outputs) || r.name)} ← ${escapeHTML(list(r.inputs) || "—")}</span><b class="rr-value ${cls}">${value === null ? "—" : money(value) + unit}</b></summary>
 <div class="recipe-card"><div class="muted">${escapeHTML(r.name)} · Durata base: ${r.hours ? money(r.hours) + " h" : "non disponibile"}</div>
-<div class="margins"><div data-worker-gross><b>Lordo</b><span>per ciclo <strong>${fmt(r.margin)}</strong></span><span>per ora/edificio <strong>${fmt(r.perHour)}</strong></span></div><div data-worker-net>${netHtml(r)}</div></div><div data-worker-sim>${simulationHtml(r)}</div>
-${orderHtml(r,s)}
-<div class="recipe-needs">${recipeNeedControls(r.building, r.simulated)}<div class="micro-note" data-worker-counted>${escapeHTML(countedHtml(r))}</div><details class="info"><summary>Dettaglio bisogni per lavoratore</summary><div data-worker-detail>${workerDetailHtml(r)}</div></details></div>
-<div class="stats"><span>Costo input/ciclo<br><strong>${fmt(r.cost)}</strong></span><span>Margine scenario (lordo)<br><strong data-worker-total>${fmt(r.total)}</strong></span></div>
+<div class="mini">Efficienza: ${r.eff===null?"—":money(r.eff*100)+"%"} (${escapeHTML(r.effSource)}) · ${r.eff===0?"Produzione ferma":r.workerCycleHours===null?"Durata non determinabile":"Durata stimata "+money(r.workerCycleHours)+" h"}</div>
+${marginTable(r,o)}
 ${r.complete ? "" : '<div class="incomplete">Prezzi incompleti: margine non calcolabile.</div>'}
-<div class="row"><div><b>Input (Ask)</b><ul>${r.costParts.map(partLine).join("") || "<li>Nessuno</li>"}</ul></div><div><b>Output (Bid)</b><ul>${r.revParts.map(partLine).join("")}</ul></div></div>
-<div class="micro-note">${s.count} edifici × ${s.cycles ?? "?"} cicli; commissione manuale: ${fmt(s.fee)} per ciclo. Nessuna conversione valutaria.</div>
-<div class="micro-note">Netto = lordo meno il costo medio stimato dei beni durante il ciclo (Ask). Esclusi carburante, viaggi e riparazioni. È una stima: fabbisogni teorici FIO su 24 h anche a linee ferme (prelievi interi, intervallo prolungabile; fase e ritardo esatto ignoti) e organico previsto dall'elenco edifici FIO.${fioEff(r)}</div></div></details>`;
+<div class="prod-parts"><div><b>Input (Ask)</b><ul>${r.costParts.map(partLine).join("") || "<li>Nessuno</li>"}</ul><div class="mini">Totale input/ciclo: <strong>${fmt(partTotal(r.costParts))}</strong></div></div><div><b>Output (Bid)</b><ul>${r.revParts.map(partLine).join("")}</ul><div class="mini">Totale output/ciclo: <strong>${fmt(r.revParts.length?partTotal(r.revParts):null)}</strong></div></div></div>
+<div class="mini">Costo lavoratori/ciclo (stima): <strong>${fmt(r.workerHour===null||r.workerCycleHours===null?null:r.workerHour*r.workerCycleHours)}</strong></div>
+${orderHtml(o)}
+<div class="recipe-needs">${recipeNeedControls(r.building, r.simulated)}<div class="micro-note" data-worker-counted>${escapeHTML(countedHtml(r))}</div><details class="info"><summary>Dettaglio bisogni per lavoratore</summary><div data-worker-detail>${workerDetailHtml(r)}</div></details></div>
+<details class="info" data-prod-assumptions><summary>Soddisfazione e ipotesi</summary><div data-worker-sim>${simulationHtml(r)}</div>
+<div class="micro-note">Netto = lordo meno il costo medio stimato dei beni durante il ciclo (Ask). Esclusi carburante, viaggi e riparazioni. È una stima: fabbisogni teorici FIO su 24 h anche a linee ferme (prelievi interi, intervallo prolungabile; fase e ritardo esatto ignoti) e organico previsto dall'elenco edifici FIO.${fioEff(r)}</div></details>
+<div class="micro-note">Costi lavoratori stimati, non prelievi effettivi. ${s.count} edifici × ${s.cycles ?? "?"} cicli; commissione manuale: ${fmt(s.fee)} per ciclo. Nessuna conversione valutaria. Margine scenario (lordo): <strong data-worker-total>${fmt(r.total)}</strong>.</div></div></details>`;
 }
 
 function section(heading, subtitle, rows, s, sort, openIds = new Set()) {
@@ -560,11 +565,11 @@ function section(heading, subtitle, rows, s, sort, openIds = new Set()) {
     ? visible.map((r) => card(r, s, sort)).join("") +
       (rows.length > MAX_PER_SECTION ? `<p class="micro-note">Mostrate le prime ${MAX_PER_SECTION} ricette di questa sezione, più quelle già aperte.</p>` : "")
     : '<div class="recipe-empty">Nessuna ricetta trovata.</div>';
-  return `<section class="recipe-section"><h3>${heading} (${rows.length})</h3><p class="micro-note">${subtitle}</p>${body}</section>`;
+  return `<section class="recipe-section"><h3>${heading} (${rows.length})</h3>${subtitle?`<p class="micro-note">${subtitle}</p>`:""}${body}</section>`;
 }
 
 export function renderProduction(preserveOpen = false) {
-  const open = preserveOpen === true ? [...$("prodResults").querySelectorAll(".recipe-row[open]")].map(el=>({section:[...$("prodResults").querySelectorAll(".recipe-section")].indexOf(el.closest(".recipe-section")), id:el.dataset.recipeId, detail:!!el.querySelector(".recipe-needs details[open]")})) : [];
+  const open = preserveOpen === true ? [...$("prodResults").querySelectorAll(".recipe-row[open]")].map(el=>({section:[...$("prodResults").querySelectorAll(".recipe-section")].indexOf(el.closest(".recipe-section")), id:el.dataset.recipeId, detail:!!el.querySelector(".recipe-needs details[open]"), order:!!el.querySelector("[data-order-economics][open]"), assumptions:!!el.querySelector("[data-prod-assumptions][open]")})) : [];
   const openIds = i => new Set(open.filter(o=>o.section===i).map(o=>o.id));
   const focused = document.activeElement?.matches("[data-need]") ? {id:document.activeElement.closest(".recipe-row")?.dataset.recipeId, ticker:document.activeElement.dataset.need, section:[...$("prodResults").querySelectorAll(".recipe-section")].indexOf(document.activeElement.closest(".recipe-section"))} : null;
   const summary = $("prodSummary");
@@ -609,26 +614,24 @@ export function renderProduction(preserveOpen = false) {
   const sorter = (a, b) => (sort === "name" ? a.name.localeCompare(b.name) : metric(b) - metric(a));
   const build = (filter) => base.filter(filter).map((r) => calcRecipe(r, s)).sort(sorter);
   const producers = build((r) => !search || makes(r));
-  const consumers = build((r) => !search || uses(r));
+  const consumers = search ? build((r) => uses(r)) : [];
   const other = search ? build((r) => text(r).includes(search) && !makes(r) && !uses(r)) : [];
 
   const unique = new Map([...producers, ...consumers, ...other].map((x) => [x.id, x]));
   const complete = [...unique.values()].filter((x) => x.complete).length;
-  status.textContent = `${recipes.list.length} ricette FIO caricate · ${unique.size} corrispondenti · ${complete} con prezzi completi su ${market.loadedMarket || "Exchange non caricato"}.`;
-  summary.innerHTML =
-    `<div class="quote"><div class="mini">Ricette che producono</div><strong>${producers.length}</strong></div>` +
-    `<div class="quote"><div class="mini">Ricette che consumano</div><strong>${consumers.length}</strong></div>`;
+  status.textContent = search ? `${recipes.list.length} ricette FIO caricate · ${unique.size} corrispondenti · ${complete} con prezzi completi su ${market.loadedMarket || "Exchange non caricato"}.` : `Prezzi completi per ${complete} ricette su ${market.loadedMarket || "Exchange non caricato"}.`;
+  summary.innerHTML = search ? `<div class="quote"><div class="mini">Ricette che producono</div><strong>${producers.length}</strong></div><div class="quote"><div class="mini">Ricette che consumano</div><strong>${consumers.length}</strong></div>` : "";
   const what = search ? " " + escapeHTML(search.toUpperCase()) : " materiali";
   const hideButton = !search && !building ? '<button type="button" class="secondary" data-prod-toggle="hide">Nascondi elenco</button>' : "";
   target.innerHTML =
     hideButton +
-    section("Ricette per produrre" + what, "Il materiale cercato compare tra i prodotti finali.", producers, s, sort, openIds(0)) +
-    section("Ricette che utilizzano" + what, "Il materiale cercato compare tra gli ingredienti.", consumers, s, sort, openIds(1)) +
+    section(search?"Ricette per produrre" + what:"Ricette", search?"Il materiale cercato compare tra i prodotti finali.":"", producers, s, sort, openIds(0)) +
+    (search?section("Ricette che utilizzano" + what, "Il materiale cercato compare tra gli ingredienti.", consumers, s, sort, openIds(1)):"") +
     (other.length ? section("Altre ricette corrispondenti", "Corrispondenze nel nome della ricetta o dell’edificio.", other, s, sort, openIds(2)) : "");
   const findRow=(section,id)=>[...(target.querySelectorAll(".recipe-section")[section]?.querySelectorAll(".recipe-row")||[])].find(el=>el.dataset.recipeId===id);
   for (const entry of open) {
     const row=findRow(entry.section,entry.id);
-    if(row){row.open=true;if(entry.detail)row.querySelector(".recipe-needs details").open=true;}
+    if(row){row.open=true;if(entry.detail)row.querySelector(".recipe-needs details").open=true;if(entry.order)row.querySelector("[data-order-economics]").open=true;if(entry.assumptions)row.querySelector("[data-prod-assumptions]").open=true;}
   }
   if(focused) [...(findRow(focused.section,focused.id)?.querySelectorAll("[data-need]")||[])].find(el=>el.dataset.need===focused.ticker)?.focus({preventScroll:true});
 }
@@ -658,6 +661,8 @@ export function initProduction() {
     showView("productionView");
   });
   $("productionView").addEventListener("change", (e) => {
+    const order = e.target.closest("[data-order-cycles]");
+    if(order){$("prodCycles").value=order.value;renderProduction(true);return;}
     const t = e.target.closest("[data-need]");
     if (!t) return;
     const saved = writeJSON(KEYS.prefs, { ...readJSON(KEYS.prefs), simulationWorkerNeeds: { ...needChoice(), [t.dataset.need]: t.checked } });

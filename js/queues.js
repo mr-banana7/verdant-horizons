@@ -500,6 +500,24 @@ function allLines(now) {
   });
 }
 
+// M73: presentation only; the engine, sorting and notification deadlines stay unchanged.
+function queueCountdown(ms) {
+  if(ms>0&&ms<60000)return "< 1 min";
+  const min=Math.max(0,Math.floor(ms/60000)),d=Math.floor(min/1440),h=Math.floor((min%1440)/60),m=min%60;
+  return `${d?d+" g ":""}${h} h ${String(m).padStart(2,"0")} min`;
+}
+
+function deadlineCards(d,now) {
+  const same=d.first!==null && d.last!==null && (d.first===d.last || (d.first>now&&d.last>now&&Math.floor(d.first/60000)===Math.floor(d.last/60000)));
+  const card=(label,t,kind)=> {
+    const recurring=kind==="last"&&d.recurring;
+    const value=recurring?"Ricorrente":t===null?"Ignota":t<=now?(kind==="last"?"Già finita":"Già libero"):queueCountdown(t-now);
+    const date=recurring?"Fine non determinabile":t===null?"Dato non determinabile":t<=now?"Stima da FIO":new Date(t).toLocaleString("it-IT",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" · stima";
+    return `<div class="queue-deadline"><span>${label}</span><strong>${escapeHTML(value)}</strong><small class="mini">${escapeHTML(date)}</small></div>`;
+  };
+  return `<div class="queue-deadlines${same?" single":""}" data-deadline>${same?card("Disponibilità e completamento",d.first,"both"):card("Disponibilità",d.first,"first")+card("Completamento",d.last,"last")}</div>`;
+}
+
 function lineCard({ line, s, state, title, warnings, hasWorkers, deadlines }, now) {
   // Reality (FIO) vs estimate (the app moves the queue on from the FIO data).
   const sim = s.items;
@@ -522,8 +540,8 @@ function lineCard({ line, s, state, title, warnings, hasWorkers, deadlines }, no
   const currentHtml = current
     .map((p) =>
       p.fio
-        ? p.uncertain ? `<div class="queue-order queue-warn">▸ ${productText(p.order)} · attivo FIO, efficienza 0%: completamento non verificabile</div>` : `<div class="queue-order">▸ ${productText(p.order)} · fine ${escapeHTML(clock(p.end, now))} (fra ${span(p.end - now)})${bar(p)}</div>`
-        : `<div class="queue-order sim">▹ ${productText(p.order)}${p.order.recurring ? " · ↻" : ""} · iniziato ${escapeHTML(clock(p.start, now))} (stima), fine ${escapeHTML(clock(p.end, now))} (fra ${span(p.end - now)})${bar(p)}</div>`,
+        ? p.uncertain ? `<div class="queue-order queue-warn">▸ ${productText(p.order)} · attivo FIO, efficienza 0%: completamento non verificabile</div>` : `<div class="queue-order">▸ ${productText(p.order)} · ${Number.isFinite(p.start)?"iniziato "+escapeHTML(clock(p.start,now))+" · ":""}fine ${escapeHTML(clock(p.end, now))} (fra ${queueCountdown(p.end - now)})${bar(p)}</div>`
+        : `<div class="queue-order sim">▹ ${productText(p.order)}${p.order.recurring ? " · ↻" : ""} · iniziato ${escapeHTML(clock(p.start, now))} (stima), fine ${escapeHTML(clock(p.end, now))} (fra ${queueCountdown(p.end - now)})${bar(p)}</div>`,
     )
     .join("");
   const SHOWN = 8;
@@ -555,7 +573,8 @@ function lineCard({ line, s, state, title, warnings, hasWorkers, deadlines }, no
   ]
     .filter(Boolean)
     .join(" · ");
-  return `<div class="queue-line ${state.kind}"><div class="queue-head"><strong>${escapeHTML(title)}</strong><span class="queue-end" data-deadline>${escapeHTML(deadlineText(deadlines,now))}</span></div>${orders}${queuedHtml}${warnHtml}<div class="queue-more">${escapeHTML(more)}</div>${seenText(line, now)}</div>`;
+  const capacity=line.capacityKnown===true&&Number.isInteger(line.capacity)&&line.capacity>0?line.capacity+" "+(line.capacity===1?"edificio":"edifici"):"Numero edifici non disponibile";
+  return `<div class="queue-line ${state.kind}"><div class="queue-head"><strong>${escapeHTML(title)}</strong><span class="mini">${capacity}</span></div>${deadlineCards(deadlines,now)}${orders}${queuedHtml}${warnHtml}<div class="queue-more">${escapeHTML(more)}</div>${seenText(line, now)}</div>`;
 }
 
 /** When FIO saw the line: anything changed in the game after that is not here. */
@@ -701,7 +720,7 @@ function supplyHtml(b, snap, since, now) {
   return `<div class="mini home-supply">Scorte per i lavoratori (prime carenze possibili; autonomia teorica)</div>${supply.slice(0, 3).map(row).join("")}`;
 }
 
-async function refresh() {
+export async function refreshFromFio(meta = $("fioQueuesMeta"), render = renderQueues) {
   if (!activeProfile()?.fioUser) {
     showView("profilesView");
     $("profileFioUser").focus();
@@ -714,15 +733,15 @@ async function refresh() {
     $("fioConnectionStatus").textContent = "Incolla la chiave API e premi «Importa azienda da FIO» per aggiornare code e scorte.";
     return;
   }
-  $("fioQueuesMeta").textContent = "Aggiornamento da FIO…";
+  meta.textContent = "Aggiornamento da FIO…";
   await importCompany();
-  renderQueues();
+  render();
 }
 
 export function initQueues() {
   $("queueBase").addEventListener("change",renderQueues);
-  $("fioQueuesRefresh").addEventListener("click", refresh);
-  $("homeFioRefresh").addEventListener("click", refresh);
+  $("fioQueuesRefresh").addEventListener("click", () => refreshFromFio());
+  $("homeFioRefresh").addEventListener("click", () => refreshFromFio());
   on("profiles", renderQueues);
   on("notify", () => syncNotifications(true));
   on("view", (name) => {
