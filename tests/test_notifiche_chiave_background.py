@@ -82,7 +82,9 @@ with sync_playwright() as p:
     nav("dashboardView"); h=pg.inner_text("#homeAlerts")
     check("alert scattato in background appare in Home", "BEA · IC1" in h and "201,50" in h, h)
     nav("plannerView"); q=pg.inner_text("#fioQueues")
-    check("code aggiornate dal background (FP ora libera fra 5 h)", "FP · Promitor" in q and "libera fra 4 h 59 min" in q or "libera fra 5 h" in q, q[:200])
+    fp=pg.locator("#fioQueues .queue-line").filter(has_text="FP · Promitor")
+    fp_deadline=fp.locator(".queue-deadline").first.inner_text() if fp.count()==1 else ""
+    check("code aggiornate dal background (FP ora libera fra 5 h)", "Disponibilità" in fp_deadline and ("4 h 59 min" in fp_deadline or "5 h 00 min" in fp_deadline), fp_deadline or q[:400])
     nav("notifyView"); check("stato dell'ultimo controllo", "Ultimo controllo" in pg.inner_text("#bgStatus") and "3 linee" in pg.inner_text("#bgStatus"), pg.inner_text("#bgStatus"))
     pg.click("#bgRunNow"); pg.wait_for_timeout(200); check("«Controlla ora» avvia il controllo", calls("runNow"))
     # ---- forget the key
