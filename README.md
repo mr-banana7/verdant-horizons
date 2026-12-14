@@ -95,6 +95,12 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
 
+## Novità della v62
+
+- **M71:** previsione condivisa dagli eventi produttivi, scenario programmato e vincolato alle scorte, rischi di carenza e capacità peso/volume quando verificabili. Prelievi prudenziali, riprese e scarichi non inventati; dati mancanti espliciti.
+- **M74:** margine medio giornaliero a regime, previsione delle prossime 24 h e valore residuo delle code finite separati; input già impegnati distinti dai costi futuri, costi lavoratori per base.
+- **M82:** riquadri Strutture compatti per elenchi FIO validamente vuoti, nota comune; dati mancanti e riparabili restano dettagliati.
+
 ## Novità della v61
 
 - **M68:** Strutture in riquadri a due colonne con barra della condizione, materiali e totale Ask per edificio/base; dati mancanti e subtotali parziali espliciti.
