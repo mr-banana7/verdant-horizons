@@ -321,8 +321,8 @@ with sync_playwright() as p:
     print("OK M50: diagnostica linea selezionata integra e senza chiave")
     # Pure calculations imported from the real served JS modules, exercised in Chromium.
     results=page.evaluate("""async () => {
-      const {lineLedger,projectLine,autoBalance,workersCost,estimateWorkerType}=await import('./js/ledger.js');
-      const {buildSnapshot,workerSupply,productionEvents,simulateLine,scheduleLine,stockWarnings,workforceNeedStatus,workforceObservationHtml,lineDeadlines,deadlineText}=await import('./js/queues.js');
+      const {lineLedger,projectLine,autoBalance,workersCost,estimateWorkerType,regimeLine,operatingBalance}=await import('./js/ledger.js');
+      const {buildSnapshot,workerSupply,productionEvents,simulateLine,scheduleLine,stockWarnings,forecastBase,workforceNeedStatus,workforceObservationHtml,lineDeadlines,deadlineText}=await import('./js/queues.js');
       const H=3600000, now=100*H;
       const o=(h,recurring,started=null,completion=null,recipe='R',ticker='RAT')=>({recipe,started,completion,recurring,recurringKnown:recurring!==null,durationMs:h*H,outputs:[{ticker,amount:1}],inputs:[]});
       const line=(orders,capacity=1,seenAt=now,efficiency=1)=>({building:'FRM',capacity,capacityKnown:true,seenAt,efficiency,orders,ordersKnown:true,fioOrders:orders.length});
@@ -499,9 +499,70 @@ with sync_playwright() as p:
       eq(dates(line([o(6,true)])).last,null,'no recurring end');
       eq(dates({...line([o(6,false)]),ordersKnown:false}).first,null,'unknown orders');
       eq(dates(line([o(6,null)])).last,null,'unknown recurrence');
+      // M71: no negative stock, no output from impossible starts, no implicit unload.
+      const consume={...o(6,false),inputs:[{ticker:'DW',amount:3}],outputs:[{ticker:'RAT',amount:4}]};
+      const store={id:'store-A',seenAt:now,weight:4,weightCapacity:5,volume:2,volumeCapacity:3,units:[{ticker:'DW',weight:2,volume:1},{ticker:'RAT',weight:2,volume:2}]};
+      const base={siteId:'A',planet:'A',stocksKnown:true,stocksObservationComplete:true,stocks:{DW:2,RAT:0},stores:[store],lines:[line([consume])],workers:{types:[{type:'PIONEER',population:0,needs:[]}]}};
+      const f=forecastBase(base,now,now,{horizon:now+24*H,withWorkers:false});
+      eq(f.warnings[0].ticker,'DW','programmed deficit');
+      eq(f.warnings[0].missing,1,'missing amount');
+      eq(f.stocks.DW,0,'nonnegative stock');
+      eq(f.completed.length,1,'scheduled conditional completion');
+      eq(f.limits.map(x=>x.dimension).sort().join(','),'volume,weight','both capacity limits');
+      const limited=forecastBase(base,now,now,{horizon:now+24*H,constrained:true,withWorkers:false});
+      eq(limited.completed.length,0,'no output on impossible start');
+      eq(limited.stocks.DW,2,'no input partially committed');
+      eq(limited.blocked.length,1,'one uncertain line');
+      const refill={classification:'condizionale',storeId:'store-A',ticker:'DW',amount:1,at:now};
+      const withRefill=forecastBase(base,now,now,{horizon:now+24*H,constrained:true,withWorkers:false,transfers:[refill]});
+      eq(withRefill.completed.length,1,'conditional replenishment enables start');
+      const late=forecastBase(base,now,now,{horizon:now+24*H,constrained:true,withWorkers:false,transfers:[{...refill,at:now+H}]});
+      eq(late.completed.length,0,'no invented restart after delayed replenishment');
+      const simultaneous={...base,stocks:{DW:4,RAT:0},lines:[line([consume]),line([consume])]};
+      eq(forecastBase(simultaneous,now,now,{horizon:now+24*H,constrained:true,withWorkers:false}).completed.length,0,'no invented priority on simultaneous shortage');
+      const active={...consume,started:now-H,completion:now+5*H};
+      const runningBase={...base,lines:[line([active])]};
+      eq(forecastBase(runningBase,now,now,{horizon:now+24*H,constrained:true,withWorkers:false}).stocks.DW,2,'active not charged twice');
+      const unknownStock={...base,stocksObservationComplete:false};
+      eq(forecastBase(unknownStock,now,now,{horizon:now+24*H,constrained:true}).partial,true,'incomplete stocks explicit');
+      const differentBase={...base,siteId:'B',stocks:{DW:10,RAT:0}};
+      eq(forecastBase(differentBase,now,now,{horizon:now+24*H,constrained:true,withWorkers:false}).completed.length,1,'separate base');
+      const workerBase={...base,lines:[],workers};
+      eq(forecastBase(workerBase,now,now,{horizon:now+H}).warnings[0].worker,true,'worker draw independently of production');
+      const rawStore={Type:'STORE',StorageId:'s',AddressableId:'A',Timestamp:new Date(now).toISOString(),WeightLoad:4,WeightCapacity:5,VolumeLoad:2,VolumeCapacity:3,StorageItems:[{MaterialTicker:'DW',MaterialAmount:2,MaterialWeight:2,MaterialVolume:1}]};
+      const rawSnap=buildSnapshot([{siteId:'A',planet:'A'}],{status:200,data:[rawStore]},{status:200,data:[]});
+      eq(rawSnap.bases[0].stores[0].id,'s','verified store ID');
+      eq(rawSnap.bases[0].stores[0].weightCapacity,5,'weight capacity imported');
+      // M74: maintained rhythm is stable with clock and separate from event counts.
+      const ten={...o(10,false),inputs:[{ticker:'DW',amount:2}]};
+      const approxEq=(a,b,name)=>{if(!Number.isFinite(a)||Math.abs(a-b)>1e-8)throw Error(name+': '+a+' != '+b);};
+      const rg=regimeLine(line([ten],2),price);
+      approxEq(rg.cycles,4.8,'fractional 10 h rhythm two buildings');
+      approxEq(rg.revenue,48,'regime output');
+      approxEq(rg.materials,96,'regime materials');
+      const mixLine=line([o(10,false),{...o(20,false,null,null,'S'),outputs:[{ticker:'RAT',amount:3}]}]);
+      approxEq(regimeLine(mixLine,price).revenue,32,'time-weighted observed mix');
+      const long={...o(30,false),inputs:[{ticker:'DW',amount:2}]};
+      const cfg={productionStatus:200,productionComplete:true,syncedAt:new Date(now).toISOString(),bases:[{...base,lines:[line([long])],workers}]};
+      const op=operatingBalance(cfg,now,price),later=operatingBalance(cfg,now+H,price);
+      approxEq(op.total.revenue,8,'long cycle at regime');
+      eq(op.total.revenue,later.total.revenue,'stable regime as time passes');
+      eq(op.total.net,later.total.net,'stable net as time passes');
+      eq(op.bases[0].next.revenue,0,'no completion in 24 h');
+      eq(op.bases[0].next.materials,20,'future input counted when starts');
+      eq(op.bases[0].residual.revenue,10,'finite residual not normalized');
+      const act=operatingBalance({...cfg,bases:[{...base,lines:[line([active])],workers}]},now,price).bases[0];
+      eq(act.next.materials,0,'active input not future');
+      eq(act.next.committed,30,'already committed input separate');
+      eq(act.residual.committed,30,'residual committed separate');
+      eq(operatingBalance({...cfg,bases:[{...base,lines:[],workers}]},now,price).total.net,-40,'idle workforce cost');
+      eq(regimeLine({...line([ten]),capacityKnown:false},price).revenue,null,'unknown capacity');
+      eq(regimeLine(line([{...ten,outputs:[{ticker:'MISSING',amount:1}]}]),price).partial,true,'missing price partial');
       return true;
     }""")
     assert results
+    print("OK M71: scenari condivisi, capacità doppia, prelievi, carenze e trasferimenti condizionali")
+    print("OK M74: regime stabile, mix a tempo, orizzonti e input impegnati separati")
     print("OK M61: lotti interi prudenziali, fabbisogni frazionari anche a linee ferme")
     print("OK M56: prima disponibilità e fine coda, paralleli, ricorrenti e ignoti")
     print("OK M57: Katoa, soddisfazione per base/tipo/bene e valori mancanti")
