@@ -3,7 +3,7 @@ import { market, recipes, price, CURRENCY, on } from "./state.js";
 import { KEYS, db, setActiveProfile } from "./store.js";
 import { showView } from "./nav.js";
 import { recipeLabel, findRecipe } from "./production.js";
-import { autoBalance } from "./ledger.js";
+import { operatingBalance } from "./ledger.js";
 import { $, escapeHTML, fillSelect, isPlainObject, isTicker, money, moneyOrDash, readJSON, writeJSON } from "./util.js";
 
 const NO_SCENARIO = "__private";
@@ -139,7 +139,7 @@ function renderAuto() {
     `Dati FIO aggiornati il ${Number.isFinite(at) ? new Date(at).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "?"}` +
     (old ? " (vecchi: gli ordini messi in coda dopo non compaiono)" : "") +
     `. Prezzi ${ex}${hasPrices ? "" : ": premi Aggiorna per scaricarli, senza prezzi nessun ordine è calcolabile"}.`;
-  const r = autoBalance(snap, now, price);
+  const r = operatingBalance(snap, now, price);
   const cur = CURRENCY[ex] || "";
   // Italian grouping defaults to "min2" in some engines; force the thousands separator even at 4 digits.
   const m = (x) => Number.isFinite(x)
@@ -151,27 +151,17 @@ function renderAuto() {
     if (b.productionIncomplete) warnings.push("Dati FIO di produzione non disponibili.");
     if (b.partialBases?.length) warnings.push("Basi incomplete: " + b.partialBases.join(", "));
     for (const l of b.lines || []) for (const issue of l.issues || []) warnings.push(l.building + ": " + issue);
-    for (const l of b.lines || []) for (const e of l.excluded) warnings.push(`${e.reason || "manca il prezzo di " + e.missing.join(", ")}: un ordine ${l.building} (${e.recipe || "ricetta ignota"}) è fuori dal totale`);
     for (const t of b.workersMissing || []) warnings.push(`manca il prezzo di ${t}: costo dei lavoratori non calcolabile`);
     for (const t of b.workersInvalid || []) warnings.push(`consumo FIO mancante o incoerente per ${t}`);
     if (b.workersIncomplete) warnings.push("Dati dei lavoratori incompleti: re-importa l'azienda da FIO.");
     if (b.workersUncertain?.length) warnings.push("Soddisfazione non piena o ignota per " + b.workersUncertain.join(", ") + ": consumi non determinabili; reimporta FIO se mancano i campi.");
     const counted = b.workersCounted || [];
     const workerNote = b.workersNoneSelected ? "nessuno (nessun bisogno selezionato)" : counted.join(", ") || (b.workers === null ? "dato non disponibile" : "nessuno");
-    const flags = (l) => {
-      const f = l.recurringFlags;
-      return f ? ` · FIO Recurring: ${f.yes} sì, ${f.no} no${f.unknown ? `, ${f.unknown} non disponibile (re-importa; se persiste, serve la risposta FIO di produzione)` : ""}` : "";
-    };
-    const lineRows = (b.lines || [])
-      .map((l) =>
-        l.state === "ferma" && !l.partial
-          ? `<div class="mini">${escapeHTML(l.building)} · ferma (nessuna produzione futura prevista): conta zero${l.stoppedEfficiency ? " · efficienza 0%" : ""}${l.finishedExcluded ? " · conclusi stimati esclusi: " + l.finishedExcluded : ""}</div>`
-          : `<div class="mini">${escapeHTML(l.building)} · ${escapeHTML(l.state)}${l.partial ? " · parziale" : ""}${l.mixed ? " · misto: stima" : ""}, ${l.recurring ? "orizzonte 24 h (non a regime)" : "periodo effettivo " + escapeHTML(hoursText(l.horizon ?? l.period)) + "; normalizzato su " + escapeHTML(hoursText(l.period))} · ricavi ${m(l.revenue)}, materiali ${m(l.materials)} · ${l.orders} ordini${l.running ? ` (${l.running} in corso, contati interi)` : ""}${l.finishedExcluded ? " · conclusi stimati esclusi: " + l.finishedExcluded : ""}${l.ambiguous ? " · identità ricorrenze incerta: stima" : ""}${l.truncated ? " · limite simulazione raggiunto" : ""}${flags(l)}</div>`,
-      )
-      .join("");
+    const lineRows=(b.lines||[]).map(l=>`<div class="mini">${escapeHTML(l.building)} · ${m(l.cycles)} cicli/24 h · output ${m(l.revenue)} · input ${m(l.materials)}${l.partial?" · parziale":""}</div>`).join("");
+    const estimate=(title,v,residual=false)=>`<details class="info"><summary>${title}${v.partial?" · parziale/condizionale":""}</summary><div class="mini">Valore output Bid: ${m(v.revenue)} · input futuri Ask: ${m(v.materials)} · input già impegnati (stima): ${m(v.committed)} · ${v.orders} completamenti${residual?" · costo lavoratori residuo non determinabile":` · lavoratori/24 h: ${m(v.workers)} · saldo operativo del periodo: ${m(v.net)}`}</div>${(v.warnings||[]).slice(0,8).map(w=>`<div class="mini">Rischio condizionale ${escapeHTML(w.ticker)}: ${m(w.missing)} mancanti · ${escapeHTML(new Date(w.at).toLocaleString("it-IT"))}${w.worker?" · lavoratori":""}</div>`).join("")}${(v.limits||[]).map(w=>`<div class="mini">Rischio capacità ${w.dimension==="weight"?"peso":"volume"}: ${m(w.load)}/${m(w.capacity)} · ${escapeHTML(new Date(w.at).toLocaleString("it-IT"))}</div>`).join("")}${(v.issues||[]).map(x=>`<div class="mini">${escapeHTML(x)}</div>`).join("")}</details>`;
     return `<div class="home-base"><b>${escapeHTML(title)}${b.partial ? " · parziale" : ""}</b>
-<div class="dash-auto-stats"><div><span>Ricavi</span><strong>${m(b.revenue)}</strong></div><div><span>Materiali</span><strong>${m(b.materials)}</strong></div><div><span>Lavoratori</span><strong>${m(b.workers)}</strong></div><details class="info"><summary>Ipotesi costo lavoratori</summary><p class="micro-note">Stima lavoratori: 100% FIO = ipotesi di fabbisogno pieno (Ask, non consumo effettivo). Fabbisogno teorico completo, inclusi lussi: ${m(b.workersTheoretical)}. Bisogni conteggiati: ${escapeHTML(workerNote)}.${b.lines ? " Rilevazione lavoratori: " + (Number.isFinite(b.workersSeenAt) ? escapeHTML(new Date(b.workersSeenAt).toLocaleString("it-IT")) + (now-b.workersSeenAt>6*HOUR ? " (dato vecchio)." : ".") : "ignota; reimporta FIO.") : ""}${b.workers===null ? " Subtotale parziale dei bisogni al 100%: " + m(b.workersSubtotal) + ". Gli altri non equivalgono a costo zero." : ""}</p></details><div><span>Netto</span><strong class="${b.net === null ? "" : b.net >= 0 ? "pos" : "neg"}">${m(b.net)}</strong></div></div>
-${b.workers===null ? `<div class="mini">Costo lavoratori parziale: subtotale ${m(b.workersSubtotal)} · riferimento teorico ${m(b.workersTheoretical)}. Consumi non determinabili.</div>` : ""}${warnings.map((w) => `<div class="incomplete">${escapeHTML(w)}</div>`).join("")}${b.lines ? `<details class="info"><summary>Linee (${b.lines.length})</summary>${lineRows}</details>` : ""}</div>`;
+<div class="dash-auto-stats"><div><span>Valore output Bid/24 h</span><strong>${m(b.revenue)}</strong></div><div><span>Input Ask/24 h</span><strong>${m(b.materials)}</strong></div><div><span>Lavoratori</span><strong>${m(b.workers)}</strong></div><details class="info"><summary>Ipotesi costo lavoratori</summary><p class="micro-note">Stima lavoratori: 100% FIO = ipotesi di fabbisogno pieno (Ask, non consumo effettivo). Fabbisogno teorico completo, inclusi lussi: ${m(b.workersTheoretical)}. Bisogni conteggiati: ${escapeHTML(workerNote)}.${b.lines ? " Rilevazione lavoratori: " + (Number.isFinite(b.workersSeenAt) ? escapeHTML(new Date(b.workersSeenAt).toLocaleString("it-IT")) + (now-b.workersSeenAt>6*HOUR ? " (dato vecchio)." : ".") : "ignota; reimporta FIO.") : ""}${b.workers===null ? " Subtotale parziale dei bisogni al 100%: " + m(b.workersSubtotal) + ". Gli altri non equivalgono a costo zero." : ""}</p></details><div><span>Margine medio giornaliero a regime</span><strong class="${b.net === null ? "" : b.net >= 0 ? "pos" : "neg"}">${m(b.net)}</strong></div></div>
+${b.workers===null ? `<div class="mini">Costo lavoratori parziale: subtotale ${m(b.workersSubtotal)} · riferimento teorico ${m(b.workersTheoretical)}. Consumi non determinabili.</div>` : ""}${warnings.map((w) => `<div class="incomplete">${escapeHTML(w)}</div>`).join("")}${b.lines ? `<details class="info"><summary>Linee (${b.lines.length})</summary>${lineRows}</details>` : ""}${estimate("Prossime 24 h · Produzione programmata",b.next)}${estimate("Prossime 24 h · Produzione vincolata alle scorte",b.constrained)}${estimate("Valore residuo delle code finite",b.residual,true)}</div>`;
   };
   const t = r.total;
   target.innerHTML =
