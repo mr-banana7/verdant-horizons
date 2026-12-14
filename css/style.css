@@ -541,3 +541,55 @@ details.fold[open] > summary { margin-bottom: 10px; }
 .lead-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin-bottom: 12px; }
 .lead-grid label { display: flex; align-items: center; gap: 8px; font-weight: 500; }
 .lead-grid input { width: auto; min-height: 0; margin: 0; }
+
+/* v61: compact mobile cards, without changing economic or scheduling rules. */
+.vh-tile { min-width:0; padding:10px; border:1px solid #3b5a75; border-radius:5px; background:var(--tile); overflow-wrap:anywhere; }
+.struct-grid, .queue-deadlines, .ship-load-grid, .ship-flight-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.struct-row { font-size:.84rem; }
+.struct-row > div + div { margin-top:5px; }
+.struct-condition, .ship-condition { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px; font-size:.78rem; }
+.struct-repair { line-height:1.55; }
+.struct-base-total { margin:5px 0 9px; font-size:.85rem; overflow-wrap:anywhere; }
+.struct-row.neg .queue-bar > div, .ship-card .queue-bar.neg > div { background:#c46a5b; }
+.struct-row.soon .queue-bar > div, .ship-card .queue-bar.soon > div { background:#dba032; }
+.rr-name { min-width:0; overflow-wrap:anywhere; }
+.rr-value { flex:0 1 auto; max-width:42%; white-space:normal; overflow-wrap:anywhere; text-align:right; }
+.recipe-card { min-width:0; overflow-wrap:anywhere; }
+.prod-margin-table { display:grid; grid-template-columns:minmax(0,1.05fr) repeat(2,minmax(0,1fr)); gap:1px; margin:9px 0 4px; font-size:.79rem; }
+.prod-margin-table > div { display:contents; }
+.prod-margin-table b, .prod-margin-cell { padding:5px 4px; background:#172b42; overflow-wrap:anywhere; }
+.prod-margin-table b { grid-row:1; color:var(--gold); }
+.prod-margin-labels > * { grid-column:1; }
+.prod-margin-table [data-worker-gross] > * { grid-column:2; text-align:right; }
+.prod-margin-table [data-worker-net] > * { grid-column:3; text-align:right; }
+.prod-margin-table [data-margin-row="2"] { grid-row:2; }
+.prod-margin-table [data-margin-row="3"] { grid-row:3; }
+.prod-margin-table [data-margin-row="4"] { grid-row:4; }
+.prod-margin-table [data-margin-row="5"] { grid-row:5; }
+.prod-margin-table [data-worker-net] > .prod-margin-note { grid-column:1/-1; grid-row:6; text-align:left; color:var(--gold); }
+.prod-parts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:9px 0; font-size:.81rem; }
+.prod-parts > div { min-width:0; padding:6px; border:1px solid #2c4560; border-radius:4px; }
+.prod-parts ul { margin:5px 0; padding:0; list-style:none; }
+.prod-parts li { margin:5px 0; padding-bottom:4px; border-bottom:1px solid #2c4560; overflow-wrap:anywhere; }
+.prod-part-total { display:block; }
+.queue-head { flex-wrap:wrap; }
+.queue-head > strong { min-width:0; overflow-wrap:anywhere; }
+.queue-deadlines { margin:8px 0; }
+.queue-deadlines.single { grid-template-columns:minmax(0,1fr); }
+.queue-deadline, .ship-flight-grid > div { min-width:0; display:flex; flex-direction:column; gap:3px; padding:7px; border:1px solid #3b5a75; border-radius:4px; background:var(--tile); overflow-wrap:anywhere; }
+.queue-deadline > span { font-size:.76rem; color:var(--note); }
+.queue-deadline > strong, .ship-countdown { font-size:1.02rem; font-variant-numeric:tabular-nums; color:var(--gold); }
+#fioQueuesPanel .fio-queue-actions, #shipsView .fio-queue-actions { margin:0 0 8px; }
+.ship-card { margin:10px 0; }
+.ship-head { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px; align-items:baseline; }
+.ship-head > h3 { margin:0; color:var(--gold); font-size:.99rem; }
+.ship-head > span { font-size:.78rem; }
+.ship-condition, .ship-route { margin-top:8px; }
+.ship-route > b { display:block; margin-bottom:5px; }
+.ship-flight-grid { font-size:.81rem; }
+.ship-load { margin:0; min-width:0; padding:6px; border:1px solid #2c4560; border-radius:4px; }
+.ship-load-grid { margin:7px 0; }
+.ship-load-label { flex-direction:column; gap:3px; }
+.ship-load-label strong { text-align:left; overflow-wrap:anywhere; }
+.ship-percent { text-align:right; }
+.ship-storage { padding:6px; }
