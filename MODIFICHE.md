@@ -3,7 +3,7 @@
 > Coda di cosa fare, a che punto è, e decisioni con il motivo. Autore: Discussione. Sviluppo lo legge, non lo modifica.
 > Numeri fissi, mai rinumerati. Prefisso libero (M, D...): se il progetto ne usa già uno, tienilo.
 > Tetto: 30.000 caratteri (da tarare), esclusa la sezione "Specifiche in corso", che ha un tetto suo di circa 15.000. Una voce fuori dalle specifiche: al massimo circa 300 caratteri. Il testo lungo (ricerche, fonti, ragionamenti) sta in `STORIA.md` e la voce lo richiama con "dettagli: STORIA.md, [numero]".
-> Note di Sviluppo lette fino a: N79
+> Note di Sviluppo lette fino a: N85
 > Archivio (`STORIA.md`): radice della repo
 
 ## Regole
@@ -18,11 +18,11 @@ Ruoli, passaggi di stato (In attesa → Accettate → In corso → Fatte), conse
 Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...]. Decisione: [una riga]. Motivo: [una riga]`
 
 ## In corso
-- M77 [B] Magazzini in Altro: inventari, capacità peso/volume, filtri e ricerca per base. Passata a Sviluppo v63 il 14/12/2026; specifica sotto.
-- M78 [B] Piani manuali di carico/scarico parziali per nave e magazzino; scenari condizionali M71. Passata a Sviluppo v63 il 14/12/2026; specifica sotto.
-- M80 [B] Riserve minime aggiuntive per materiale/base; persistenti, collegate M81. Passata a Sviluppo v63 il 14/12/2026; specifica sotto.
-- M81 [A] Fabbisogni ed eccedenze temporali con riserve e rifornimenti; dipende M71/M78/M80. Passata a Sviluppo v63 il 14/12/2026; specifica sotto.
-- M79 [B] Valorizzazione inventari a Bid/Ask e ripartizione scorte; dipende M77/M81. Passata a Sviluppo v63 il 14/12/2026; specifica sotto.
+- M77 [B] Magazzini in Altro: inventari, capacità peso/volume, filtri e ricerca per base. Passata a Sviluppo v63 il 14/12/2026; specifica sotto. Consegnata v63 (N80), da provare.
+- M78 [B] Piani manuali di carico/scarico parziali per nave e magazzino; scenari condizionali M71. Passata a Sviluppo v63 il 14/12/2026; specifica sotto. Consegnata v63 (N81), da provare. Più depositi: sola anteprima.
+- M80 [B] Riserve minime aggiuntive per materiale/base; persistenti, collegate M81. Passata a Sviluppo v63 il 14/12/2026; specifica sotto. Consegnata v63 (N82), da provare.
+- M81 [A] Fabbisogni ed eccedenze temporali con riserve e rifornimenti; dipende M71/M78/M80. Passata a Sviluppo v63 il 14/12/2026; specifica sotto. Consegna parziale v63 (N83), da provare. N85: manca spazio liberabile; da completare previa autorizzazione.
+- M79 [B] Valorizzazione inventari a Bid/Ask e ripartizione scorte; dipende M77/M81. Passata a Sviluppo v63 il 14/12/2026; specifica sotto. Consegnata v63 (N84), da provare.
 - M71 [A] Estendere motore M49 a scorte, capacità peso/volume, consumi e trasferimenti; verificare dati e arresti. Passata a Sviluppo v62 il 14/12/2026; specifica sotto. Consegnata v62 (N77), da provare. Capacità parziale, riprese non inferite.
 - M74 [A] Bilancio: distinguere regime, prossime 24 h e valore residuo code; margine operativo stimato. Passata a Sviluppo v62 il 14/12/2026; specifica sotto. Consegnata v62 (N78), da provare. Costo residuo lavoratori ignoto.
 - M82 [C] Strutture: riquadri compatti per edifici con elenco riparazioni FIO validamente vuoto; preservare M66/M68. Approvata e passata a Sviluppo v62 il 14/12/2026; specifica sotto. Consegnata v62 (N79), da provare.
@@ -74,7 +74,7 @@ Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...].
 - M70 [B] Impostazioni soglie e categorie Home per azienda/base, orizzonte e riserve; notifiche separate. Approvata 14/12/2026; dettagli: STORIA.md, M70.
 - M75 [B] Bilancio: grafici ricavi/costi/netto e contributi linee, dettagli compatti; dipende M74. Approvata 14/12/2026; dettagli: STORIA.md, M75.
 
-Roadmap: v61 consegnata, prove pendenti; v62 consegnata (M71/M74/M82), prove pendenti; v63 autorizzata e in corso (M77–M81); v64 M69/M70/M75 proposta, non autorizzata. Dettagli: STORIA.md, 14/12/2026.
+Roadmap: v61 consegnata, prove pendenti; v62 consegnata (M71/M74/M82), prove pendenti; v63 pubblicata (M77–M81), prove pendenti e M81 parziale; v64 M69/M70/M75 proposta, non autorizzata. Dettagli: STORIA.md, 14/12/2026.
 
 ## In pausa (con motivo e cosa la sblocca)
 - M31 [C] Progettazione di base (strutture, guadagno possibile, materiali e costo di costruzione). Fuori per ora: è un planner e va contro M16 (esiste PrUn Planner). Si riapre solo se l'utente lo chiede, magari ridotta al costo di costruzione.
