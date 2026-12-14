@@ -578,6 +578,8 @@ details.fold[open] > summary { margin-bottom: 10px; }
 .queue-deadlines.single { grid-template-columns:minmax(0,1fr); }
 .queue-deadline, .ship-flight-grid > div { min-width:0; display:flex; flex-direction:column; gap:3px; padding:7px; border:1px solid #3b5a75; border-radius:4px; background:var(--tile); overflow-wrap:anywhere; }
 .queue-deadline > span { font-size:.76rem; color:var(--note); }
+.queue-deadline > small { margin:0; }
+.ship-card .soon, .struct-condition .soon { color:var(--gold); }
 .queue-deadline > strong, .ship-countdown { font-size:1.02rem; font-variant-numeric:tabular-nums; color:var(--gold); }
 #fioQueuesPanel .fio-queue-actions, #shipsView .fio-queue-actions { margin:0 0 8px; }
 .ship-card { margin:10px 0; }
