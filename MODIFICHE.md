@@ -3,7 +3,7 @@
 > Coda di cosa fare, a che punto è, e decisioni con il motivo. Autore: Discussione. Sviluppo lo legge, non lo modifica.
 > Numeri fissi, mai rinumerati. Prefisso libero (M, D...): se il progetto ne usa già uno, tienilo.
 > Tetto: 30.000 caratteri (da tarare), esclusa la sezione "Specifiche in corso", che ha un tetto suo di circa 15.000. Una voce fuori dalle specifiche: al massimo circa 300 caratteri. Il testo lungo (ricerche, fonti, ragionamenti) sta in `STORIA.md` e la voce lo richiama con "dettagli: STORIA.md, [numero]".
-> Note di Sviluppo lette fino a: N85
+> Note di Sviluppo lette fino a: N92
 > Archivio (`STORIA.md`): radice della repo
 
 ## Regole
@@ -18,12 +18,6 @@ Ruoli, passaggi di stato (In attesa → Accettate → In corso → Fatte), conse
 Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...]. Decisione: [una riga]. Motivo: [una riga]`
 
 ## In corso
-- M83 [A] Modularizzazione 1: analisi dipendenze e baseline v63. Autorizzata 14/12/2026; specifica sotto.
-- M84 [A] Modularizzazione 2: motori produttivi, previsionali ed economici; priorità queues.js e production.js. Dipende M83; specifica sotto.
-- M85 [A] Modularizzazione 3: servizi dati, FIO e cache. Dipende M84; specifica sotto.
-- M86 [A] Modularizzazione 4: interfaccia separata dai calcoli e CSS. Dipende M85; specifica sotto.
-- M87 [A] Modularizzazione 5: test e documentazione dei flussi M33. Dipende M86; specifica sotto.
-- M33 [A] Documento flussi dati, localStorage e backup; autorizzata come parte di M87, non attività separata.
 - M77 [B] Magazzini in Altro: inventari, capacità peso/volume, filtri e ricerca per base. Passata a Sviluppo v63 il 14/12/2026; specifica sotto. Consegnata v63 (N80), da provare.
 - M78 [B] Piani manuali di carico/scarico parziali per nave e magazzino; scenari condizionali M71. Passata a Sviluppo v63 il 14/12/2026; specifica sotto. Consegnata v63 (N81), da provare. Più depositi: sola anteprima.
 - M80 [B] Riserve minime aggiuntive per materiale/base; persistenti, collegate M81. Passata a Sviluppo v63 il 14/12/2026; specifica sotto. Consegnata v63 (N82), da provare.
@@ -80,7 +74,7 @@ Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...].
 - M70 [B] Impostazioni soglie e categorie Home per azienda/base, orizzonte e riserve; notifiche separate. Approvata 14/12/2026; dettagli: STORIA.md, M70.
 - M75 [B] Bilancio: grafici ricavi/costi/netto e contributi linee, dettagli compatti; dipende M74. Approvata 14/12/2026; dettagli: STORIA.md, M75.
 
-Roadmap: ciclo tecnico M83–M87/M33 prioritario e autorizzato; nuove funzionalità e revisione grafica sospese fino a verifica indipendente. v61 consegnata, prove pendenti; v62 consegnata (M71/M74/M82), prove pendenti; v63 pubblicata (M77–M81), prove pendenti e M81 parziale; v64 M69/M70/M75 sospesa, non autorizzata: prima revisione interfaccia v63 (vedi STORIA.md, chiusura Discussione 14/12/2026). Dettagli: STORIA.md, 14/12/2026.
+Roadmap: ciclo tecnico v64 M83–M87/M33 chiuso il 15/12/2026; riprende revisione funzionale e grafica della v64, una vista alla volta. M69/M70/M75 restano Accettate, non autorizzate a Sviluppo fino a nuove specifiche/ok. v61–v63: prove pregresse pendenti, M81 parziale. Dettagli: STORIA.md, 15/12/2026.
 
 ## In pausa (con motivo e cosa la sblocca)
 - M31 [C] Progettazione di base (strutture, guadagno possibile, materiali e costo di costruzione). Fuori per ora: è un planner e va contro M16 (esiste PrUn Planner). Si riapre solo se l'utente lo chiede, magari ridotta al costo di costruzione.
@@ -93,6 +87,12 @@ Roadmap: ciclo tecnico M83–M87/M33 prioritario e autorizzato; nuove funzionali
 - M12 [C] Licenza per la repo (MIT proposta). File: `LICENSE`.
 
 ## Fatte
+- M83 Baseline v63 e mappa dipendenze — v64, N86; confermata 15/12.
+- M84 Motori produttivi, previsionali ed economici modulari — v64, N87; confermata 15/12.
+- M85 Servizi dati, FIO e cache separati — v64, N88; confermata 15/12.
+- M86 Rendering e CSS separati — v64, N89/N91/N92; confermata 15/12.
+- M87 Test e matrice B01–B77, confronto visivo calibrato — v64, N90/N91/N92; confermata 15/12.
+- M33 Documentazione dei flussi in ARCHITETTURA.md — v64, N90; confermata 15/12.
 - M55 Checkbox e griglia mobile a due colonne in Simulazione, v57; prova positiva 12/12 (STORIA.md).
 - M7 Bilancio automatico da FIO — v54, prova 9/12 (ricorrenza FIO letta: 0 sì, 7 no; eventuale discrepanza col gioco da verificare separatamente).
 - M28 Navi, carico e carburante — v54, prova 9/12 (FF 300/300 su entrambe).
@@ -156,11 +156,4 @@ Prima di tutto: i test del browser (si chiedono a Sviluppo) devono dare 30 ok.
 - **M80 [B] Riserva minima:** riserve aggiuntive per materiale a livello globale/base, persistenti, distinta dai fabbisogni previsti. Evidenziare riserva insufficiente e quantità potenzialmente eccedente in M81/Home, senza vendita automatica. Test override, zero, riserva > disponibilità, migrazione.
 - **M81 [A] Fabbisogni/eccedenze:** usare cronologia M71 con orizzonte esplicito (7 giorni nel provino, configurabile da coordinare con M70), scorte locali, consumi produttivi/lavoratori, rifornimenti e riserva M80; eccedenza solo se prelievo iniziale non causa carenze né violazioni riserva durante l'orizzonte (non semplice saldo finale), distinguere scenari condizionali e dati ignoti, non suggerire vendita certa per assenza da code. Mostrare quantità/carenze/spazio potenzialmente liberabile, integrazione Mercati (eccedenze), Code, Navi, Home, Strutture (materiali riparazioni disponibili) e Bilancio (valore scorte separato). Considerare fabbisogni riparazioni noti come impegni solo se pianificati/espliciti; preservare M58 stock locale. Test carenza intermedia poi rifornimento, riserva, più basi, dati parziali, scenari, assenza doppio conteggio.
 - **M79 [B] Valorizzazione inventario:** quantità × Bid (valore indicativo vendita, non ricavo garantito/profondità) e × Ask (riacquisto) per materiale/base e aggregato senza duplicati; selettore mercato, prezzi mancanti e subtotali parziali espliciti. Grafico ripartizione per fabbisogni produzione/lavoratori/eccedenza secondo M81 senza doppio conto, valore scorte separato dal margine Bilancio, non patrimonio aziendale. Test prezzi assenti, mercati/basi, quantità zero.
-- Precisazioni approvate: Magazzini con due barre peso/volume, valore Bid e riacquisto Ask, ripartizione scorte per destinazione con unità di misura esplicita e categoria ignota se necessario; inventario con fabbisogno, riserva, eccedenza/carenza e dettaglio materiale. Orizzonte iniziale 7 giorni; usare eventi M71, non consumo medio semplificato. Trasferimenti locali condizionali, anteprima capacità prima/dopo, nessuna azione nel gioco. M69 Home rinviata a v64. Non dichiarare vendibile una quantità con dati insufficienti.
-
-**Ciclo tecnico M83–M87/M33 — autorizzato 14/12/2026.** Ordine vincolante M83 → M84 → M85 → M86 → M87 (M33 inclusa). Solo refactoring conservativo; non riprendere M81, M50, M61 o altre consegne/verifiche pendenti né M69/M70/M75. Nessuna nuova dipendenza, modifica a formule, grafica, funzioni, formati salvati/backup, notifiche, contratti FIO, compatibilità Android/PWA o firma. Preservare tutti i 77 controlli browser e test Java; niente asserzioni indebolite. Un commit per voce, diff e regressioni per fase, PR e consegna secondo PROGETTO.md. Non procedere alla fase successiva con regressioni o baseline non verificata. Controllo effettua verifica indipendente su richiesta dell'utente; consegne da provare, non chiudere automaticamente. Numerazione delle release secondo PROGETTO.md, senza riutilizzare v63.
-- **M83:** fissare SHA di riferimento v63 e ambiente, inventariare import/export, dipendenze, cicli, responsabilità e accoppiamenti DOM/stato/rete, soprattutto queues.js e production.js; identificare consumatori e contratti. Eseguire baseline 77 browser e test Java/build tramite CI, acquisire casi numerici riproducibili, schermate rappresentative e contratti storage/backup/notifiche/cache. Fatta quando mappa, risultati e limiti sono documentati e verificabili; nessun cambio funzionale.
-- **M84:** estrarre motori di eventi produttivi, previsione scorte/capacità e calcoli economici in moduli ES con input/output espliciti, indipendenti da DOM e rete; riusare motore M49/M71, preservare ledger e formule M41/M59/M74, scenari e incertezze. Priorità queues.js e production.js, adattare consumatori senza duplicare logica. Fatta quando risultati ed eventi coincidono con baseline, test mirati e suite verdi, dipendenze senza nuovi cicli.
-- **M85:** separare accesso FIO, normalizzazione dati, stato/persistenza e cache dai motori e dalle viste; mantenere endpoint, validazioni, timestamp, errori, import manuale, chiavi storage, profili, backup, Keystore, bridge nativo e comportamento offline. Nessun campo FIO nuovo. Verificare inclusione dei moduli nel pacchetto Android e cache PWA, aggiornamento da v63 e import backup precedenti. Fatta quando contratti invariati e regressioni verdi.
-- **M86:** separare rendering/eventi UI dai calcoli, ridurre responsabilità dei file prioritari; organizzare CSS per responsabilità conservando ordine cascata, selettori e resa. Nessun redesign, testo o comportamento nuovo. Confrontare schermate baseline a viewport mobile e desktop, filtri, navigazione, countdown, accessibilità esistente e notifiche. Fatta quando parità visiva/funzionale verificata e suite verde.
-- **M87/M33:** riorganizzare suite per dominio e responsabilità, mantenere tracciabilità uno-a-uno dei 77 controlli e fixture, runner e gate CI; aggiungere test mirati dei motori senza dipendenze nuove. Documentare in repo flussi FIO → normalizzazione → store/cache → motori → viste/notifiche, chiavi localStorage, schema backup, confini moduli, dipendenze native e procedura test; aggiornare mappa PROGETTO.md. Fatta quando documentazione coerente, parità dimostrata e CI/build/release verificate secondo PROGETTO.md; fornire a Controllo SHA, diff, matrice regressioni e limiti delle prove reali.
+- Precisazioni approvate: Magazzini con due barre peso/volume, valore Bid e riacquisto Ask, ripartizione scorte per destinazione con unità di misura esplicita e categoria ignota se necessario; inventario con fabbisogno, riserva, eccedenza/carenza e dettaglio materiale. Orizzonte iniziale 7 giorni; usare eventi M71, non consumo medio semplificato. Trasferimenti locali condizionali, anteprima capacità prima/dopo, nessuna azione nel gioco. M69 Home rinviata a un ciclo funzionale successivo alla v64. Non dichiarare vendibile una quantità con dati insufficienti.
