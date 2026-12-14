@@ -58,6 +58,23 @@ Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...].
 ## Accettate (decise, in coda)
 - M22 [B] Uscite in 2 versioni. Decisione: gruppo 1 = M1-M4; gruppo 2 = M5-M6 (v48; la v47 è solo il pulsante diagnostico, N7-N8), poi M7. Motivo: meno aggiornamenti; M5-M6 leggono campi FIO non verificati e non devono bloccare il resto. M9 uscita a parte (N1). Approvata il 7/12/2026.
 
+- M68 [B] Strutture: riquadri a due colonne, condizione, riparazioni e costo totale; preservare M66. Approvata 14/12/2026; dettagli: STORIA.md, M68.
+- M69 [B] Home operativa: sole criticità rilevate/previste/condizionali, per base e urgenza; indipendente dalle notifiche. Dipende M70/M71. Approvata 14/12/2026; dettagli: STORIA.md, M69.
+- M70 [B] Impostazioni soglie e categorie Home per azienda/base, orizzonte e riserve; notifiche separate. Approvata 14/12/2026; dettagli: STORIA.md, M70.
+- M71 [A] Estendere motore M49 a scorte, capacità peso/volume, consumi e trasferimenti; verificare dati e arresti. Approvata 14/12/2026; dettagli: STORIA.md, M71.
+- M72 [B] Produzione: ricetta compatta, tabella margini, input/output e dettagli espandibili; formule invariate. Approvata 14/12/2026; dettagli: STORIA.md, M72.
+- M73 [B] Code: scadenze in riquadri, countdown e date leggibili, refresh FIO in alto; regole M56/M64 invariate. Approvata 14/12/2026; dettagli: STORIA.md, M73.
+- M74 [A] Bilancio: distinguere regime, prossime 24 h e valore residuo code; margine operativo stimato. Approvata 14/12/2026; dettagli: STORIA.md, M74.
+- M75 [B] Bilancio: grafici ricavi/costi/netto e contributi linee, dettagli compatti; dipende M74. Approvata 14/12/2026; dettagli: STORIA.md, M75.
+- M76 [B] Navi: riquadri distinti, rotta, countdown, condizione e quattro barre in griglia; preservare dati. Approvata 14/12/2026; dettagli: STORIA.md, M76.
+- M77 [B] Magazzini in Altro: inventari, capacità peso/volume, filtri e ricerca per base. Approvata 14/12/2026; dettagli: STORIA.md, M77.
+- M78 [B] Piani manuali di carico/scarico parziali per nave e magazzino; scenari condizionali M71. Approvata 14/12/2026; dettagli: STORIA.md, M78.
+- M79 [B] Valorizzazione inventari a Bid/Ask e ripartizione scorte; dipende M77/M81. Approvata 14/12/2026; dettagli: STORIA.md, M79.
+- M80 [B] Riserve minime aggiuntive per materiale/base; persistenti, collegate M81. Approvata 14/12/2026; dettagli: STORIA.md, M80.
+- M81 [A] Fabbisogni ed eccedenze temporali con riserve e rifornimenti; dipende M71/M78/M80. Approvata 14/12/2026; dettagli: STORIA.md, M81.
+
+Roadmap proposta, non autorizzata: v61 M68/M72/M73/M76; v62 M71/M74; v63 M77–M81; v64 M69/M70/M75. Dettagli: STORIA.md, 14/12/2026.
+
 ## In pausa (con motivo e cosa la sblocca)
 - M31 [C] Progettazione di base (strutture, guadagno possibile, materiali e costo di costruzione). Fuori per ora: è un planner e va contro M16 (esiste PrUn Planner). Si riapre solo se l'utente lo chiede, magari ridotta al costo di costruzione.
 
