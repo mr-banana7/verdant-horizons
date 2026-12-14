@@ -307,6 +307,11 @@ export function forecastBase(base, now, since, {horizon=now+14*WORKER_INTERVAL_M
     if(old&&(old.weight!==x.weight||old.volume!==x.volume))conflicts.add(x.ticker);
     else unit.set(x.ticker,x);
   }
+  for(const x of transfers)if(x?.classification==="condizionale"&&x.storeId===store?.id&&isTicker(x.ticker)&&Number.isFinite(x.weight)&&x.weight>=0&&Number.isFinite(x.volume)&&x.volume>=0){
+    const old=unit.get(x.ticker);
+    if(old&&(old.weight!==x.weight||old.volume!==x.volume))conflicts.add(x.ticker);
+    else if(!old)unit.set(x.ticker,{ticker:x.ticker,weight:x.weight,volume:x.volume});
+  }
   for(const t of conflicts)unit.delete(t);
   const load={weight:store?.weight??null,volume:store?.volume??null};
   const capacity={weight:store?.weightCapacity??null,volume:store?.volumeCapacity??null};
