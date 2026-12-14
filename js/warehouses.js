@@ -30,7 +30,8 @@ function allocations(rows){
 function inventoryItems(items,units,rows,baseScope){
   const q=$("warehouseFilter").value.trim().toLowerCase(),sort=$("warehouseSort").value;
   const byTicker=new Map(rows.map(r=>[r.ticker,r]));
-  const list=new Map(items.map(x=>[x.ticker,{ticker:x.ticker,amount:x.amount}]));
+  const list=new Map();
+  for(const x of items){const old=list.get(x.ticker);list.set(x.ticker,{ticker:x.ticker,amount:old?old.amount+x.amount:x.amount});}
   if(baseScope)for(const r of rows)if(!list.has(r.ticker))list.set(r.ticker,{ticker:r.ticker,amount:r.stock});
   const all=[...list.values()].map(x=>{
     const candidates=units.filter(u=>u.ticker===x.ticker);
@@ -67,13 +68,13 @@ function renderWarehouses(){
   if(editingProfile!==p?.name){editing=null;editingProfile=p?.name;}
   fillSelect($("warehouseProfile"),db.profiles.map(x=>[x.name,x.name]),db.activeProfile);
   fillSelect($("warehouseBase"),[["","Tutte le basi"],...all.filter(b=>b.siteId).map(b=>[b.siteId,b.planet||b.siteId])]);
-  const chosen=all.find(b=>b.siteId===$("warehouseBase").value),scope=chosen?[chosen]:all;
+  const chosen=$("warehouseBase").value?all.find(b=>b.siteId===$("warehouseBase").value):null,scope=chosen?[chosen]:all;
   fillSelect($("warehouseStore"),[["","Tutti i magazzini"],...(chosen?.stores||[]).filter(s=>s.id).map(s=>[s.id,s.name||s.id])]);
   $("warehouseStore").disabled=!chosen||!(chosen.stores||[]).length;
   const store=chosen?.stores?.find(s=>s.id===$("warehouseStore").value);
   const reports=inventoryReport(p,now,{days:Number($("warehouseDays").value),withPlans:$("warehouseScenario").value==="plans"});
   $("warehouseMeta").textContent=p?.fioSnapshot?"Rilevazioni FIO: ogni magazzino ha un proprio timestamp. "+(reports.some(r=>!r.complete)?"Fabbisogni/eccedenze incompleti: reimporta o verifica i dati.":"Previsione condizionata alla cronologia nota."):"Importa l'azienda da FIO in Profili.";
-  $("warehouseLoads").innerHTML=scope.flatMap(b=>(b.stores||[]).filter(s=>!store||s===store).map(s=>'<article class="recipe-section"><b>'+esc(b.planet||"Base")+' · '+esc(s.name||s.id||"Magazzino")+'</b><div class="mini">Rilevato '+esc(date(s.seenAt))+(Number.isFinite(s.seenAt)&&now-s.seenAt>6*3600e3?' · dato vecchio':'')+'</div><div class="inventory-grid">'+bar("Peso",s.weight,s.weightCapacity,"t")+bar("Volume",s.volume,s.volumeCapacity,"m³")+'</div></article>')).join("")||'<div class="hint">Dati per singolo magazzino non disponibili: reimporta FIO.</div>';
+  $("warehouseLoads").innerHTML=scope.flatMap(b=>(b.stores||[]).filter(s=>!store||s===store).map(s=>'<article class="recipe-section"><b>'+esc(b.planet||"Base")+' · '+esc(s.name||s.id||"Magazzino")+'</b><div class="mini">Rilevato '+esc(date(s.seenAt))+(Number.isFinite(s.seenAt)&&now-s.seenAt>6*3600e3?' · dato vecchio':'')+(s.siteVerified!==true?' · associazione base non verificata':'')+'</div><div class="inventory-grid">'+bar("Peso",s.weight,s.weightCapacity,"t")+bar("Volume",s.volume,s.volumeCapacity,"m³")+'</div></article>')).join("")||'<div class="hint">Dati per singolo magazzino non disponibili: reimporta FIO.</div>';
   const items=store?store.items||[]:scope.flatMap(baseItems),complete=store?store.complete===true:scope.length>0&&scope.every(b=>b.stocksKnown&&b.stocksObservationComplete===true);
   $("warehouseValue").innerHTML=valuesHtml(inventoryValues(items,price,complete));
   $("warehouseAllocation").innerHTML=reports.filter(r=>scope.includes(r.base)).map(r=>'<div class="mini"><b>'+esc(r.base.planet||"Base")+'</b> · '+(r.complete?'scenario condizionale':'parziale, eccedenze non determinabili')+'</div>'+allocations(r.rows)).join("");
