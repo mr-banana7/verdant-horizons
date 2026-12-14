@@ -36,7 +36,7 @@ function inventoryItems(items,units,rows,baseScope){
   const all=[...list.values()].map(x=>{
     const candidates=units.filter(u=>u.ticker===x.ticker);
     const u=candidates.length&&candidates.every(v=>v.weight===candidates[0].weight&&v.volume===candidates[0].volume)?candidates[0]:null;
-    const multiply=v=>Number.isFinite(v)&&Number.isFinite(x.amount)?v*x.amount:null;
+    const multiply=v=>x.amount===0?0:Number.isFinite(v)&&Number.isFinite(x.amount)?v*x.amount:null;
     return {...x,weight:multiply(u?.weight),volume:multiply(u?.volume),bid:multiply(price(x.ticker,"bid")),ask:multiply(price(x.ticker,"ask")),r:byTicker.get(x.ticker)};
   }).filter(x=>(x.ticker+" "+(market.materials.get(x.ticker)||"")).toLowerCase().includes(q));
   all.sort((a,b)=>sort==="ticker"?a.ticker.localeCompare(b.ticker):(b[sort]??-Infinity)-(a[sort]??-Infinity)||a.ticker.localeCompare(b.ticker));
@@ -50,7 +50,7 @@ function renderReserves(p){
 function planPreviewHtml(row){
   if(!row)return "";
   const d=(v)=>v?fmt(v.weight)+' t / '+fmt(v.volume)+' m³':"N/D";
-  return '<div class="mini">'+esc(row.reason)+'</div>'+(row.before?'<div class="mini">Magazzino prima: '+d(row.before.store)+' · dopo: '+d(row.after?.store)+'</div><div class="mini">Nave prima: '+d(row.before.ship)+' · dopo: '+d(row.after?.ship)+'</div>':"");
+  return '<div class="mini">'+esc(row.reason)+'</div>'+(row.before?'<div class="mini">Magazzino prima: '+d(row.before.store)+' · dopo: '+d(row.after?.store)+' · capacità: '+d(row.capacity?.store)+'</div><div class="mini">Nave prima: '+d(row.before.ship)+' · dopo: '+d(row.after?.ship)+' · capacità: '+d(row.capacity?.ship)+'</div>':"");
 }
 function renderPlans(p){
   const ships=(p?.fioShips?.ships||[]).filter(s=>s.cargo?.id);
@@ -81,7 +81,7 @@ function renderWarehouses(){
   $("warehouseItems").innerHTML=reports.filter(r=>scope.includes(r.base)).map(r=>{
     const b=r.base,units=store?store.units||[]:(b.stores||[]).flatMap(s=>s.units||[]);
     const rows=inventoryItems(store?store.items||[]:baseItems(b),units,r.rows,!store);
-    return '<section class="recipe-section"><h3>'+esc(b.planet||"Base")+(store?' · '+esc(store.name||store.id):"")+'</h3>'+rows+'</section>';
+    return '<section class="recipe-section"><h3>'+esc(b.planet||"Base")+(store?' · '+esc(store.name||store.id):"")+'</h3>'+(scope.length>1?valuesHtml(inventoryValues(baseItems(b),price,b.stocksKnown&&b.stocksObservationComplete===true)):"")+rows+'</section>';
   }).join("");
   renderReserves(p);renderPlans(p);
 }
@@ -105,7 +105,7 @@ function savePrefs(value){const p=activeProfile();if(!p)return;p.inventory=clean
 function readPlan(){
   let pair;try{pair=JSON.parse($("transferStore").value);}catch{return null;}
   const t=code($("transferTicker").value),n=Number($("transferAmount").value),at=Date.parse($("transferAt").value),shipId=$("transferShip").value;
-  if(!Array.isArray(pair)||pair.length!==2||!shipId||!isTicker(t)||!Number.isFinite(n)||n<=0||n>1e12||!Number.isFinite(at)||at<Date.now())return null;
+  if(!Array.isArray(pair)||pair.length!==2||!shipId||!isTicker(t)||!Number.isFinite(n)||n<=0||n>1e12||!Number.isFinite(at)||at<Date.now()||at>Date.now()+14*86400e3)return null;
   return {id:editing||("p"+Date.now()+"-"+Math.random().toString(36).slice(2,8)),siteId:pair[0],storeId:pair[1],shipId,direction:$("transferDirection").value,ticker:t,amount:n,at,snapshot:snapshotToken(activeProfile())};
 }
 export function initWarehouses(){
@@ -127,7 +127,7 @@ export function initWarehouses(){
   });
   const planAction=save=>{
     const x=readPlan(),p=activeProfile();
-    if(!x||!p){$("transferMessage").textContent="Compila nave, magazzino, materiale, quantità positiva e orario futuro.";return;}
+    if(!x||!p){$("transferMessage").textContent="Compila nave, magazzino, materiale, quantità positiva e orario futuro entro 14 giorni.";return;}
     const v=prefs();v.plans=v.plans.filter(a=>a.id!==x.id);v.plans.push(x);
     const row=previewPlans(p,Date.now(),v.plans).results.find(r=>r.plan.id===x.id);
     if(save){if(v.plans.length>100){$("transferMessage").textContent="Limite 100 piani.";return;}editing=null;savePrefs(v);}
