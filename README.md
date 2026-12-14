@@ -97,6 +97,8 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 
 ## Novità della v63
 
+Limiti: piani su più depositi senza allocazione produttiva verificata limitati all'anteprima; manca ancora il riepilogo esplicito dello spazio potenzialmente liberabile (M81).
+
 - **M77:** Magazzini in Altro, inventari per base/magazzino, peso/volume FIO, ricerca e ordinamento.
 - **M78:** piani locali di carico/scarico parziale, anteprima capacità condizionale; sospesi dopo nuovo import o orario trascorso, nessuna azione in gioco.
 - **M80/M81:** riserve per azienda/base, fabbisogno temporale ed eccedenze potenziali sugli eventi M71, orizzonte iniziale 7 giorni; dati incompleti non autorizzano eccedenze certe.
