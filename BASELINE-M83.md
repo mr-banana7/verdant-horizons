@@ -1,6 +1,6 @@
 # M83 — Baseline tecnica v63
 
-Stato: baseline storica CI verificata; nuova acquisizione delle evidenze numeriche e visive richiesta dalla PR del ciclo tecnico. Non iniziare M84 prima della verifica della nuova acquisizione.
+Stato: M83 verificata. CI PR #82 run 49234261831, commit 78d817c006eefd13944db9c53020d29f5463cdc7, completata con successo. Archivio modularization-evidence 16725953873 scaricato, CRC integro; 12 PNG leggibili (6 viste × 2 viewport), 2 JSON identici semanticamente e byte per byte. SHA256 dei JSON: 01eca0d87a3dc649bf32de326cb3125a23926dbbc5028d76e4832ed3d486e1a7. Fixture: FRM 3 eventi, RIG 7, FP 1; ordine ipotetico 3 cicli, 36 h, 780 lordo e 600 netto; bilancio a regime 18867.69230769231 ricavi, 1442.2153846153847 materiali, 1230.12 lavoratori, 16195.356923076924 netto. PNG mobile larghezza effettiva 328 px con viewport 320, limite già presente, non correggere in questo ciclo. SHA256 archivio 000079683345609bb9c30320356044554d47ff956539bf9df1cf69abed752d0b. M84 autorizzata dalla baseline verde.
 
 ## Riferimento immutabile
 
@@ -92,7 +92,7 @@ Backup esportato: format verdant-horizons-backup, version 38, exportedAt, profil
 - tests/fixtures.py: linea FRM parallela (capacità 2), RIG ricorrente e FP finita con orologio fissato; prezzi differenti per Exchange e prezzi mancanti.
 - economia_v56.py: efficienza ponderata, zero/ignoto, soddisfazione e spunte, costi e margini, ordini una tantum/ricorrenti, scenari scorte, eventi e capacità; 34 controlli effettivamente riusciti.
 - test_v60.py: 320 px, due colonne, date UTC, filtri base, scadenze, impostazioni notifiche; test_v63.py: associazioni magazzini multibase, carico 3 da 10 con peso residuo 7 e volume nave 7, eccedenza programmata 10 vs condizionale 7, override riserva zero, backup e migrazione, verifiche UI.
-- tests/capture_modularization.py acquisisce JSON con eventi, scorte/capacità programmate/vincolate, bilancio, economia ordine, e PNG Home, Mercati, Produzione, Code, Bilancio, Magazzini a 320×844 e 1280×900. Esecuzione ripetibile: `python3 tests/capture_modularization.py`; nessuna asserzione rimossa e nessun dato reale. Artifact della PR: modularization-evidence. I valori e le immagini saranno acquisiti dalla CI, non sono ancora attestati da questo documento. Confrontare il JSON e i PNG della prima acquisizione con quelli delle fasi successive, mantenendo fixture, viewport, locale, fuso, clock e ambiente.
+- tests/capture_modularization.py acquisisce JSON con eventi, scorte/capacità programmate/vincolate, bilancio, economia ordine, e PNG Home, Mercati, Produzione, Code, Bilancio, Magazzini a 320×844 e 1280×900. Esecuzione ripetibile: `python3 tests/capture_modularization.py`; nessuna asserzione rimossa e nessun dato reale. Artifact della PR: modularization-evidence. Valori e immagini acquisiti e verificati come riportato all'inizio; la CI M84 confronta i digest dei JSON. Confrontare il JSON e i PNG della prima acquisizione con quelli delle fasi successive, mantenendo fixture, viewport, locale, fuso, clock e ambiente.
 
 ## Vincoli del ciclo
 

@@ -54,8 +54,7 @@ export function hoursAsClock(hours) {
 /** Ticker of a FIO price record. */
 export const tickerOf = (x) => code(x.MaterialTicker ?? String(x.FullTicker ?? "").split(".")[0]);
 
-export const isTicker = (t) => /^[A-Z0-9]{1,16}$/.test(t);
-
+export { isTicker } from "./ticker.js";
 export const csvCell = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
 
 export function saveBlob(blob, name) {
