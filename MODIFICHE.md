@@ -3,7 +3,7 @@
 > Coda di cosa fare, a che punto è, e decisioni con il motivo. Autore: Discussione. Sviluppo lo legge, non lo modifica.
 > Numeri fissi, mai rinumerati. Prefisso libero (M, D...): se il progetto ne usa già uno, tienilo.
 > Tetto: 30.000 caratteri (da tarare), esclusa la sezione "Specifiche in corso", che ha un tetto suo di circa 15.000. Una voce fuori dalle specifiche: al massimo circa 300 caratteri. Il testo lungo (ricerche, fonti, ragionamenti) sta in `STORIA.md` e la voce lo richiama con "dettagli: STORIA.md, [numero]".
-> Note di Sviluppo lette fino a: N72
+> Note di Sviluppo lette fino a: N76
 > Archivio (`STORIA.md`): radice della repo
 
 ## Regole
@@ -18,10 +18,10 @@ Ruoli, passaggi di stato (In attesa → Accettate → In corso → Fatte), conse
 Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...]. Decisione: [una riga]. Motivo: [una riga]`
 
 ## In corso
-- M68 [B] Strutture: riquadri a due colonne, condizione, riparazioni e costo totale; preservare M66. Passata a Sviluppo v61 il 14/12/2026; specifica sotto.
-- M72 [B] Produzione: ricetta compatta, tabella margini, input/output e dettagli espandibili; formule invariate. Passata a Sviluppo v61 il 14/12/2026; specifica sotto.
-- M73 [B] Code: scadenze in riquadri, countdown e date leggibili, refresh FIO in alto; regole M56/M64 invariate. Passata a Sviluppo v61 il 14/12/2026; specifica sotto.
-- M76 [B] Navi: riquadri distinti, rotta, countdown, condizione e quattro barre in griglia; preservare dati. Passata a Sviluppo v61 il 14/12/2026; specifica sotto.
+- M68 [B] Strutture: riquadri a due colonne, condizione, riparazioni e costo totale; preservare M66. Passata a Sviluppo v61 il 14/12/2026; specifica sotto. Consegnata v61 (N73), da provare.
+- M72 [B] Produzione: ricetta compatta, tabella margini, input/output e dettagli espandibili; formule invariate. Passata a Sviluppo v61 il 14/12/2026; specifica sotto. Consegnata v61 (N74), da provare.
+- M73 [B] Code: scadenze in riquadri, countdown e date leggibili, refresh FIO in alto; regole M56/M64 invariate. Passata a Sviluppo v61 il 14/12/2026; specifica sotto. Consegnata v61 (N75), da provare.
+- M76 [B] Navi: riquadri distinti, rotta, countdown, condizione e quattro barre in griglia; preservare dati. Passata a Sviluppo v61 il 14/12/2026; specifica sotto. Consegnata v61 (N76), da provare. FlightId non verificato.
 - M63 [B] Mercati: due colonne, variazioni giornaliere Bid e Ask. Approvata v60; specifica sotto. Consegnata v60 (N68), da provare.
 - M64 [B] Code: scadenze compatte e selettore base. Approvata v60; specifica sotto. Consegnata v60 (N69), da provare.
 - M65 [C] Selettore azienda senza Nessun profilo, anche con una sola azienda. Approvata v60; specifica sotto. Consegnata v60 (N70), da provare.
