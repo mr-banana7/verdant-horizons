@@ -228,3 +228,6 @@ Testo integrale trasferito da MODIFICHE.md; voci ancora consegnate, da provare, 
 
 ### Passaggio v62 autorizzato (14/12/2026)
 M71/M74/M82. L'utente approva separazione tra previsione programmata e vincolata alle scorte, e margine medio giornaliero a regime come indicatore principale: la configurazione produttiva viene normalmente mantenuta nel tempo. Specifiche operative in MODIFICHE.md; M50/M61 restano aperte. M82 approvata e passata a Sviluppo. M75 e v63/v64 rimangono in coda.
+
+### 14/12/2026 — v63 approvata
+L'utente approva il provino Magazzini e trasferimenti e autorizza M77–M81. Ordine per dipendenze: M77, M78, M80, M81, M79. Magazzini: selettori, due barre peso/volume, valore Bid e riacquisto Ask, ripartizione scorte per destinazione con unità di misura esplicita e categoria ignota se necessario; inventario con fabbisogno, riserva, eccedenza/carenza e dettaglio materiale. Orizzonte iniziale 7 giorni, coordinare configurabilità M70; usare eventi M71, non consumo medio semplificato del provino. Trasferimenti locali condizionali, anteprima capacità prima/dopo, nessuna azione nel gioco. M69 Home rinviata a v64. Verifiche reali M71/M74 ancora parziali, M82 grafica verificata ma transizioni e dati mancanti non provati; nessuna voce chiusa. Passaggio in In corso alla chiusura Discussione secondo sezione 6 di PROGETTO.md.
