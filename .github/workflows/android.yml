@@ -33,6 +33,19 @@ jobs:
           playwright install --with-deps chromium
           python3 tests/run.py
 
+      # M83–M87: evidence only on the technical PR; existing browser gate unchanged.
+      - name: Acquisisci evidenze modularizzazione
+        if: github.event_name == 'pull_request' && github.head_ref == 'sviluppo/modularizzazione-v64'
+        run: python3 tests/capture_modularization.py
+
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'pull_request' && github.head_ref == 'sviluppo/modularizzazione-v64'
+        with:
+          name: modularization-evidence
+          path: modularization-evidence/
+          if-no-files-found: error
+          retention-days: 30
+
       - uses: actions/setup-node@v7
         with:
           node-version: 24
