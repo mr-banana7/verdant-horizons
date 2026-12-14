@@ -43,14 +43,14 @@ export function previewPlans(profile,now,rawPlans=cleanInventory(profile?.invent
     const b=bases.find(x=>x.siteId===plan.siteId), store=b?.stores?.find(s=>s.id===plan.storeId);
     const candidates=ships.filter(x=>x.cargo?.id===plan.shipId);
     const ship=candidates.length===1?candidates[0]:null,cargo=ship?.cargo;
-    if(!b||!store||store.siteVerified!==true||!cargo||!store.complete||!completeItems(store.items)||!completeItems(cargo.items)){
+    if(!b||!store||store.siteVerified!==true||!cargo||!store.complete||b.stocksObservationComplete!==true||!completeItems(store.items)||!completeItems(cargo.items)){
       reject("Magazzino/stiva o inventario non verificabili; reimporta FIO.");continue;
     }
     if(!fresh(store.seenAt,now)||!fresh(cargo.seenAt,now)){reject("Rilevazioni vecchie o senza timestamp: aggiornare FIO.");continue;}
     const current=shipStates.get(plan.shipId)||{stock:amounts(cargo.items),load:load(cargo),units:[...cargo.items]};
     const earlier=transfers.get(b.siteId)||[];
     // Same-time competing moves are not assigned an arbitrary priority.
-    if(ordered.some(x=>x!==plan&&x.at===plan.at&&(x.shipId===plan.shipId||x.storeId===plan.storeId))){
+    if(ordered.some(x=>x!==plan&&x.snapshot===token&&x.at===plan.at&&(x.shipId===plan.shipId||x.storeId===plan.storeId))){
       reject("Trasferimenti simultanei sullo stesso deposito: specifica orari distinti.");continue;
     }
     const sign=plan.direction==="load"?-1:1;
@@ -61,6 +61,7 @@ export function previewPlans(profile,now,rawPlans=cleanInventory(profile?.invent
     if(!u||other&&(u.weight!==other.weight||u.volume!==other.volume)){reject("Dimensioni unitarie assenti o incoerenti.");continue;}
     if(b.stores.length!==1){row.before={store:load(store),ship:current.load};row.after={store:changed(row.before.store,u,sign*plan.amount),ship:changed(row.before.ship,u,-sign*plan.amount)};reject("Anteprima isolata dalle rilevazioni: più magazzini, allocazione della produzione non verificata; piano conservato ma non applicato alla previsione.");continue;}
     const f=forecastBase(b,now,timeOf(profile),{horizon:plan.at,transfers:earlier});
+    row.capacity={store:capacities(store),ship:capacities(cargo)};
     const storeBefore=f.load, shipBefore=current.load;
     row.before={store:storeBefore,ship:shipBefore};
     const storeAfter=changed(storeBefore,u,sign*plan.amount), shipAfter=changed(shipBefore,u,-sign*plan.amount);
@@ -69,9 +70,10 @@ export function previewPlans(profile,now,rawPlans=cleanInventory(profile?.invent
     if(have+EPS<plan.amount){reject("Quantità insufficiente nello scenario; piano non applicato.");continue;}
     if(!dimensionKnown(storeBefore,capacities(store))||!dimensionKnown(shipBefore,capacities(cargo))){reject("Capacità o peso/volume previsti non determinabili.");continue;}
     if(!fits(storeAfter,capacities(store))||!fits(shipAfter,capacities(cargo))){reject("Superamento capacità peso/volume; piano non applicato.");continue;}
-    const uncertain=f.issues.some(x=>/incompleti|non determinabile|ordine non|precedente alla rilevazione|scorte assenti|deficit|vecchie|ignoto: riferimento/.test(x));
+    const deficit=f.issues.some(x=>/deficit|carenza possibile precedente/.test(x));
+    const uncertain=profile.fioSnapshot.productionStatus!==200||profile.fioSnapshot.productionComplete!==true||f.issues.some(x=>/incompleti|non determinabile|ordine non|precedente alla rilevazione|scorte assenti|vecchie|ignoto: riferimento/.test(x))||(sign<0&&deficit);
     if(uncertain||f.limits.some(x=>x.kind==="capacity")){reject("Eventi o disponibilità precedenti incerti; piano non applicato.");continue;}
-    row.status="condizionale";row.reason="Solo ipotesi: verifica posizione, orario e disponibilità in gioco.";
+    row.status="condizionale";row.reason="Solo ipotesi: verifica posizione, orario e disponibilità in gioco."+(deficit?" Carenze precedenti non annullate dal rifornimento; esito produttivo incerto.":"");
     const event={classification:"condizionale",storeId:store.id,ticker:plan.ticker,amount:sign*plan.amount,at:plan.at,...u};
     transfers.set(b.siteId,[...earlier,event]);
     const next={stock:{...current.stock,[plan.ticker]:(current.stock[plan.ticker]||0)-sign*plan.amount},load:shipAfter,units:[...current.units,{ticker:plan.ticker,...u}]};
@@ -130,7 +132,7 @@ export function inventoryReport(profile,now,{days=7,withPlans=false}={}){
     const reserve={get:t=>reserveFor(prefs.reserves,base.siteId,t),tickers:prefs.reserves.filter(r=>!r.siteId||r.siteId===base.siteId).map(r=>r.ticker)};
     // Never label a quantity potentially removable when the event list, stock
     // observation, worker demands, or upstream production are uncertain.
-    const essentialIssue=f.issues.some(x=>!/peso\/volume|dimensioni unitarie|capacità per singolo|prelievi a lotti|trasferimento ipotetico/.test(x));
+    const essentialIssue=f.issues.some(x=>!/prelievi a lotti|trasferimento ipotetico/.test(x));
     const unresolvedPlan=withPlans&&plans.results.some(x=>x.plan.siteId===base.siteId&&x.status!=="condizionale");
     const complete=snap.productionStatus===200&&snap.productionComplete===true&&base.stocksKnown===true&&base.stocksObservationComplete===true&&stores.length===1&&stores[0].siteVerified===true&&stores[0].complete===true&&fresh(stores[0].seenAt,now)&&!essentialIssue&&!unresolvedPlan&&!f.limits.some(x=>x.kind==="capacity");
     const rows=requirementRows(base.stocks,f.timeline||[],reserve,complete);
