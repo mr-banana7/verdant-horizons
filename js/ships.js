@@ -150,7 +150,7 @@ const clock = (t, now) => {
 function span(ms) {
   const m = Math.max(0, Math.round(ms / 60000));
   const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
-  return d ? `${d} g ${h} h` : h ? `${h} h ${m % 60} min` : `${m} min`;
+  return `${d?d+" g ":""}${h} h ${String(m%60).padStart(2,"0")} min`;
 }
 const ageOf = (ship, data, now) => {
   const t = ship.seenAt ?? Date.parse(data.syncedAt);
@@ -166,27 +166,34 @@ function flightHtml(ship, data, now) {
     return `<div class="mini">In volo, ma dettagli: dato non disponibile (${escapeHTML(why)}).</div>`;
   }
   const route = `${f.origin ? escapeHTML(f.origin) : "?"} → ${f.destination ? escapeHTML(f.destination) : "?"}`;
-  const arrival =
-    f.arrival === null
-      ? "arrivo: dato non disponibile"
-      : f.arrival > now
-        ? `arriva ${escapeHTML(clock(f.arrival, now))} (fra ${span(f.arrival - now)})`
-        : `arrivo previsto ${escapeHTML(clock(f.arrival, now))}, già passato: dati vecchi o nave già arrivata`;
-  const dep = f.departure === null ? "" : `partita ${escapeHTML(clock(f.departure, now))} · `;
+  const arrival = f.arrival === null ? "dato non disponibile" : escapeHTML(clock(f.arrival,now));
+  const left=f.arrival===null?"Dato non disponibile":f.arrival>now?span(f.arrival-now):"Orario previsto già passato";
+  const dep=f.departure===null?"dato non disponibile":escapeHTML(clock(f.departure,now));
+  const segmentName=type=>({TAKE_OFF:"Decollo",TRANSIT:"Transito"}[type]||type||"?");
   const seg = f.segments.length
-    ? f.segments
-        .map((s, i) => `<li${i === f.segment ? " class=\"seg-now\"" : ""}>${i === f.segment ? "▸ " : ""}${escapeHTML(s.type || "?")} · carburante ${s.fuel === null ? "n.d." : escapeHTML(money(s.fuel))} · danno ${s.damage === null ? "n.d." : escapeHTML(money(s.damage * 100) + "%")}</li>`)
-        .join("")
+    ? f.segments.map((s,i)=>`<li${i===f.segment?' class="seg-now"':""}>${i===f.segment?"▸ ":""}${escapeHTML(segmentName(s.type))} · carburante ${s.fuel===null?"n.d.":escapeHTML(money(s.fuel))} · danno ${s.damage===null?"n.d.":escapeHTML(money(s.damage*100)+"%")}</li>`).join("")
     : "";
-  const cur = f.segment !== null && f.segments.length ? ` · tappa ${f.segment + 1} di ${f.segments.length}` : "";
-  return `<div>${route} · ${dep}${arrival}${cur}${f.aborted ? " · ⚠ volo interrotto" : ""}</div>${seg ? `<details class="info"><summary>Tappe (danno in %; carburante: valore grezzo di FIO)</summary><ul>${seg}</ul></details>` : ""}`;
+  const cur=Number.isInteger(f.segment)&&f.segment>=0&&f.segment<f.segments.length?`${f.segment+1}/${f.segments.length} · ${escapeHTML(segmentName(f.segments[f.segment].type))}`:"dato non disponibile";
+  return `<div class="ship-route"><b>${route}</b><div class="ship-flight-grid"><div><span class="mini">Partenza</span><strong>${dep}</strong></div><div><span class="mini">Arrivo previsto</span><strong>${arrival}</strong></div><div><span class="mini">All'arrivo</span><strong class="ship-countdown">${escapeHTML(left)}</strong></div><div><span class="mini">Tappa FIO</span><strong>${cur}</strong></div></div>${f.aborted?'<div class="neg">⚠ Volo interrotto</div>':""}${f.arrival!==null&&f.arrival<=now?'<div class="mini">Dati vecchi o nave già arrivata: controlla in gioco.</div>':""}</div>${seg?`<details class="info" data-ship-segments="${escapeHTML(ship.registration||"")}"><summary>Tappe (danno in %; carburante: valore grezzo di FIO)</summary><ul>${seg}</ul></details>`:""}`;
 }
 
 const quantity = (n) => n === null || n === undefined ? "—" : money(n).replace(/,00$/, "");
+// Display one decimal conservatively near the limits: 499.98/500 is not full.
+function percentage(pct) {
+  if(pct>0&&pct<0.1)return "<0,1%";
+  if(pct>99.9&&pct<100)return ">99,9%";
+  return money(pct).replace(/,00$/,"")+"%";
+}
+function meter(label,pct,cls="") {
+  const width=Math.max(0,Math.min(100,pct));
+  return `<div class="queue-bar ${cls}" role="progressbar" aria-label="${label}" aria-valuenow="${width}" aria-valuemin="0" aria-valuemax="100"><div style="width:${width}%"></div></div>`;
+}
 function loadBar(label, amount, capacity, unit) {
-  const known = Number.isFinite(amount) && Number.isFinite(capacity) && capacity > 0;
-  const pct = known ? Math.max(0, Math.min(100, amount / capacity * 100)) : null;
-  return `<div class="ship-load"><div class="ship-load-label"><span>${label}</span><strong>${quantity(amount)}/${quantity(capacity)} ${unit}</strong></div>${pct === null ? '<div class="mini">Dato non disponibile</div>' : `<div class="queue-bar" role="progressbar" aria-label="${label}" aria-valuenow="${pct.toFixed(1)}" aria-valuemin="0" aria-valuemax="100"><div style="width:${pct.toFixed(1)}%"></div></div>`}</div>`;
+  const pct=Number.isFinite(amount)&&amount>=0&&Number.isFinite(capacity)&&capacity>0&&Number.isFinite(amount/capacity*100)?amount/capacity*100:null;
+  // Initial visual thresholds discussed in M70; no alerts, no persistence or automatic actions.
+  const fuel=label==="SF"||label==="FF";
+  const cls=fuel&&pct!==null?(pct===0?"neg":pct<20?"soon":""):"";
+  return `<div class="ship-load"><div class="ship-load-label"><span>${label}</span><strong>${quantity(amount)}/${quantity(capacity)} ${unit}</strong></div>${pct===null?'<div class="mini">Dato non disponibile</div>':`<div class="mini ship-percent ${cls}">${escapeHTML(percentage(pct))}</div>${meter(label,pct,cls)}`}</div>`;
 }
 
 function storageHtml(ship, data, now) {
@@ -200,10 +207,10 @@ function storageHtml(ship, data, now) {
     : '<div class="mini">Elenco carico non disponibile.</div>';
   const why = ship.storesMismatch ? "ID delle stive incompatibili: dati non associati." : data.storageStatus !== 200 ? "Magazzini FIO non disponibili: re-importa l’azienda." : "";
   return `<div class="ship-storage"><b>Carico e carburante</b>
-${loadBar("Peso", c?.weight, c?.weightCapacity, "t")}
+<div class="ship-load-grid">${loadBar("Peso", c?.weight, c?.weightCapacity, "t")}
 ${loadBar("Volume", c?.volume, c?.volumeCapacity, "m³")}
 ${loadBar("SF", sf?.amount, sf?.capacity, "unità")}
-${loadBar("FF", ff?.amount, ff?.capacity, "unità")}
+${loadBar("FF", ff?.amount, ff?.capacity, "unità")}</div>
 <div class="mini">Dati FIO: carico ${date(c)} · SF ${date(sf)} · FF ${date(ff)}.</div>
 ${why ? `<div class="mini neg">${escapeHTML(why)}</div>` : ""}
 <details class="info" data-ship-cargo="${escapeHTML(ship.registration || "")}"><summary>Elenco carico</summary>${cargo}</details></div>`;
@@ -233,17 +240,20 @@ export function renderShips() {
   const at = Date.parse(data.syncedAt);
   meta.textContent = `Dato FIO letto il ${Number.isFinite(at) ? new Date(at).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "?"}. L'orario di arrivo è quello di FIO: dopo aver cambiato rotta in gioco, aggiorna da FIO.`;
   const openCargo = new Set([...target.querySelectorAll("[data-ship-cargo][open]")].map((el) => el.dataset.shipCargo));
+  const openSegments = new Set([...target.querySelectorAll("[data-ship-segments][open]")].map(el=>el.dataset.shipSegments));
   target.innerHTML = data.ships.length
     ? data.ships
         .map((s) => {
           const age = ageOf(s, data, now);
           const old = age !== null && age > OLD_MS;
-          const cond = s.condition === null ? "condizione: dato non disponibile" : `condizione ${money(s.condition * 100)}%`;
-          return `<section class="recipe-section"><h3>${escapeHTML(s.registration || "Nave senza nome")}</h3><div class="mini">${escapeHTML(cond)} · posizione ${s.location ? escapeHTML(s.location) : "dato non disponibile"}</div>${flightHtml(s, data, now)}${storageHtml(s, data, now)}<div class="mini${old ? " neg" : ""}">Dato FIO di ${escapeHTML(ageText(age))}${old ? ": vecchio, controlla in gioco" : ""}</div></section>`;
+          const c=Number.isFinite(s.condition)&&s.condition>=0&&s.condition<=1?s.condition*100:null;
+          const cls=c===null?"":c<50?"neg":c<80?"soon":"";
+          return `<section class="recipe-section vh-tile ship-card"><div class="ship-head"><h3>${escapeHTML(s.registration||"Nave senza nome")}</h3><span>${s.flightId?"In viaggio":"A terra"}</span></div><div class="mini">Posizione riportata da FIO: ${s.location?escapeHTML(s.location):s.flightId?"posizione esatta non disponibile":"dato non disponibile"}</div><div class="ship-condition"><span>Condizione</span><strong class="${cls}">${c===null?"dato non disponibile":escapeHTML(percentage(c))}</strong></div>${c===null?"":meter("Condizione",c,cls)}${flightHtml(s,data,now)}${storageHtml(s,data,now)}<div class="mini${old?" neg":""}">Dato FIO di ${escapeHTML(ageText(age))}${old?": vecchio, controlla in gioco":""}</div></section>`;
         })
         .join("")
     : '<div class="recipe-empty">FIO non riporta navi.</div>';
   for (const el of target.querySelectorAll("[data-ship-cargo]")) if (openCargo.has(el.dataset.shipCargo)) el.open = true;
+  for(const el of target.querySelectorAll("[data-ship-segments]"))if(openSegments.has(el.dataset.shipSegments))el.open=true;
 }
 
 // ---- Alert before arrival ----
