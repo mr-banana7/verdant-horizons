@@ -288,11 +288,11 @@ export function simulateLine(line, now, observedAt = null) {return productionEve
 // M71: project shared M49 events from the stock observation, without manufacturing
 // transfers, negative stocks or a restart time. Scheduled and constrained are independent
 // scenarios; a constrained interruption invalidates subsequent starts on that line.
-export function forecastBase(base, now, since, {horizon=now+14*WORKER_INTERVAL_MS, constrained=false, withWorkers=true}={}) {
-  const issues=new Set(), events=[], warnings=[], limits=[], completed=[], started=[], blocked=new Set(), skipped=new Set();
+export function forecastBase(base, now, since, {horizon=now+14*WORKER_INTERVAL_MS, constrained=false, withWorkers=true, transfers=[], threshold=null}={}) {
+  const issues=new Set(), events=[], warnings=[], limits=[], completed=[], started=[], blocked=new Set(), skipped=new Set(), startedItems=new Set();
   const stores=base.stores||[], store=stores.length===1?stores[0]:null;
   const stockAt=store?.seenAt;
-  const anchor=Number.isFinite(stockAt)&&stockAt<=now?stockAt:since;
+  const anchor=Number.isFinite(stockAt)&&stockAt<=now?stockAt:Number.isFinite(since)&&since<=now?since:now;
   const stocks={...base.stocks};
   const known=base.stocksKnown===true;
   if(!known||base.stocksObservationComplete!==true)issues.add("scorte assenti o incomplete");
@@ -312,7 +312,10 @@ export function forecastBase(base, now, since, {horizon=now+14*WORKER_INTERVAL_M
   const checkCapacity=(at)=>{
     for(const k of ["weight","volume"]){
       if(load[k]===null||capacity[k]===null){issues.add("peso/volume o capacità non determinabili");continue;}
-      if(load[k]>capacity[k]+1e-8&&!flagged.has(k)){flagged.add(k);limits.push({dimension:k,at,load:load[k],capacity:capacity[k],classification:"condizionale"});}
+      if(load[k]>capacity[k]+1e-8&&!flagged.has(k)){flagged.add(k);limits.push({dimension:k,at,load:load[k],capacity:capacity[k],classification:at===anchor&&at===stockAt?"rilevato":"condizionale",kind:"capacity"});}
+      if(Number.isFinite(threshold)&&threshold>0&&threshold<1&&capacity[k]>0&&load[k]>=capacity[k]*threshold&&!flagged.has(k+":threshold")){
+        flagged.add(k+":threshold");limits.push({dimension:k,at,load:load[k],capacity:capacity[k],classification:at===anchor&&at===stockAt?"rilevato":"condizionale",kind:"threshold"});
+      }
     }
   };
   const change=(ticker,delta)=>{
@@ -331,6 +334,7 @@ export function forecastBase(base, now, since, {horizon=now+14*WORKER_INTERVAL_M
   };
   const warned=new Set();
   const shortage=(ticker,amount,at,line=null,order=null,worker=false)=>{
+    if(at<now)issues.add("carenza possibile precedente alla previsione corrente");
     if(at>=now&&!warned.has(ticker+":"+worker)){
       warned.add(ticker+":"+worker);
       warnings.push({ticker,at,line,order,missing:amount,worker,classification:"condizionale"});
@@ -345,7 +349,10 @@ export function forecastBase(base, now, since, {horizon=now+14*WORKER_INTERVAL_M
       if(it.uncertain||it.order.partsIncomplete){issues.add("ordine non determinabile");continue;}
       if(it.end>anchor&&it.end<=horizon)events.push({t:it.end,kind:0,it,line});
       if(!it.fio&&it.start>=anchor&&it.start<=horizon)events.push({t:it.start,kind:2,it,line});
-      if(!it.fio&&it.start<anchor&&it.end>anchor)issues.add("avvio stimato precedente alla rilevazione scorte");
+      if(!it.fio&&it.start<anchor&&it.end>anchor){
+        issues.add("avvio stimato precedente alla rilevazione scorte");
+        if(constrained){skipped.add(it);blocked.add(line);}
+      }
     }
   }
   const drain=new Map();
@@ -355,18 +362,34 @@ export function forecastBase(base, now, since, {horizon=now+14*WORKER_INTERVAL_M
     if(drain.size)issues.add("prelievi a lotti prudenziali, fase e consumi effettivi ignoti");
     if(drain.size)for(let t=anchor;t<=horizon;t+=WORKER_INTERVAL_MS)events.push({t,kind:1});
   }
+  // Optional explicit, conditional store events for future M78. No caller derives
+  // a transfer from a ship arrival or persists a plan in v62.
+  for(const x of transfers){
+    if(x?.classification!=="condizionale"||!store?.id||x.storeId!==store.id||!isTicker(x.ticker)||!Number.isFinite(x.amount)||x.amount===0||!Number.isFinite(x.at)||x.at<anchor||x.at>horizon){
+      issues.add("trasferimento non determinabile o non associato al magazzino");continue;
+    }
+    events.push({t:x.at,kind:1,transfer:x,classification:"condizionale"});
+    issues.add("trasferimento ipotetico, non scarico rilevato");
+  }
   events.sort((a,b)=>a.t-b.t||a.kind-b.kind);
   for(let i=0;i<events.length;){
     const at=events[i].t, group=[];
     while(i<events.length&&events[i].t===at)group.push(events[i++]);
     // Output before inputs at equal timestamps: conditional convention, not a game guarantee.
     for(const e of group.filter(e=>e.kind===0)){
-      if(skipped.has(e.it)||(constrained&&blocked.has(e.line)&&!e.it.fio&&e.it.start>=anchor&&!started.some(x=>x.it===e.it)))continue;
-      completed.push(e);
+      if(skipped.has(e.it)||(constrained&&blocked.has(e.line)&&!e.it.fio&&e.it.start>=anchor&&!startedItems.has(e.it)))continue;
+      completed.push({...e,classification:constrained?"condizionale":"previsto"});
       if(known)for(const p of e.it.order.outputs)change(p.ticker,p.amount);
     }
     checkCapacity(at);
-    for(const e of group.filter(e=>e.kind===1))if(known)for(const [ticker,amount] of drain){
+    // Same-time conditional transfers before withdrawals and starts; no implicit arrival.
+    for(const e of group.filter(e=>e.transfer))if(known){
+      const x=e.transfer,have=stocks[x.ticker]||0;
+      if(x.amount<0&&have<-x.amount){issues.add("trasferimento condizionale non eseguibile per scorta insufficiente");continue;}
+      change(x.ticker,x.amount);
+    }
+    checkCapacity(at);
+    for(const e of group.filter(e=>e.kind===1&&!e.transfer))if(known)for(const [ticker,amount] of drain){
       const have=stocks[ticker]||0;
       if(have+1e-8<amount)shortage(ticker,amount-have,at,null,null,true);
       change(ticker,-Math.min(have,amount));
@@ -378,13 +401,13 @@ export function forecastBase(base, now, since, {horizon=now+14*WORKER_INTERVAL_M
     const insufficient=new Set([...total].filter(([ticker,amount])=>known&&(stocks[ticker]||0)+1e-8<amount).map(([ticker])=>ticker));
     for(const e of eligible){
       for(const [ticker,amount] of need(e.it.order.inputs))if(insufficient.has(ticker))shortage(ticker,Math.max(0,total.get(ticker)-(stocks[ticker]||0)),at,e.line,e.it.order);
-      if(constrained&&(!known||base.stocksObservationComplete!==true||e.it.order.inputs.some(p=>insufficient.has(p.ticker)))){
+      if(constrained&&e.it.order.inputs.some(p=>p.amount>0)&&(!known||base.stocksObservationComplete!==true||e.it.order.inputs.some(p=>insufficient.has(p.ticker)))){
         blocked.add(e.line);skipped.add(e.it);issues.add("avvio non dimostrabile: esito e ripresa successivi incerti");
       }
     }
     for(const e of starts){
       if(constrained&&blocked.has(e.line)){skipped.add(e.it);continue;}
-      started.push(e);
+      startedItems.add(e.it);started.push({...e,classification:constrained?"condizionale":"previsto"});
       if(known)for(const [ticker,amount] of need(e.it.order.inputs))change(ticker,-Math.min(stocks[ticker]||0,amount));
     }
     if(insufficient.size)issues.add("deficit di materiali: disponibilità solo ipotetica nello scenario programmato");
@@ -768,7 +791,10 @@ export function renderQueues() {
       const queueHtml = rows.length
         ? rows.map((l) => `<div class="home-queue ${l.state.kind}"><span>${escapeHTML(l.line.building)}</span><span class="home-queue-when" data-deadline>${escapeHTML(deadlineText(l.deadlines,now))}</span></div>`).join("")
         : '<div class="hint">Nessuna linea nota in FIO.</div>';
-      return `<div class="home-base"><b>${escapeHTML(b.planet || "Base")}</b>${queueHtml}${supplyHtml(b, snap, since, now)}<details class="info" data-workforce-site="${escapeHTML(b.siteId || b.planet || "Base")}"${openWorkforce.has(b.siteId || b.planet || "Base") ? " open" : ""}><summary>Soddisfazione lavoratori e rischi scorte · ${workforceSummary(b,since,now)}</summary>${workforceObservationHtml(b, null, now, since)}</details></div>`;
+      const forecast=forecastBase(b,now,since,{horizon:now+WORKER_INTERVAL_MS});
+      const risk=forecast.warnings[0];
+      const riskHtml=risk?`<div class="mini">Rischio scorte previsto (scenario prudenziale): ${escapeHTML(risk.ticker)} · ${escapeHTML(clock(risk.at,now))}</div>`:"";
+      return `<div class="home-base"><b>${escapeHTML(b.planet || "Base")}</b>${queueHtml}${riskHtml}${supplyHtml(b, snap, since, now)}<details class="info" data-workforce-site="${escapeHTML(b.siteId || b.planet || "Base")}"${openWorkforce.has(b.siteId || b.planet || "Base") ? " open" : ""}><summary>Soddisfazione lavoratori e rischi scorte · ${workforceSummary(b,since,now)}</summary>${workforceObservationHtml(b, null, now, since)}</details></div>`;
     });
     home.innerHTML = (blocks.length ? blocks.join("") : "Nessuna coda in FIO.") + `<div class="mini">Dati FIO di ${escapeHTML(ago(snap.syncedAt, now))}. Scorte e fabbisogni teorici FIO anche a linee ferme. Prelievi arrotondati per eccesso; intervallo regolare minimo 24 h, prolungabile. Carenze: scenario prudenziale per categoria ogni 24 h; fase, ritardi ed eventi eccezionali ignoti.</div>`;
   }
