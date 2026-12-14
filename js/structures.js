@@ -41,7 +41,7 @@ export function compareStructures(a,b) {
   if(rank(a)===2) return a.ticker.localeCompare(b.ticker)||(low(a)-low(b))||0;
   return (low(a)-low(b))||String(a.ticker).localeCompare(String(b.ticker));
 }
-function row(b, now) {
+function row(b, now, stock) {
   const c = conditionText(b.condition);
   const pct = c === null ? "dato non disponibile" : money(c * 100) + "%";
   const cls = c === null ? "" : c < 0.5 ? "neg" : c < 0.8 ? "soon" : "pos";
@@ -49,7 +49,7 @@ function row(b, now) {
   const repair=quote.parts;
   const compact=b.repairState==="empty"&&Array.isArray(b.repair)&&b.repair.length===0&&b.repairSent===0;
   const repairText = repair.length
-    ? repair.map((p) => `<button type="button" class="tk" data-material="${escapeHTML(p.ticker)}">${escapeHTML(p.ticker)}</button> × ${escapeHTML(String(p.amount))}`).join(", ")
+    ? repair.map((p) => `<button type="button" class="tk" data-material="${escapeHTML(p.ticker)}">${escapeHTML(p.ticker)}</button> × ${escapeHTML(String(p.amount))}${stock?.stocksKnown&&stock.stocksObservationComplete===true?` (scorta base FIO ${money(stock.stocks[p.ticker]||0)})`:" (scorta base N/D)"}`).join(", ")
     : b.repairState === "empty"
       ? "Nessuna riparazione attualmente indicata da FIO"
       : b.repairState === "missing"
@@ -93,7 +93,7 @@ export function renderStructures() {
       const incomplete=quotes.some(({b,q})=>q.indicated?q.total===null:!(b.repairState==="empty"||(q.complete&&!q.indicated)))||!Number.isFinite(subtotal);
       const currency=escapeHTML(CURRENCY[market.loadedMarket]||market.loadedMarket||"");
       const baseTotal=incomplete?`N/D (dati o prezzi mancanti)${known.length&&Number.isFinite(subtotal)?` · parziale ${money(subtotal)} ${currency}`:""}`:`${money(subtotal)} ${currency}`;
-      return `<section class="recipe-section"><h3>${escapeHTML(String(s.planet || "Base"))} (${list.length})</h3><div class="struct-base-total">Totale base Ask: <strong>${baseTotal}</strong></div><div class="struct-grid">${list.map((b) => row(b, now)).join("")}</div>${list.some(b=>b.repairState==="empty"&&Array.isArray(b.repair)&&b.repair.length===0&&b.repairSent===0)?'<p class="mini struct-empty-note">Nessuna riparazione attualmente indicata da FIO (riquadri compatti).</p>':""}</section>`;
+      return `<section class="recipe-section"><h3>${escapeHTML(String(s.planet || "Base"))} (${list.length})</h3><div class="struct-base-total">Totale base Ask: <strong>${baseTotal}</strong></div><div class="struct-grid">${list.map((b) => row(b, now, p.fioSnapshot?.bases?.find(x=>x.siteId&&x.siteId===s.siteId))).join("")}</div>${list.some(b=>b.repairState==="empty"&&Array.isArray(b.repair)&&b.repair.length===0&&b.repairSent===0)?'<p class="mini struct-empty-note">Nessuna riparazione attualmente indicata da FIO (riquadri compatti).</p>':""}</section>`;
     })
     .join("");
 }
