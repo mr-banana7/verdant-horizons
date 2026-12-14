@@ -5,7 +5,7 @@
 import { emit, on } from "./state.js";
 import { activeProfile } from "./store.js";
 import { $, code, escapeHTML, isTicker, money } from "./util.js";
-import { fioTime, leadText } from "./queues.js";
+import { fioTime, leadText, refreshFromFio } from "./queues.js";
 import { GROUP, scheduleGroup, settings } from "./notify.js";
 
 const OLD_MS = 3 * 3600e3; // FIO data older than this are called old
@@ -169,7 +169,7 @@ function flightHtml(ship, data, now) {
   const arrival = f.arrival === null ? "dato non disponibile" : escapeHTML(clock(f.arrival,now));
   const left=f.arrival===null?"Dato non disponibile":f.arrival>now?span(f.arrival-now):"Orario previsto già passato";
   const dep=f.departure===null?"dato non disponibile":escapeHTML(clock(f.departure,now));
-  const segmentName=type=>({TAKE_OFF:"Decollo",TRANSIT:"Transito"}[type]||type||"?");
+  const segmentName=type=>type==="TAKE_OFF"?"Decollo":type==="TRANSIT"?"Transito":type||"?";
   const seg = f.segments.length
     ? f.segments.map((s,i)=>`<li${i===f.segment?' class="seg-now"':""}>${i===f.segment?"▸ ":""}${escapeHTML(segmentName(s.type))} · carburante ${s.fuel===null?"n.d.":escapeHTML(money(s.fuel))} · danno ${s.damage===null?"n.d.":escapeHTML(money(s.damage*100)+"%")}</li>`).join("")
     : "";
@@ -286,6 +286,7 @@ function syncShipNotifications(force = false) {
 }
 
 export function initShips() {
+  $("shipsFioRefresh").addEventListener("click", () => refreshFromFio($("shipsMeta"),renderShips));
   on("profiles", () => {
     renderShips();
     syncShipNotifications();
