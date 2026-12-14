@@ -366,6 +366,7 @@ export async function importCompany() {
       p.fioSites = sites;
       p.fioSnapshot = buildSnapshot(sites, get("Magazzini"), get("Produzioni e code"), get("Lavoratori"));
       p.fioSyncedAt = p.fioSnapshot.syncedAt;
+      p.inventoryRevision=(Number.isSafeInteger(p.inventoryRevision)&&p.inventoryRevision>=0?p.inventoryRevision:0)+1;
       p.fioShips = buildShips(get("Navi"), get("Voli"), get("Magazzini")); // M28: not required for the import, a failing route only says so in the view
       if (!Array.isArray(p.watch)) p.watch = [];
       if (!existing) db.profiles.push(p);
