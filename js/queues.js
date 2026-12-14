@@ -162,6 +162,7 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
 
   if (storage.status === 200 && Array.isArray(storage.data)) {
     const stores = storage.data.filter((s) => s && typeof s === "object" && String(s.Type || "").toUpperCase() === "STORE");
+    const seenStores=new Set();
     for (const s of stores) {
       // Never use a store from a different explicit SiteId, even if the planet name matches.
       const candidates = bases.filter(x => (!s.AddressableId || !x.siteId) && sameText(x.planet, s.Name));
@@ -174,12 +175,13 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
       b.stores ??= [];
       const nonnegative=v=>typeof v==="number"&&Number.isFinite(v)&&v>=0?v:null;
       const id=typeof s.StorageId==="string"&&s.StorageId?s.StorageId:null;
-      if(id&&b.stores.some(x=>x.id===id)){b.stocksObservationComplete=false;continue;}
-      b.stores.push({id,seenAt:fioTime(s.Timestamp),weight:nonnegative(s.WeightLoad),weightCapacity:nonnegative(s.WeightCapacity),
+      if(id&&seenStores.has(id)){b.stocksObservationComplete=false;for(const x of bases)if(x.stores?.some(v=>v.id===id))x.stocksObservationComplete=false;continue;}
+      if(id)seenStores.add(id);
+      const items = parts(s.StorageItems);
+      b.stores.push({id,name:String(s.Name||"Magazzino").slice(0,80),seenAt:fioTime(s.Timestamp),items,complete:Array.isArray(s.StorageItems)&&items.length===s.StorageItems.length,weight:nonnegative(s.WeightLoad),weightCapacity:nonnegative(s.WeightCapacity),
         volume:nonnegative(s.VolumeLoad),volumeCapacity:nonnegative(s.VolumeCapacity),
         units:(Array.isArray(s.StorageItems)?s.StorageItems:[]).filter(i=>isTicker(code(i?.MaterialTicker))).map(i=>({ticker:code(i.MaterialTicker),weight:nonnegative(i.MaterialWeight),volume:nonnegative(i.MaterialVolume)}))});
       b.stocksKnown = true;
-      const items = parts(s.StorageItems);
       b.stocksObservationComplete = b.stocksObservationComplete !== false &&
         Array.isArray(s.StorageItems) && items.length === s.StorageItems.length;
       for (const p of items) b.stocks[p.ticker] = (b.stocks[p.ticker] || 0) + p.amount;
@@ -289,7 +291,7 @@ export function simulateLine(line, now, observedAt = null) {return productionEve
 // transfers, negative stocks or a restart time. Scheduled and constrained are independent
 // scenarios; a constrained interruption invalidates subsequent starts on that line.
 export function forecastBase(base, now, since, {horizon=now+14*WORKER_INTERVAL_MS, constrained=false, withWorkers=true, transfers=[], threshold=null}={}) {
-  const issues=new Set(), events=[], warnings=[], limits=[], completed=[], started=[], blocked=new Set(), skipped=new Set(), startedItems=new Set();
+  const issues=new Set(), events=[], warnings=[], limits=[], completed=[], started=[], blocked=new Set(), skipped=new Set(), startedItems=new Set(), timeline=[];
   const stores=base.stores||[], store=stores.length===1?stores[0]:null;
   const stockAt=store?.seenAt;
   const anchor=Number.isFinite(stockAt)&&stockAt<=now?stockAt:Number.isFinite(since)&&since<=now?since:now;
@@ -379,20 +381,20 @@ export function forecastBase(base, now, since, {horizon=now+14*WORKER_INTERVAL_M
     for(const e of group.filter(e=>e.kind===0)){
       if(skipped.has(e.it)||(constrained&&blocked.has(e.line)&&!e.it.fio&&e.it.start>=anchor&&!startedItems.has(e.it)))continue;
       completed.push({...e,classification:constrained?"condizionale":"previsto"});
-      if(known)for(const p of e.it.order.outputs)change(p.ticker,p.amount);
+      if(known)for(const p of e.it.order.outputs){timeline.push({at,ticker:p.ticker,delta:p.amount,kind:"output"});change(p.ticker,p.amount);}
     }
     checkCapacity(at);
     // Same-time conditional transfers before withdrawals and starts; no implicit arrival.
     for(const e of group.filter(e=>e.transfer))if(known){
       const x=e.transfer,have=stocks[x.ticker]||0;
       if(x.amount<0&&have<-x.amount){issues.add("trasferimento condizionale non eseguibile per scorta insufficiente");continue;}
-      change(x.ticker,x.amount);
+      timeline.push({at,ticker:x.ticker,delta:x.amount,kind:"transfer"});change(x.ticker,x.amount);
     }
     checkCapacity(at);
     for(const e of group.filter(e=>e.kind===1&&!e.transfer))if(known)for(const [ticker,amount] of drain){
       const have=stocks[ticker]||0;
       if(have+1e-8<amount)shortage(ticker,amount-have,at,null,null,true);
-      change(ticker,-Math.min(have,amount));
+      timeline.push({at,ticker,delta:-amount,kind:"workers"});change(ticker,-Math.min(have,amount));
     }
     const starts=group.filter(e=>e.kind===2);
     // Shared inputs for simultaneous starts: don't select an arbitrary winner.
@@ -408,12 +410,12 @@ export function forecastBase(base, now, since, {horizon=now+14*WORKER_INTERVAL_M
     for(const e of starts){
       if(constrained&&blocked.has(e.line)){skipped.add(e.it);continue;}
       startedItems.add(e.it);started.push({...e,classification:constrained?"condizionale":"previsto"});
-      if(known)for(const [ticker,amount] of need(e.it.order.inputs))change(ticker,-Math.min(stocks[ticker]||0,amount));
+      if(known)for(const [ticker,amount] of need(e.it.order.inputs)){timeline.push({at,ticker,delta:-amount,kind:"production"});change(ticker,-Math.min(stocks[ticker]||0,amount));}
     }
     if(insufficient.size)issues.add("deficit di materiali: disponibilità solo ipotetica nello scenario programmato");
     checkCapacity(at);
   }
-  return {stocks,load,capacity,issues:[...issues],warnings,limits,completed,started,events,blocked:[...blocked],partial:issues.size>0};
+  return {stocks,load,capacity,issues:[...issues],warnings,limits,completed,started,events,timeline,anchor,blocked:[...blocked],partial:issues.size>0};
 }
 
 export function stockWarnings(base, now, since) {
