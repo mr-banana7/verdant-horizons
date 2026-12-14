@@ -595,3 +595,9 @@ details.fold[open] > summary { margin-bottom: 10px; }
 .ship-load-label strong { text-align:left; overflow-wrap:anywhere; }
 .ship-percent { text-align:right; }
 .ship-storage { padding:6px; }
+
+/* M82: compact valid empty repair lists; full cards remain unchanged. */
+.struct-grid { align-items:start; }
+.struct-compact { padding:8px; gap:3px; }
+.struct-compact .struct-condition { gap:3px; }
+.struct-empty-note { margin:6px 0; }

@@ -239,12 +239,12 @@
       <!-- Bilancio -->
       <div id="bilancioView" class="none" data-title="Bilancio" data-tab="moreView" data-back="moreView">
         <section class="panel" id="dashAutoPanel">
-          <b>Bilancio automatico da FIO · al giorno (stima)</b>
+          <b>Bilancio automatico da FIO · regime (stima)</b>
           <label>Profilo aziendale<select id="autoProfile"></select></label><div id="autoProfileHint" class="hint"></div>
           <div id="dashAutoMeta" class="hint"></div>
           <div id="dashAuto"></div>
-          <p class="micro-note">Previsione condizionata alla disponibilità dei materiali produttivi: non garantisce gli avvii. Ricorrenti: prossime 24 h, non rendimento a regime. Costi lavoratori stimati, non prelievi effettivi.</p>
-          <details class="info"><summary>ⓘ Ipotesi del bilancio</summary><p class="micro-note">Ricavi al Bid, materiali all'Ask, valuta Exchange; esclusi carburante, viaggi, riparazioni e commissioni. Un ciclo lungo senza completamenti nelle 24 h può dare ricavi zero pur essendo redditizio. Code finite: dalla lettura attuale alla fine dell'ultimo ordine, normalizzate al giorno su almeno 24 h. Lavoratori: riferimento teorico completo all'Ask, inclusi i lussi; costo stimato a fabbisogno pieno solo per bisogni al 100%. Fabbisogni teorici su 24 h per materiale, anche a linee ferme. Prelievi interi arrotondati per eccesso e intervallo regolare prolungabile; fase e ritardo esatto ignoti. Le spunte e lo scenario manuale non influiscono.</p></details>
+          <p class="micro-note">Il margine medio giornaliero a regime assume la configurazione produttiva mantenuta (anche ordini finiti). Previsione condizionata alla disponibilità dei materiali produttivi: non garantisce gli avvii. Le prossime 24 h misurano il periodo, non rendimento a regime. Costi lavoratori stimati, non prelievi effettivi.</p>
+          <details class="info"><summary>ⓘ Ipotesi del bilancio</summary><p class="micro-note">Valore economico degli output al Bid, non vendite o ricavi di cassa; input all'Ask, valuta Exchange. Margine operativo produttivo stimato, non utile complessivo: esclusi carburante, viaggi, riparazioni e commissioni. Un ciclo lungo senza completamenti nelle 24 h può dare valore output zero pur essendo redditizio. Regime: capacità FIO e mix osservato pesato per durata; nessun bonus riapplicato. Previsione 24 h: input agli avvii, output ai completamenti, input già impegnati separati. Residuo finito non normalizzato; costo lavoratori residuo non determinabile. Vincoli scorte: ipotesi prudenziale, non blocco certo; arrivo nave non equivale a scarico. Lavoratori: riferimento teorico completo all'Ask, inclusi i lussi; costo stimato a fabbisogno pieno solo per bisogni al 100%. Fabbisogni teorici su 24 h per materiale, anche a linee ferme. Prelievi interi arrotondati per eccesso e intervallo regolare prolungabile; fase e ritardo esatto ignoti. Le spunte e lo scenario manuale non influiscono.</p></details>
         </section>
       </div>
       <div id="planningView" class="none" data-title="Pianificazione aziendale" data-tab="moreView" data-back="moreView">

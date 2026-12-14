@@ -1,3 +1,4 @@
+import re
 """v60: mobile, UTC quotes, company/base filters and notification migration."""
 import json, functools, http.server, threading
 from urllib.parse import urlparse
@@ -108,7 +109,9 @@ with sync_playwright() as p:
     expect(rows.nth(0)).to_contain_text("Totale Ask: 300,00 ICA")
     expect(rows.nth(1)).to_contain_text("N/D")
     expect(rows.nth(2)).to_contain_text("N/D")
-    expect(rows.nth(4)).to_contain_text("Nessuna riparazione attualmente indicata")
+    expect(rows.nth(4)).to_have_class(re.compile("struct-compact"))
+    expect(page.locator(".struct-empty-note")).to_contain_text("Nessuna riparazione attualmente indicata da FIO")
+    expect(rows.nth(2)).not_to_have_class(re.compile("struct-compact"))
     grid=page.locator("#structResults .struct-grid")
     assert grid.evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length")==2
     assert rows.evaluate_all("els=>els.every(e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().right<=innerWidth+1)")
@@ -120,6 +123,12 @@ with sync_playwright() as p:
     page.select_option("#structBase","s2")
     assert rows.locator("b").all_text_contents()==["RIG"]
     expect(page.locator(".struct-base-total")).to_contain_text("0,00 NCC")
+    expect(rows.first).to_have_class(re.compile("struct-compact"))
+    page.evaluate("""async()=>{const {activeProfile}=await import('./js/store.js');const {renderStructures}=await import('./js/structures.js');const b=activeProfile().fioSites.find(s=>s.siteId==='s2').structures[0];b.repair=[{ticker:'DW',amount:1}];b.repairState='ok';b.repairSent=1;renderStructures();}""")
+    expect(rows.first).not_to_have_class(re.compile("struct-compact"))
+    expect(rows.first).to_contain_text("DW")
+    expect(page.locator(".struct-empty-note")).to_have_count(0)
+    print("OK M82: compatto solo vuoto valido, passaggio a riparabile")
     print("OK M68: riquadri 2 colonne, barra e totale base parziale/noto")
     page.select_option("#exchange","IC1")
     print("OK M66: ordine riparabili, abitativi/CM, costi Ask, incompletezza e base")

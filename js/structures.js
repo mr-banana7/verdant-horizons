@@ -47,6 +47,7 @@ function row(b, now) {
   const cls = c === null ? "" : c < 0.5 ? "neg" : c < 0.8 ? "soon" : "pos";
   const quote=repairQuote(b);
   const repair=quote.parts;
+  const compact=b.repairState==="empty"&&Array.isArray(b.repair)&&b.repair.length===0&&b.repairSent===0;
   const repairText = repair.length
     ? repair.map((p) => `<button type="button" class="tk" data-material="${escapeHTML(p.ticker)}">${escapeHTML(p.ticker)}</button> × ${escapeHTML(String(p.amount))}`).join(", ")
     : b.repairState === "empty"
@@ -57,7 +58,7 @@ function row(b, now) {
           ? `FIO manda ${escapeHTML(String(b.repairSent))} voci ma l'app non le legge (campi diversi dal previsto)`
           : "dato non disponibile (re-importa l'azienda da FIO)";
   const total=quote.indicated ? ` · Totale Ask: ${quote.total===null?"N/D (dati o prezzi mancanti)":money(quote.total)+" "+escapeHTML(CURRENCY[market.loadedMarket]||market.loadedMarket)}` : b.repairState==="ok"&&!quote.complete?" · dati di riparazione incompleti":"";
-  return `<article class="struct-row vh-tile ${cls}"><div><b>${escapeHTML(String(b.ticker || "?"))}</b> ${escapeHTML(String(b.name || ""))}</div><div class="mini">${escapeHTML(ageText(b.created, now))}</div><div class="struct-condition"><span>Condizione</span><strong class="${cls}">${escapeHTML(pct)}</strong></div>${c===null?"":`<div class="queue-bar" role="progressbar" aria-label="Condizione" aria-valuenow="${c*100}" aria-valuemin="0" aria-valuemax="100"><div style="width:${c*100}%"></div></div>`}<div class="mini struct-repair">${repairText}${total?`<div>${total.replace(/^ · /,"")}</div>`:""}</div></article>`;
+  return `<article class="struct-row vh-tile ${cls}${compact?" struct-compact":""}"><div><b>${escapeHTML(String(b.ticker || "?"))}</b>${compact?"":" "+escapeHTML(String(b.name || ""))}</div><div class="mini">${escapeHTML(ageText(b.created, now))}</div><div class="struct-condition"><span>Condizione</span><strong class="${cls}">${escapeHTML(pct)}</strong></div>${c===null?"":`<div class="queue-bar" role="progressbar" aria-label="Condizione" aria-valuenow="${c*100}" aria-valuemin="0" aria-valuemax="100"><div style="width:${c*100}%"></div></div>`}${compact?"":`<div class="mini struct-repair">${repairText}${total?`<div>${total.replace(/^ · /,"")}</div>`:""}</div>`}</article>`;
 }
 
 export function renderStructures() {
@@ -92,7 +93,7 @@ export function renderStructures() {
       const incomplete=quotes.some(({b,q})=>q.indicated?q.total===null:!(b.repairState==="empty"||(q.complete&&!q.indicated)))||!Number.isFinite(subtotal);
       const currency=escapeHTML(CURRENCY[market.loadedMarket]||market.loadedMarket||"");
       const baseTotal=incomplete?`N/D (dati o prezzi mancanti)${known.length&&Number.isFinite(subtotal)?` · parziale ${money(subtotal)} ${currency}`:""}`:`${money(subtotal)} ${currency}`;
-      return `<section class="recipe-section"><h3>${escapeHTML(String(s.planet || "Base"))} (${list.length})</h3><div class="struct-base-total">Totale base Ask: <strong>${baseTotal}</strong></div><div class="struct-grid">${list.map((b) => row(b, now)).join("")}</div></section>`;
+      return `<section class="recipe-section"><h3>${escapeHTML(String(s.planet || "Base"))} (${list.length})</h3><div class="struct-base-total">Totale base Ask: <strong>${baseTotal}</strong></div><div class="struct-grid">${list.map((b) => row(b, now)).join("")}</div>${list.some(b=>b.repairState==="empty"&&Array.isArray(b.repair)&&b.repair.length===0&&b.repairSent===0)?'<p class="mini struct-empty-note">Nessuna riparazione attualmente indicata da FIO (riquadri compatti).</p>':""}</section>`;
     })
     .join("");
 }
