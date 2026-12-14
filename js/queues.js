@@ -367,7 +367,7 @@ export function forecastBase(base, now, since, {horizon=now+14*WORKER_INTERVAL_M
     if(!base.workers||base.workers.incomplete||base.workers.types?.some(t=>!demandComplete(t)))issues.add("fabbisogni lavoratori incompleti");
     for(const t of base.workers?.types||[])for(const n of t.population===0?[]:t.needs||[])if(Number.isFinite(n.perInterval)&&n.perInterval>0)drain.set(n.ticker,(drain.get(n.ticker)||0)+Math.ceil(n.perInterval));
     if(drain.size)issues.add("prelievi a lotti prudenziali, fase e consumi effettivi ignoti");
-    if(drain.size)for(let t=anchor;t<=horizon;t+=WORKER_INTERVAL_MS)events.push({t,kind:1});
+    if(drain.size){let n=0;for(let t=anchor;t<=horizon;t+=WORKER_INTERVAL_MS){if(++n>10000){issues.add("limite prelievi raggiunto: dati incompleti");break;}events.push({t,kind:1});}}
   }
   // Optional explicit, conditional store events for future M78. No caller derives
   // a transfer from a ship arrival or persists a plan in v62.
