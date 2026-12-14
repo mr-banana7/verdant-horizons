@@ -95,6 +95,13 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
 
+## Novità della v63
+
+- **M77:** Magazzini in Altro, inventari per base/magazzino, peso/volume FIO, ricerca e ordinamento.
+- **M78:** piani locali di carico/scarico parziale, anteprima capacità condizionale; sospesi dopo nuovo import o orario trascorso, nessuna azione in gioco.
+- **M80/M81:** riserve per azienda/base, fabbisogno temporale ed eccedenze potenziali sugli eventi M71, orizzonte iniziale 7 giorni; dati incompleti non autorizzano eccedenze certe.
+- **M79:** valore indicativo Bid, riacquisto Ask, ripartizione scorte per destinazione in unità; valore separato dal margine produttivo.
+
 ## Novità della v62
 
 - **M71:** previsione condivisa dagli eventi produttivi, scenario programmato e vincolato alle scorte, rischi di carenza e capacità peso/volume quando verificabili. Prelievi prudenziali, riprese e scarichi non inventati; dati mancanti espliciti.
