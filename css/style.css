@@ -601,3 +601,11 @@ details.fold[open] > summary { margin-bottom: 10px; }
 .struct-compact { padding:8px; gap:3px; }
 .struct-compact .struct-condition { gap:3px; }
 .struct-empty-note { margin:6px 0; }
+/* v63: compact warehouse inventory and partition, no horizontal overflow. */
+.inventory-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.inventory-row {margin:6px 0;min-width:0;overflow-wrap:anywhere;}
+.inventory-stack {display:flex;height:12px;border-radius:4px;overflow:hidden;margin:6px 0;}
+.alloc-dot {display:inline-block;width:10px;height:10px;border-radius:2px;}
+.alloc-production {background:#679cc4}.alloc-workers {background:#bd9360}.alloc-transfer {background:#967ac1}.alloc-reserve {background:#b9b66d}.alloc-excess {background:#69b38e}.alloc-unknown {background:#707985}
+#warehousesView .row, #warehousesView .plan-entry {flex-wrap:wrap;}
+#warehousesView input, #warehousesView select {min-width:0;max-width:100%;}
