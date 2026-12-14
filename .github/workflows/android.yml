@@ -48,15 +48,18 @@ jobs:
           cp tests/capture_modularization.py "$RUNNER_TEMP/verdant-v63/tests/capture_modularization.py"
           (cd "$RUNNER_TEMP/verdant-v63" && python3 tests/capture_modularization.py)
           python3 tests/capture_modularization.py
+          cp -r "$RUNNER_TEMP/verdant-v63/modularization-evidence" modularization-baseline
           python3 tests/compare_visuals.py "$RUNNER_TEMP/verdant-v63"
           # Exact numeric parity against the verified M83 capture at both viewport sizes.
           printf '%s  %s\n' 01eca0d87a3dc649bf32de326cb3125a23926dbbc5028d76e4832ed3d486e1a7 modularization-evidence/numeric-320.json 01eca0d87a3dc649bf32de326cb3125a23926dbbc5028d76e4832ed3d486e1a7 modularization-evidence/numeric-1280.json | sha256sum -c -
 
       - uses: actions/upload-artifact@v7
-        if: github.event_name == 'pull_request' && github.head_ref == 'sviluppo/modularizzazione-v64'
+        if: always() && github.event_name == 'pull_request' && github.head_ref == 'sviluppo/modularizzazione-v64'
         with:
           name: modularization-evidence
-          path: modularization-evidence/
+          path: |
+            modularization-evidence/
+            modularization-baseline/
           if-no-files-found: error
           retention-days: 30
 

@@ -116,7 +116,17 @@ with sync_playwright() as p:
                 expect(row).to_be_visible()
                 if row.get_attribute("open") is None:
                     row.locator(":scope > summary").click()
-            page.evaluate("document.activeElement?.blur(); window.scrollTo(0,0)")
+            # Match interaction/compositor state, not just DOM and wall clock.
+            # The desktop sticky header uses backdrop-filter; settle layout and pointer
+            # after navigation. Do not mask pixels or tolerate differences.
+            page.mouse.move(1, height - 1)
+            page.evaluate("""async()=>{
+              document.activeElement?.blur();
+              window.scrollTo({top:0,left:0,behavior:'instant'});
+              await document.fonts.ready;
+              await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+            }""")
+            page.wait_for_timeout(150)
             page.screenshot(path=str(OUT / f"{width}-{view}.png"), full_page=True, animations="disabled")
         assert not errors, errors
         ctx.close()
