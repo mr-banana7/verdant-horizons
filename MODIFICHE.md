@@ -18,6 +18,10 @@ Ruoli, passaggi di stato (In attesa → Accettate → In corso → Fatte), conse
 Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...]. Decisione: [una riga]. Motivo: [una riga]`
 
 ## In corso
+- M68 [B] Strutture: riquadri a due colonne, condizione, riparazioni e costo totale; preservare M66. Passata a Sviluppo v61 il 14/12/2026; specifica sotto.
+- M72 [B] Produzione: ricetta compatta, tabella margini, input/output e dettagli espandibili; formule invariate. Passata a Sviluppo v61 il 14/12/2026; specifica sotto.
+- M73 [B] Code: scadenze in riquadri, countdown e date leggibili, refresh FIO in alto; regole M56/M64 invariate. Passata a Sviluppo v61 il 14/12/2026; specifica sotto.
+- M76 [B] Navi: riquadri distinti, rotta, countdown, condizione e quattro barre in griglia; preservare dati. Passata a Sviluppo v61 il 14/12/2026; specifica sotto.
 - M63 [B] Mercati: due colonne, variazioni giornaliere Bid e Ask. Approvata v60; specifica sotto. Consegnata v60 (N68), da provare.
 - M64 [B] Code: scadenze compatte e selettore base. Approvata v60; specifica sotto. Consegnata v60 (N69), da provare.
 - M65 [C] Selettore azienda senza Nessun profilo, anche con una sola azienda. Approvata v60; specifica sotto. Consegnata v60 (N70), da provare.
@@ -58,22 +62,18 @@ Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...].
 ## Accettate (decise, in coda)
 - M22 [B] Uscite in 2 versioni. Decisione: gruppo 1 = M1-M4; gruppo 2 = M5-M6 (v48; la v47 è solo il pulsante diagnostico, N7-N8), poi M7. Motivo: meno aggiornamenti; M5-M6 leggono campi FIO non verificati e non devono bloccare il resto. M9 uscita a parte (N1). Approvata il 7/12/2026.
 
-- M68 [B] Strutture: riquadri a due colonne, condizione, riparazioni e costo totale; preservare M66. Approvata 14/12/2026; dettagli: STORIA.md, M68.
 - M69 [B] Home operativa: sole criticità rilevate/previste/condizionali, per base e urgenza; indipendente dalle notifiche. Dipende M70/M71. Approvata 14/12/2026; dettagli: STORIA.md, M69.
 - M70 [B] Impostazioni soglie e categorie Home per azienda/base, orizzonte e riserve; notifiche separate. Approvata 14/12/2026; dettagli: STORIA.md, M70.
 - M71 [A] Estendere motore M49 a scorte, capacità peso/volume, consumi e trasferimenti; verificare dati e arresti. Approvata 14/12/2026; dettagli: STORIA.md, M71.
-- M72 [B] Produzione: ricetta compatta, tabella margini, input/output e dettagli espandibili; formule invariate. Approvata 14/12/2026; dettagli: STORIA.md, M72.
-- M73 [B] Code: scadenze in riquadri, countdown e date leggibili, refresh FIO in alto; regole M56/M64 invariate. Approvata 14/12/2026; dettagli: STORIA.md, M73.
 - M74 [A] Bilancio: distinguere regime, prossime 24 h e valore residuo code; margine operativo stimato. Approvata 14/12/2026; dettagli: STORIA.md, M74.
 - M75 [B] Bilancio: grafici ricavi/costi/netto e contributi linee, dettagli compatti; dipende M74. Approvata 14/12/2026; dettagli: STORIA.md, M75.
-- M76 [B] Navi: riquadri distinti, rotta, countdown, condizione e quattro barre in griglia; preservare dati. Approvata 14/12/2026; dettagli: STORIA.md, M76.
 - M77 [B] Magazzini in Altro: inventari, capacità peso/volume, filtri e ricerca per base. Approvata 14/12/2026; dettagli: STORIA.md, M77.
 - M78 [B] Piani manuali di carico/scarico parziali per nave e magazzino; scenari condizionali M71. Approvata 14/12/2026; dettagli: STORIA.md, M78.
 - M79 [B] Valorizzazione inventari a Bid/Ask e ripartizione scorte; dipende M77/M81. Approvata 14/12/2026; dettagli: STORIA.md, M79.
 - M80 [B] Riserve minime aggiuntive per materiale/base; persistenti, collegate M81. Approvata 14/12/2026; dettagli: STORIA.md, M80.
 - M81 [A] Fabbisogni ed eccedenze temporali con riserve e rifornimenti; dipende M71/M78/M80. Approvata 14/12/2026; dettagli: STORIA.md, M81.
 
-Roadmap proposta, non autorizzata: v61 M68/M72/M73/M76; v62 M71/M74; v63 M77–M81; v64 M69/M70/M75. Dettagli: STORIA.md, 14/12/2026.
+Roadmap: v61 autorizzata e in corso (M68/M72/M73/M76); successive versioni proposte, non autorizzate: v62 M71/M74; v63 M77–M81; v64 M69/M70/M75. Dettagli: STORIA.md, 14/12/2026.
 
 ## In pausa (con motivo e cosa la sblocca)
 - M31 [C] Progettazione di base (strutture, guadagno possibile, materiali e costo di costruzione). Fuori per ora: è un planner e va contro M16 (esiste PrUn Planner). Si riapre solo se l'utente lo chiede, magari ridotta al costo di costruzione.
@@ -164,3 +164,9 @@ Prima di tutto: i test del browser (si chiedono a Sviluppo) devono dare 30 ok.
 - M65: eliminare opzione Nessun profilo dai selettori aziendali, mantenere selettore anche con una sola azienda; stato vuoto con invito a creare profilo, preservare dati e indipendenza scenario.
 - M66: Strutture con selettore base, elenco materiali e solo costo totale riparazione all'Ask del mercato selezionato; indicare parzialità/prezzi mancanti, non zero fittizio. Ordinare riparabili per condizione crescente, poi altri produttivi, abitativi raggruppati per tipo, CM ultimo; se materiali disponibili in futuro, edificio riparabile in alto. Elenco vuoto: nessuna riparazione attualmente indicata, non esenzione permanente. Riscontro utente APEX BBL UV-351a: HB1 Repair costs -- e REPAIR disabilitato; BRA al 100%, Ora e 48 ore: solo 4 BMP e 2 PPF, nessun HB/CM. Coerente con FIO, non prova regola universale. Test ordinamento, base, prezzi mancanti e cambio mercato.
 - M67: anticipi predefiniti 1 giorno, 2 ore, 1 ora, al momento; mantenere multipli e personalizzati. Preservare anticipi già salvati (anche quelli non più predefiniti, come personalizzati), notifiche navi e code e funzionamento ad app chiusa. Test migrazione e programmazione.
+
+**v61 — passaggio autorizzato 14/12/2026.** Solo M68/M72/M73/M76; consegna autonoma secondo PROGETTO.md. Collegamenti a M78 solo quando disponibile; nessuna modifica alle formule o al motore eventi. Prove precedenti restano aperte.
+- **M68 [B] Strutture:** due colonne mobile di riquadri rettangolari con sigla/nome, condizione e barra, elenco ticker/quantità riparazioni, solo costo totale per edificio all'Ask del mercato scelto e totale base; preservare M66 (selettori, ordinamento riparabili per condizione crescente, produttivi, abitativi raggruppati, CM ultimo; dati/prezzi incompleti espliciti). Riquadri più semplici se FIO non indica riparazioni; nessuna esenzione permanente dedotta. Niente nuove schede Edifici/Riparazioni/Costi del provino. Test mobile, raggruppamento, prezzi mancanti, base/mercato.
+- **M72 [B] Produzione:** ricetta aperta compatta: formula, durata/efficienza, tabella lordo/netto stimato per ora/giorno a regime/ciclo/unità (solo output singolo); input Ask/output Bid con quantità, prezzi e totali leggibili, costo lavoratori/ciclo una volta, ordine ipotetico espandibile con moltiplicatore intero e durata/margini M60; soddisfazione/scorte e ipotesi espandibili, limiti essenziali visibili. Nomi lunghi a capo senza overflow; evitare contatori 404 duplicati senza ricerca e ripetizioni, preservare ricerca/filtri/sort e Simulazione indipendente, spunte e ricetta aperta. Solo layout, nessuna modifica formule. Test mobile e regressioni economiche.
+- **M73 [B] Code:** scheda per linea/base con numero edifici, due riquadri Disponibilità/Completamento (uno se coincidono), countdown prominente e data/ora minore; formato sotto 24 h ore/minuti, da 24 h giorni/ore/minuti. Distinguere libero, ricorrente senza fine, ignoto, stima; conservare orari degli ordini attivi/in attesa, barre e legenda dato/stima, selettore base M64. Aggiorna da FIO in alto. Non cambiare M49/M56/M64. Test multi-base, scadenze coincidenti/ignote, mobile.
+- **M76 [B] Navi:** riquadro per nave con registrazione, stato in viaggio/a terra, condizione e barra, rotta/partenza/arrivo/countdown/tappa separati; tradurre TAKE_OFF/TRANSIT, mantenere consumo grezzo se unità non verificata e danno in %. Quattro barre peso/volume/SF/FF in griglia due colonne con valori/capacità e percentuali (non arrotondare pieno se non pieno), carico espandibile, dati FIO per componente, aggiornamento FIO in alto. Stiva piena non è necessariamente criticità; carburante/condizione secondo soglie. In transito posizione esatta ignota se assente, non inventare associazione volo-nave. Accesso M78. Test mobile, volo/terra, mancanze, preservare notifiche arrivo.
