@@ -66,7 +66,13 @@ def nav(page, view):
     expect(page.locator("#" + view)).to_be_visible()
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(**fixtures.LAUNCH)
+    # Only evidence capture: fix the raster/compositor path for both revisions.
+    # Default browser regression tests and application CSS stay unchanged.
+    launch = dict(fixtures.LAUNCH)
+    launch["args"] = [*launch.get("args", []), "--disable-gpu",
+                      "--disable-gpu-compositing", "--disable-lcd-text",
+                      "--disable-skia-runtime-opts"]
+    browser = p.chromium.launch(**launch)
     for width, height in ((320, 844), (1280, 900)):
         fixtures.DOWNLOADS[0] = 0
         ctx = browser.new_context(viewport={"width": width, "height": height},
