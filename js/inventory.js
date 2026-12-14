@@ -42,7 +42,7 @@ export function previewPlans(profile,now,rawPlans=cleanInventory(profile?.invent
     const b=bases.find(x=>x.siteId===plan.siteId), store=b?.stores?.find(s=>s.id===plan.storeId);
     const candidates=ships.filter(x=>x.cargo?.id===plan.shipId);
     const ship=candidates.length===1?candidates[0]:null,cargo=ship?.cargo;
-    if(!b||!store||!cargo||!store.complete||!completeItems(store.items)||!completeItems(cargo.items)){
+    if(!b||!store||store.siteVerified!==true||!cargo||!store.complete||!completeItems(store.items)||!completeItems(cargo.items)){
       reject("Magazzino/stiva o inventario non verificabili; reimporta FIO.");continue;
     }
     if(!fresh(store.seenAt,now)||!fresh(cargo.seenAt,now)){reject("Rilevazioni vecchie o senza timestamp: aggiornare FIO.");continue;}
@@ -130,8 +130,10 @@ export function inventoryReport(profile,now,{days=7,withPlans=false}={}){
     // Never label a quantity potentially removable when the event list, stock
     // observation, worker demands, or upstream production are uncertain.
     const essentialIssue=f.issues.some(x=>!/peso\/volume|dimensioni unitarie|capacità per singolo|prelievi a lotti|trasferimento ipotetico/.test(x));
-    const complete=snap.productionStatus===200&&snap.productionComplete===true&&base.stocksKnown===true&&base.stocksObservationComplete===true&&stores.length===1&&stores[0].complete===true&&fresh(stores[0].seenAt,now)&&!essentialIssue;
+    const unresolvedPlan=withPlans&&plans.results.some(x=>x.plan.siteId===base.siteId&&x.status!=="condizionale");
+    const complete=snap.productionStatus===200&&snap.productionComplete===true&&base.stocksKnown===true&&base.stocksObservationComplete===true&&stores.length===1&&stores[0].siteVerified===true&&stores[0].complete===true&&fresh(stores[0].seenAt,now)&&!essentialIssue&&!unresolvedPlan;
     const rows=requirementRows(base.stocks,f.timeline||[],reserve,complete);
+    for(const r of rows)if(r.stock!==null&&r.stock<r.reserve)r.first=now;
     // If snapshot inventory is absent, a missing ticker is not a measured zero.
     if(!base.stocksKnown||base.stocksObservationComplete!==true)for(const r of rows)if(!Object.hasOwn(base.stocks||{},r.ticker)){r.stock=null;r.shortage=null;r.excess=null;r.complete=false;}
     return {base,forecast:f,rows,complete,horizon,withPlans};
