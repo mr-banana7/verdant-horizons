@@ -542,8 +542,8 @@ with sync_playwright() as p:
       approxEq(rg.materials,96,'regime materials');
       const mixLine=line([o(10,false),{...o(20,false,null,null,'S'),outputs:[{ticker:'RAT',amount:3}]}]);
       approxEq(regimeLine(mixLine,price).revenue,32,'time-weighted observed mix');
-      const long={...o(30,false),inputs:[{ticker:'DW',amount:2}]};
-      const cfg={productionStatus:200,productionComplete:true,syncedAt:new Date(now).toISOString(),bases:[{...base,lines:[line([long])],workers}]};
+      const longFinite={...o(30,false),inputs:[{ticker:'DW',amount:2}]};
+      const cfg={productionStatus:200,productionComplete:true,syncedAt:new Date(now).toISOString(),bases:[{...base,lines:[line([longFinite])],workers}]};
       const op=operatingBalance(cfg,now,price),later=operatingBalance(cfg,now+H,price);
       approxEq(op.total.revenue,8,'long cycle at regime');
       eq(op.total.revenue,later.total.revenue,'stable regime as time passes');
