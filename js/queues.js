@@ -502,7 +502,8 @@ function allLines(now) {
 
 // M73: presentation only; the engine, sorting and notification deadlines stay unchanged.
 function queueCountdown(ms) {
-  const min=Math.max(0,Math.round(ms/60000)),d=Math.floor(min/1440),h=Math.floor((min%1440)/60),m=min%60;
+  if(ms>0&&ms<60000)return "< 1 min";
+  const min=Math.max(0,Math.floor(ms/60000)),d=Math.floor(min/1440),h=Math.floor((min%1440)/60),m=min%60;
   return `${d?d+" g ":""}${h} h ${String(m).padStart(2,"0")} min`;
 }
 
@@ -719,7 +720,7 @@ function supplyHtml(b, snap, since, now) {
   return `<div class="mini home-supply">Scorte per i lavoratori (prime carenze possibili; autonomia teorica)</div>${supply.slice(0, 3).map(row).join("")}`;
 }
 
-async function refresh(meta = $("fioQueuesMeta")) {
+export async function refreshFromFio(meta = $("fioQueuesMeta"), render = renderQueues) {
   if (!activeProfile()?.fioUser) {
     showView("profilesView");
     $("profileFioUser").focus();
@@ -734,14 +735,13 @@ async function refresh(meta = $("fioQueuesMeta")) {
   }
   meta.textContent = "Aggiornamento da FIO…";
   await importCompany();
-  renderQueues();
+  render();
 }
 
 export function initQueues() {
   $("queueBase").addEventListener("change",renderQueues);
-  $("fioQueuesRefresh").addEventListener("click", () => refresh());
-  $("homeFioRefresh").addEventListener("click", () => refresh());
-  $("shipsFioRefresh").addEventListener("click", () => refresh($("shipsMeta")));
+  $("fioQueuesRefresh").addEventListener("click", () => refreshFromFio());
+  $("homeFioRefresh").addEventListener("click", () => refreshFromFio());
   on("profiles", renderQueues);
   on("notify", () => syncNotifications(true));
   on("view", (name) => {
