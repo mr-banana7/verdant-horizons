@@ -178,7 +178,7 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
       if(id&&seenStores.has(id)){b.stocksObservationComplete=false;for(const x of bases)if(x.stores?.some(v=>v.id===id))x.stocksObservationComplete=false;continue;}
       if(id)seenStores.add(id);
       const items = parts(s.StorageItems);
-      b.stores.push({id,name:String(s.Name||"Magazzino").slice(0,80),seenAt:fioTime(s.Timestamp),items,complete:Array.isArray(s.StorageItems)&&items.length===s.StorageItems.length,weight:nonnegative(s.WeightLoad),weightCapacity:nonnegative(s.WeightCapacity),
+      b.stores.push({id,siteVerified:!!b.siteId&&s.AddressableId===b.siteId,name:String(s.Name||"Magazzino").slice(0,80),seenAt:fioTime(s.Timestamp),items,complete:Array.isArray(s.StorageItems)&&items.length===s.StorageItems.length,weight:nonnegative(s.WeightLoad),weightCapacity:nonnegative(s.WeightCapacity),
         volume:nonnegative(s.VolumeLoad),volumeCapacity:nonnegative(s.VolumeCapacity),
         units:(Array.isArray(s.StorageItems)?s.StorageItems:[]).filter(i=>isTicker(code(i?.MaterialTicker))).map(i=>({ticker:code(i.MaterialTicker),weight:nonnegative(i.MaterialWeight),volume:nonnegative(i.MaterialVolume)}))});
       b.stocksKnown = true;
