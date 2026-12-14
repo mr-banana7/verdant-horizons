@@ -89,6 +89,14 @@ with sync_playwright() as p:
     expect(page.locator("#fioQueues")).to_contain_text("Promitor")
     expect(page.locator("#fioQueues")).not_to_contain_text("Katoa")
     assert page.evaluate("""async()=>{const {deadlineText}=await import('./js/queues.js');const now=Date.now(),t=Math.floor(now/60000)*60000+3600000;const same=deadlineText({first:t,last:t+500,recurring:false},now),different=deadlineText({first:t,last:t+3600000,recurring:false},now);return same.includes('Disponibilità e completamento')&&same.split('stima').length===2&&different.includes('Disponibilità:')&&different.includes('Completamento:')&&!/Primo|Fine coda/.test(different);}""")
+    # M73: independent presentation, actual line data and unknown/combined deadlines.
+    expect(page.locator("#fioQueues .queue-deadlines").first).to_be_visible()
+    assert page.locator("#fioQueues .queue-deadlines").evaluate_all("els=>els.every(e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().right<=innerWidth+1)")
+    assert page.locator("#fioQueuesRefresh").bounding_box()["y"] < page.locator("#fioQueues").bounding_box()["y"]
+    page.evaluate("""async()=>{const {activeProfile}=await import('./js/store.js');const {renderQueues}=await import('./js/queues.js');const line=activeProfile().fioSnapshot.bases[0].lines[0]; const saved=line.capacityKnown;line.capacityKnown=false;renderQueues();line.capacityKnown=saved;}""")
+    expect(page.locator("#fioQueues .queue-deadlines").first).to_contain_text("Ignota")
+    page.evaluate("""async()=>{const {renderQueues}=await import('./js/queues.js');renderQueues();}""")
+    print("OK M73: riquadri a 320 px, aggiornamento in alto e capacità ignota")
     nav("dashboardView")
     expect(page.locator("#homeQueues")).to_contain_text("Promitor")
     expect(page.locator("#homeQueues")).to_contain_text("Katoa")
@@ -101,10 +109,18 @@ with sync_playwright() as p:
     expect(rows.nth(1)).to_contain_text("N/D")
     expect(rows.nth(2)).to_contain_text("N/D")
     expect(rows.nth(4)).to_contain_text("Nessuna riparazione attualmente indicata")
+    grid=page.locator("#structResults .struct-grid")
+    assert grid.evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length")==2
+    assert rows.evaluate_all("els=>els.every(e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().right<=innerWidth+1)")
+    expect(rows.nth(0).locator('[role="progressbar"]')).to_have_attribute("aria-valuenow","60")
+    expect(page.locator(".struct-base-total")).to_contain_text("N/D")
+    expect(page.locator(".struct-base-total")).to_contain_text("parziale 300,00 ICA")
     page.select_option("#exchange","NC1")
     expect(rows.nth(0)).to_contain_text("Totale Ask: 484,00 NCC")
     page.select_option("#structBase","s2")
     assert rows.locator("b").all_text_contents()==["RIG"]
+    expect(page.locator(".struct-base-total")).to_contain_text("0,00 NCC")
+    print("OK M68: riquadri 2 colonne, barra e totale base parziale/noto")
     page.select_option("#exchange","IC1")
     print("OK M66: ordine riparabili, abitativi/CM, costi Ask, incompletezza e base")
     nav("bilancioView")
