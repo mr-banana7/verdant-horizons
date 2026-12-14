@@ -39,6 +39,7 @@ export function previewPlans(profile,now,rawPlans=cleanInventory(profile?.invent
     const reject=reason=>{row.reason=reason;};
     if(!token||plan.snapshot!==token){reject("Nuova rilevazione o backup: riconferma il piano, non applicato.");continue;}
     if(plan.at<now){reject("Orario trascorso: verifica in gioco e reimporta; non applicato.");continue;}
+    if(plan.at>now+14*DAY){reject("Oltre l’orizzonte massimo di anteprima (14 giorni): non applicato.");continue;}
     const b=bases.find(x=>x.siteId===plan.siteId), store=b?.stores?.find(s=>s.id===plan.storeId);
     const candidates=ships.filter(x=>x.cargo?.id===plan.shipId);
     const ship=candidates.length===1?candidates[0]:null,cargo=ship?.cargo;
@@ -58,7 +59,7 @@ export function previewPlans(profile,now,rawPlans=cleanInventory(profile?.invent
     const u=dims(sourceUnits,plan.ticker)||dims(destUnits,plan.ticker);
     const other=dims(destUnits,plan.ticker);
     if(!u||other&&(u.weight!==other.weight||u.volume!==other.volume)){reject("Dimensioni unitarie assenti o incoerenti.");continue;}
-    if(b.stores.length!==1){row.before={store:load(store),ship:current.load};reject("Più magazzini: allocazione della produzione non verificata; piano conservato ma non applicato.");continue;}
+    if(b.stores.length!==1){row.before={store:load(store),ship:current.load};row.after={store:changed(row.before.store,u,sign*plan.amount),ship:changed(row.before.ship,u,-sign*plan.amount)};reject("Anteprima isolata dalle rilevazioni: più magazzini, allocazione della produzione non verificata; piano conservato ma non applicato alla previsione.");continue;}
     const f=forecastBase(b,now,timeOf(profile),{horizon:plan.at,transfers:earlier});
     const storeBefore=f.load, shipBefore=current.load;
     row.before={store:storeBefore,ship:shipBefore};
@@ -69,7 +70,7 @@ export function previewPlans(profile,now,rawPlans=cleanInventory(profile?.invent
     if(!dimensionKnown(storeBefore,capacities(store))||!dimensionKnown(shipBefore,capacities(cargo))){reject("Capacità o peso/volume previsti non determinabili.");continue;}
     if(!fits(storeAfter,capacities(store))||!fits(shipAfter,capacities(cargo))){reject("Superamento capacità peso/volume; piano non applicato.");continue;}
     const uncertain=f.issues.some(x=>/incompleti|non determinabile|ordine non|precedente alla rilevazione|scorte assenti|deficit|vecchie|ignoto: riferimento/.test(x));
-    if(uncertain){reject("Eventi o disponibilità precedenti incerti; piano non applicato.");continue;}
+    if(uncertain||f.limits.some(x=>x.kind==="capacity")){reject("Eventi o disponibilità precedenti incerti; piano non applicato.");continue;}
     row.status="condizionale";row.reason="Solo ipotesi: verifica posizione, orario e disponibilità in gioco.";
     const event={classification:"condizionale",storeId:store.id,ticker:plan.ticker,amount:sign*plan.amount,at:plan.at,...u};
     transfers.set(b.siteId,[...earlier,event]);
@@ -131,7 +132,7 @@ export function inventoryReport(profile,now,{days=7,withPlans=false}={}){
     // observation, worker demands, or upstream production are uncertain.
     const essentialIssue=f.issues.some(x=>!/peso\/volume|dimensioni unitarie|capacità per singolo|prelievi a lotti|trasferimento ipotetico/.test(x));
     const unresolvedPlan=withPlans&&plans.results.some(x=>x.plan.siteId===base.siteId&&x.status!=="condizionale");
-    const complete=snap.productionStatus===200&&snap.productionComplete===true&&base.stocksKnown===true&&base.stocksObservationComplete===true&&stores.length===1&&stores[0].siteVerified===true&&stores[0].complete===true&&fresh(stores[0].seenAt,now)&&!essentialIssue&&!unresolvedPlan;
+    const complete=snap.productionStatus===200&&snap.productionComplete===true&&base.stocksKnown===true&&base.stocksObservationComplete===true&&stores.length===1&&stores[0].siteVerified===true&&stores[0].complete===true&&fresh(stores[0].seenAt,now)&&!essentialIssue&&!unresolvedPlan&&!f.limits.some(x=>x.kind==="capacity");
     const rows=requirementRows(base.stocks,f.timeline||[],reserve,complete);
     for(const r of rows)if(r.stock!==null&&r.stock<r.reserve)r.first=now;
     // If snapshot inventory is absent, a missing ticker is not a measured zero.
