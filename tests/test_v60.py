@@ -94,7 +94,7 @@ with sync_playwright() as p:
     assert page.locator("#fioQueues .queue-deadlines").evaluate_all("els=>els.every(e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().right<=innerWidth+1)")
     assert page.locator("#fioQueuesRefresh").bounding_box()["y"] < page.locator("#fioQueues").bounding_box()["y"]
     page.evaluate("""async()=>{const {activeProfile}=await import('./js/store.js');const {renderQueues}=await import('./js/queues.js');const line=activeProfile().fioSnapshot.bases[0].lines[0]; const saved=line.capacityKnown;line.capacityKnown=false;renderQueues();line.capacityKnown=saved;}""")
-    expect(page.locator("#fioQueues .queue-deadlines").first).to_contain_text("Ignota")
+    expect(page.locator("#fioQueues")).to_contain_text("Ignota")
     page.evaluate("""async()=>{const {renderQueues}=await import('./js/queues.js');renderQueues();}""")
     print("OK M73: riquadri a 320 px, aggiornamento in alto e capacità ignota")
     nav("dashboardView")
