@@ -3,7 +3,7 @@
 // Excluded: fuel, trips, repairs, fees. Missing price: the order stays out of the totals and is listed.
 // The duration of each order is the one FIO sends (already the real one, efficiency included): the
 // efficiency is NOT applied again (answer of the user, 9 Dec 2026).
-import { WORKER_INTERVAL_MS, productionEvents, demandComplete } from "./queues.js";
+import { WORKER_INTERVAL_MS, productionEvents, demandComplete, forecastBase } from "./queues.js";
 
 const DAY = 86400e3;
 export const MIN_PERIOD_MS = DAY; // lines without recurring orders: shorter periods are diluted over 24 h, not stretched
@@ -190,4 +190,121 @@ export function autoBalance(snapshot, now, price) {
       workersNoneSelected: bases.length > 0 && bases.every((b) => b.workersNoneSelected),
     },
   };
+}
+
+// M74: the maintained configuration is a hypothesis, not a calendar forecast.
+// Observed recipe mix is weighted by its total occupied time, never averaged by
+// output quantities. FIO durations already include efficiency.
+export function regimeLine(line, price) {
+  const issues=[], orders=line.orders.filter(o=>!o.halted&&!(o.recurringKnown===true&&o.recurring===false&&o.completion&&Number.isFinite(line.seenAt)&&o.completion<=line.seenAt));
+  const result={building:line.building,cycles:null,revenue:null,materials:null,issues,partial:false};
+  const unknown=msg=>{issues.push(msg);result.partial=true;return result;};
+  if(line.ordersKnown!==true||line.fioOrders!==line.orders.length)return unknown("lista ordini incompleta");
+  if(!orders.length||line.efficiency===0)return {...result,cycles:0,revenue:0,materials:0};
+  if(!Number.isFinite(line.efficiency)||line.efficiency<0||line.capacityKnown!==true||!Number.isInteger(line.capacity)||line.capacity<1)return unknown("capacità o efficienza FIO ignota");
+  const key=o=>JSON.stringify([o.recipe,o.durationMs,o.inputs,o.outputs]);
+  const mix=new Set(orders.map(key));
+  const running=orders.filter(o=>o.started&&o.recurring===true);
+  const queued=orders.filter(o=>!o.started&&o.recurring===true);
+  if(mix.size>1&&(orders.some(o=>o.recurringKnown!==true)||running.some(a=>queued.some(b=>a.recurrenceIdentity==null||b.recurrenceIdentity==null))))return unknown("mix di ricette/identità ricorrenti non verificabile");
+  const linked=new Set(running.map(o=>o.recurrenceIdentity).filter(x=>x!=null));
+  const sample=orders.filter(o=>o.started||o.recurrenceIdentity==null||!linked.has(o.recurrenceIdentity));
+  if(!sample.length||sample.some(o=>o.partsIncomplete||!Number.isFinite(o.durationMs)||o.durationMs<=0))return unknown("durate o materiali non determinabili");
+  const period=sample.reduce((t,o)=>t+o.durationMs,0);
+  const repeats=line.capacity*DAY/period;
+  if(!Number.isFinite(repeats))return unknown("ritmo non determinabile");
+  let revenue=0,materials=0;
+  for(const order of sample){
+    const value=orderValue(order,price);
+    if(value.missing){issues.push(value.reason||"prezzi mancanti: "+value.missing.join(", "));continue;}
+    revenue+=value.revenue*repeats;materials+=value.materials*repeats;
+  }
+  return {...result,cycles:sample.length*repeats,revenue:issues.length&&sample.every(o=>orderValue(o,price).missing)?null:revenue,materials:issues.length&&sample.every(o=>orderValue(o,price).missing)?null:materials,partial:issues.length>0};
+}
+
+function eventValue(events,price,side) {
+  let value=0, known=0, partial=false;
+  for(const e of events){
+    const o=e.it.order;
+    if(o.partsIncomplete){partial=true;continue;}
+    let v=0, valid=true;
+    for(const p of o[side==="bid"?"outputs":"inputs"]){
+      const quote=price(p.ticker,side);
+      if(!Number.isFinite(quote)||quote<0){valid=false;break;}
+      v+=p.amount*quote;
+    }
+    if(valid){value+=v;known++;}else partial=true;
+  }
+  return {value:partial&&!known?null:value,partial};
+}
+const totals=(rows,key)=>!rows.length?0:rows.every(r=>r[key]===null)?null:rows.reduce((s,r)=>s+(r[key]??0),0);
+
+function horizonValue(base,now,price,observedAt,productionUnknown,constrained=false) {
+  const end=now+DAY;
+  let completions=[],starts=[],partial=productionUnknown;
+  const forecast=forecastBase(base,now,observedAt,{horizon:end,constrained});
+  if(constrained){
+    completions=forecast.completed.filter(e=>e.t>now&&e.t<=end);
+    starts=forecast.started.filter(e=>e.t>=now&&e.t<end);
+    // Capacity and missing dimensions do not prove an actual block, but uncertainty
+    // must not be presented as a complete constrained economic estimate.
+    partial ||= forecast.partial||forecast.blocked.length>0;
+  }else{
+    for(const line of base.lines){
+      const p=productionEvents(line,now,end,observedAt);
+      partial ||= p.truncated||p.ambiguous||p.uncertainActive||p.flags.unknown>0||line.ordersKnown!==true||line.fioOrders!==line.orders.length||line.capacityKnown!==true||!Number.isFinite(line.efficiency);
+      for(const it of p.items){
+        if(it.uncertain)continue;
+        if(it.end>now&&it.end<=end)completions.push({it,line,t:it.end});
+        if(!it.fio&&it.start>=now&&it.start<end)starts.push({it,line,t:it.start});
+      }
+    }
+  }
+  const out=eventValue(completions,price,"bid"),input=eventValue(starts,price,"ask");
+  const committed=eventValue(completions.filter(e=>e.it.fio||e.it.start<now),price,"ask");
+  return {revenue:out.value,materials:input.value,committed:committed.value,partial:partial||out.partial||input.partial||committed.partial,issues:forecast.issues,warnings:forecast.warnings,limits:forecast.limits,orders:completions.length};
+}
+
+function finiteValue(base,now,price,observedAt,productionUnknown) {
+  const done=[],starts=[],committed=[];let partial=productionUnknown;
+  for(const line of base.lines){
+    const duration=line.orders.reduce((t,o)=>t+(Number.isFinite(o.durationMs)?o.durationMs:0),0);
+    const horizon=now+duration+DAY;
+    const p=productionEvents(line,now,horizon,observedAt);
+    partial ||= p.truncated||p.ambiguous||p.uncertainActive||p.flags.unknown>0||line.ordersKnown!==true||line.fioOrders!==line.orders.length||line.capacityKnown!==true;
+    for(const it of p.items){
+      if(it.uncertain||it.order.recurringKnown!==true||it.order.recurring!==false||it.end<=now)continue;
+      done.push({it});
+      (it.fio||it.start<now?committed:starts).push({it});
+    }
+    if(p.items.filter(it=>it.order.recurringKnown===true&&it.order.recurring===false).length<line.orders.filter(o=>!o.halted&&o.recurringKnown===true&&o.recurring===false).length)partial=true;
+  }
+  const out=eventValue(done,price,"bid"),input=eventValue(starts,price,"ask"),paid=eventValue(committed,price,"ask");
+  return {revenue:out.value,materials:input.value,committed:paid.value,partial:partial||out.partial||input.partial||paid.partial,orders:done.length};
+}
+
+export function operatingBalance(snapshot,now,price) {
+  const productionUnknown=snapshot?.productionStatus!==200||snapshot?.productionComplete!==true;
+  const observedAt=Date.parse(snapshot?.syncedAt);
+  const bases=(snapshot?.bases||[]).map(base=>{
+    const lines=base.lines.map(l=>regimeLine(l,price)),w=workersCost(base,price);
+    const workers=w?.cost??null;
+    const partial=productionUnknown||lines.some(l=>l.partial)||workers===null;
+    const revenue=productionUnknown&&!lines.length?null:totals(lines,"revenue"),materials=productionUnknown&&!lines.length?null:totals(lines,"materials");
+    const next=horizonValue(base,now,price,observedAt,productionUnknown), constrained=horizonValue(base,now,price,observedAt,productionUnknown,true);
+    const withWorkers=v=>({...v,workers,net:v.partial||workers===null?null:v.revenue-v.materials-workers});
+    return {planet:base.planet,lines,revenue,materials,workers,partial,productionIncomplete:productionUnknown,net:partial?null:revenue-materials-workers,
+      workersSeenAt:base.workers?.seenAt??null,workersTheoretical:w?.theoretical??null,workersSubtotal:w?.subtotal??null,workersCounted:w?.counted||[],workersMissing:w?.missing||[],workersInvalid:w?.invalid||[],workersUncertain:w?.uncertain||[],workersIncomplete:!w||w.incomplete,
+      next:withWorkers(next),constrained:withWorkers(constrained),residual:finiteValue(base,now,price,observedAt,productionUnknown)};
+  });
+  const sum=k=>!bases.length?null:totals(bases,k);
+  const aggregate=k=>{
+    const rows=bases.map(b=>b[k]),partial=!rows.length||rows.some(r=>r.partial);
+    return {revenue:totals(rows,"revenue"),materials:totals(rows,"materials"),committed:totals(rows,"committed"),workers:bases.some(b=>b.workers===null)?null:sum("workers"),net:partial||rows.some(r=>r.net==null)?null:totals(rows,"net"),partial,orders:rows.reduce((n,r)=>n+r.orders,0),issues:[...new Set(rows.flatMap(r=>r.issues||[]))],warnings:rows.flatMap(r=>r.warnings||[]),limits:rows.flatMap(r=>r.limits||[])};
+  };
+  const partial=!bases.length||bases.some(b=>b.partial);
+  return {bases,total:{revenue:sum("revenue"),materials:sum("materials"),workers:bases.some(b=>b.workers===null)?null:sum("workers"),net:partial?null:sum("net"),partial,productionIncomplete:productionUnknown,
+    workersTheoretical:bases.some(b=>b.workersTheoretical===null)?null:sum("workersTheoretical"),workersSubtotal:sum("workersSubtotal"),workersCounted:[...new Set(bases.flatMap(b=>b.workersCounted))],workersUncertain:[...new Set(bases.flatMap(b=>b.workersUncertain))],
+    partialBases:bases.filter(b=>b.partial).map(b=>b.planet||"Base"),basesWithoutWorkers:bases.filter(b=>b.workers===null).length,
+    next:aggregate("next"),constrained:aggregate("constrained"),residual:aggregate("residual")}};
 }
