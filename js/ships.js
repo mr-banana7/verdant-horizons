@@ -25,6 +25,7 @@ function readStore(s) {
     volume: nonnegative(i?.MaterialVolume),
   })) : null;
   return {
+    id: text(s.StorageId),
     address: text(s.AddressableId),
     seenAt: fioTime(s.Timestamp),
     weight: nonnegative(s.WeightLoad),
@@ -248,7 +249,7 @@ export function renderShips() {
           const old = age !== null && age > OLD_MS;
           const c=Number.isFinite(s.condition)&&s.condition>=0&&s.condition<=1?s.condition*100:null;
           const cls=c===null?"":c<50?"neg":c<80?"soon":"";
-          return `<section class="recipe-section vh-tile ship-card"><div class="ship-head"><h3>${escapeHTML(s.registration||"Nave senza nome")}</h3><span>${s.flightId?"In viaggio":"A terra"}</span></div><div class="mini">Posizione riportata da FIO: ${s.location?escapeHTML(s.location):s.flightId?"posizione esatta non disponibile":"dato non disponibile"}</div><div class="ship-condition"><span>Condizione</span><strong class="${cls}">${c===null?"dato non disponibile":escapeHTML(percentage(c))}</strong></div>${c===null?"":meter("Condizione",c,cls)}${flightHtml(s,data,now)}${storageHtml(s,data,now)}<div class="mini${old?" neg":""}">Dato FIO di ${escapeHTML(ageText(age))}${old?": vecchio, controlla in gioco":""}</div></section>`;
+          return `<section class="recipe-section vh-tile ship-card"><div class="ship-head"><h3>${escapeHTML(s.registration||"Nave senza nome")}</h3><span>${s.flightId?"In viaggio":"A terra"}</span></div><div class="mini">Posizione riportata da FIO: ${s.location?escapeHTML(s.location):s.flightId?"posizione esatta non disponibile":"dato non disponibile"}</div><div class="ship-condition"><span>Condizione</span><strong class="${cls}">${c===null?"dato non disponibile":escapeHTML(percentage(c))}</strong></div>${c===null?"":meter("Condizione",c,cls)}${flightHtml(s,data,now)}${storageHtml(s,data,now)}<button type="button" class="secondary" data-inventory-ship="${escapeHTML(s.cargo?.id||"")}" data-nav="warehousesView">Pianifica carico/scarico</button><div class="mini${old?" neg":""}">Dato FIO di ${escapeHTML(ageText(age))}${old?": vecchio, controlla in gioco":""}</div></section>`;
         })
         .join("")
     : '<div class="recipe-empty">FIO non riporta navi.</div>';
