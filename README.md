@@ -95,6 +95,13 @@ chi lo modifica emette un evento e le sezioni interessate si ridisegnano.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
 
+## Novità della v61
+
+- **M68:** Strutture in riquadri a due colonne con barra della condizione, materiali e totale Ask per edificio/base; dati mancanti e subtotali parziali espliciti.
+- **M72:** ricetta compatta, margini per ciclo/ora/giorno/unità, prezzi e totali input/output, ordine ipotetico e ipotesi espandibili. Formule e Bilancio invariati.
+- **M73:** Code con numero edifici, riquadri delle scadenze, countdown con giorni/ore/minuti e aggiornamento FIO in alto. Motore eventi e notifiche invariati.
+- **M76:** schede nave con rotta, condizione, stato, tappe tradotte, carico/carburante in griglia e aggiornamento FIO. Percentuali quasi piene distinte dal 100%; soglie solo visive.
+
 ## Novità della v60
 
 - **M63:** I miei materiali in due colonne, variazioni separate Bid/Ask rispetto all'ultima rilevazione locale del giorno precedente UTC. N/D se manca un riferimento valido. Lo [storico CXPC FIO](https://doc.fnar.net/) non fornisce chiusure Bid/Ask distinte verificate.
