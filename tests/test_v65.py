@@ -86,5 +86,12 @@ with sync_playwright() as pw:
     assert groups.evaluate_all("els=>els.every(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length===2)")
     assert page.locator("#moreView .more-item").evaluate_all("els=>els.every(e=>e.getBoundingClientRect().right<=innerWidth+1&&e.scrollWidth<=e.clientWidth+1)")
     print("OK M101: menu per ambito in due colonne, strumenti e aggiornamento")
+    assert page.locator('[data-nav="planningView"]').count()==0
+    assert page.locator("#planningView").count()==1
+    assert not page.locator("#planningView").is_visible()
+    page.evaluate("async()=>{const {showView}=await import('./js/nav.js');showView('planningView');}")
+    expect(page.locator("#planningView")).to_be_visible()
+    expect(page.locator("#dashProfile")).to_be_visible()
+    print("OK M105: accesso ordinario sospeso, vista e scenario conservati")
     browser.close()
 server.shutdown()

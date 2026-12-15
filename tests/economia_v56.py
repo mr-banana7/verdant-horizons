@@ -76,7 +76,12 @@ with sync_playwright() as p:
     page.wait_for_function("document.getElementById('status').className === 'success'")
     page.wait_for_function("Array.from(document.querySelectorAll('#prodBuilding option')).some(o => o.value === 'BMP')")
     def nav(v):
-        if v in ("profilesView","bilancioView","planningView","shipsView"):
+        # M105: no ordinary navigation; retained manual scenarios are exercised directly.
+        if v=="planningView":
+            assert page.locator('[data-nav="planningView"]').count()==0
+            page.evaluate("async()=>{const {showView}=await import('./js/nav.js');showView('planningView');}")
+            return
+        if v in ("profilesView","bilancioView","shipsView"):
             page.click('.tabbar [data-nav="moreView"]')
             page.click(f'#moreView [data-nav="{v}"]')
         else: page.click(f'.tabbar [data-nav="{v}"]')
