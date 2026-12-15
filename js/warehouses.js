@@ -4,7 +4,7 @@ import { market, price, CURRENCY, on } from "./state.js";
 import { currentView } from "./nav.js";
 import { refreshFromFio } from "./queues.js";
 import { $, escapeHTML as esc, fillSelect, isTicker, money, code } from "./util.js";
-import { inventoryReport, inventoryValues, baseItems, previewPlans, snapshotToken } from "./inventory.js";
+import { inventoryReport, inventoryValues, baseItems, previewPlans, snapshotToken, releasableSpace } from "./inventory.js";
 import { inventoryScopes } from "./inventory-scope.js";
 
 const fmt=x=>Number.isFinite(x)?money(x):"N/D";
@@ -116,7 +116,9 @@ function renderWarehouses(){
   $("warehouseAllocation").innerHTML=selectedReports.map(r=>'<div class="mini"><b>'+esc(r.base.planet||"Base")+'</b> · '+(r.complete?'scenario condizionale':'parziale, eccedenze non determinabili')+'</div>'+allocations(r.rows,(r.base.stores||[]).flatMap(s=>s.units||[]))).join("");
   $("warehouseNeeds").innerHTML=selectedReports.map(r=>{
     const row=x=>'<div class="vh-tile inventory-row"><b>'+esc(x.ticker)+'</b> · scorta '+fmt(x.stock)+' · necessari '+fmt(x.required)+' · mancanti '+fmt(x.shortage)+' · eccedenza '+fmt(x.excess)+'</div>';
-    return '<section class="recipe-section"><h3>'+esc(r.base.planet||"Base")+'</h3><div class="mini">Solo scorte locali; '+(r.complete?'scenario condizionale':'dati incompleti')+'</div><b>Mancanze</b>'+ (r.rows.filter(x=>x.shortage===null||x.shortage>0).map(row).join("")||'<p class="hint">'+(r.complete?'Nessuna mancanza nello scenario.':'Mancanze non determinabili.')+'</p>')+'<b>Eccedenze</b>'+(r.rows.filter(x=>x.complete&&x.excess>0).map(row).join("")||'<p class="hint">Nessuna eccedenza determinabile.</p>')+'</section>';
+    const space=releasableSpace(r);
+    const summary='<div class="vh-tile"><b>Spazio potenzialmente liberabile all\'inizio</b><div>Peso '+fmt(space.weight)+' t'+(space.weightPartial?' · parziale':'')+' · Volume '+fmt(space.volume)+' m³'+(space.volumePartial?' · parziale':'')+'</div><small>Solo questa base · fino a '+esc(date(r.horizon))+' · '+(r.withPlans?'con piani condizionali':'senza piani')+' · non è spazio garantito.</small></div>';
+    return '<section class="recipe-section"><h3>'+esc(r.base.planet||"Base")+'</h3><div class="mini">Solo scorte locali; '+(r.complete?'scenario condizionale':'dati incompleti')+'</div>'+summary+'<b>Mancanze</b>'+ (r.rows.filter(x=>x.shortage===null||x.shortage>0).map(row).join("")||'<p class="hint">'+(r.complete?'Nessuna mancanza nello scenario.':'Mancanze non determinabili.')+'</p>')+'<b>Eccedenze</b>'+(r.rows.filter(x=>x.complete&&x.excess>0).map(row).join("")||'<p class="hint">Nessuna eccedenza determinabile.</p>')+'</section>';
   }).join("");
   renderReserves(p);renderPlans(p);
 }

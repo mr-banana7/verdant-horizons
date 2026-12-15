@@ -155,3 +155,11 @@ test("M91: depositi distinti, STORE non associato, stive senza serbatoi e duplic
   assert.equal(scopes.filter(e=>e.store.id==="ship1").length,1);
   assert.equal(scopes.find(e=>e.store.id==="ship1").kind,"unknown");
 });
+
+import { releasableSpace } from "../js/inventory.js";
+test("M81 N85: spazio inizialmente liberabile, parzialità distinta per dimensione",()=>{
+  const report={complete:true,base:{stores:[{units:[{ticker:"RAT",weight:2,volume:0.5},{ticker:"DW",weight:null,volume:1}]}]},rows:[{ticker:"RAT",excess:3,complete:true},{ticker:"DW",excess:2,complete:true}]};
+  assert.deepEqual(releasableSpace(report),{weight:6,volume:3.5,weightPartial:true,volumePartial:false});
+  assert.deepEqual(releasableSpace({...report,complete:false}),{weight:null,volume:null,weightPartial:true,volumePartial:true});
+  assert.deepEqual(releasableSpace({...report,rows:[{ticker:"RAT",excess:0,complete:true}]}),{weight:0,volume:0,weightPartial:false,volumePartial:false});
+});
