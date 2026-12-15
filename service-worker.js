@@ -12,6 +12,8 @@ const STATIC = [
   "./js/context-header.js",
   "./js/home-preferences.js",
   "./js/home-settings-view.js",
+  "./js/operational-model.js",
+  "./js/operational-view.js",
   "./js/api.js",
   "./js/balance.js",
   "./js/ledger.js",

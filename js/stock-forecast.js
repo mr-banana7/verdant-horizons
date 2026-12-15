@@ -19,7 +19,7 @@ export const OLD_SNAPSHOT_MS = 6 * 3600e3;
 // M71: project shared M49 events from the stock observation, without manufacturing
 // transfers, negative stocks or a restart time. Scheduled and constrained are independent
 // scenarios; a constrained interruption invalidates subsequent starts on that line.
-export function forecastBase(base, now, since, {horizon=now+14*WORKER_INTERVAL_MS, constrained=false, withWorkers=true, transfers=[], threshold=null}={}) {
+export function forecastBase(base, now, since, {horizon=now+14*WORKER_INTERVAL_MS, constrained=false, withWorkers=true, transfers=[], threshold=null, detailedWarnings=false}={}) {
   const issues=new Set(), events=[], warnings=[], limits=[], completed=[], started=[], blocked=new Set(), skipped=new Set(), startedItems=new Set(), timeline=[];
   const stores=base.stores||[], store=stores.length===1?stores[0]:null;
   const stockAt=store?.seenAt;
@@ -69,11 +69,14 @@ export function forecastBase(base, now, since, {horizon=now+14*WORKER_INTERVAL_M
     return total;
   };
   const warned=new Set();
-  const shortage=(ticker,amount,at,line=null,order=null,worker=false)=>{
+  const shortage=(ticker,amount,at,line=null,order=null,worker=false,required=null,available=null)=>{
     if(at<now)issues.add("carenza possibile precedente alla previsione corrente");
-    if(at>=now&&!warned.has(ticker+":"+worker)){
-      warned.add(ticker+":"+worker);
-      warnings.push({ticker,at,line,order,missing:amount,worker,classification:"condizionale"});
+    // M69/M89: preserve the historical first-per-material result by default.
+    // The operational projection also needs every affected line and earlier unresolved risk.
+    const key=detailedWarnings?ticker+":"+worker+":"+(line===null?"workers":base.lines.indexOf(line)):ticker+":"+worker;
+    if((at>=now||detailedWarnings)&&!warned.has(key)){
+      warned.add(key);
+      warnings.push({ticker,at,line,order,missing:amount,worker,classification:"condizionale",...(detailedWarnings?{required,available}: {})});
     }
   };
   if(!Number.isFinite(anchor)||anchor>now||!Number.isFinite(horizon)||horizon<now)return {stocks,load,capacity,issues:["orizzonte o rilevazione non determinabili"],warnings,limits,completed,started,events,blocked:[],partial:true};
@@ -127,7 +130,7 @@ export function forecastBase(base, now, since, {horizon=now+14*WORKER_INTERVAL_M
     checkCapacity(at);
     for(const e of group.filter(e=>e.kind===1&&!e.transfer))if(known)for(const [ticker,amount] of drain){
       const have=stocks[ticker]||0;
-      if(have+1e-8<amount)shortage(ticker,amount-have,at,null,null,true);
+      if(have+1e-8<amount)shortage(ticker,amount-have,at,null,null,true,amount,have);
       timeline.push({at,ticker,delta:-amount,kind:"workers"});change(ticker,-Math.min(have,amount));
     }
     const starts=group.filter(e=>e.kind===2);
@@ -136,7 +139,7 @@ export function forecastBase(base, now, since, {horizon=now+14*WORKER_INTERVAL_M
     const total=need(eligible.flatMap(e=>e.it.order.inputs));
     const insufficient=new Set([...total].filter(([ticker,amount])=>known&&(stocks[ticker]||0)+1e-8<amount).map(([ticker])=>ticker));
     for(const e of eligible){
-      for(const [ticker,amount] of need(e.it.order.inputs))if(insufficient.has(ticker))shortage(ticker,Math.max(0,total.get(ticker)-(stocks[ticker]||0)),at,e.line,e.it.order);
+      for(const [ticker,amount] of need(e.it.order.inputs))if(insufficient.has(ticker))shortage(ticker,Math.max(0,total.get(ticker)-(stocks[ticker]||0)),at,e.line,e.it.order,false,total.get(ticker),stocks[ticker]||0);
       if(constrained&&e.it.order.inputs.some(p=>p.amount>0)&&(!known||base.stocksObservationComplete!==true||e.it.order.inputs.some(p=>insufficient.has(p.ticker)))){
         blocked.add(e.line);skipped.add(e.it);issues.add("avvio non dimostrabile: esito e ripresa successivi incerti");
       }

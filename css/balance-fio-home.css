@@ -46,3 +46,10 @@
 .home-actions { display: flex; flex-wrap: wrap; gap: 9px; margin: 12px 0; }
 .home-actions button { flex: 1 1 135px; min-width: 0; font-size: 0.86rem; white-space: normal; }
 
+
+/* M69 operational cards: explicit classification, compact and wrapping at narrow widths. */
+.operational-warning { display:grid; width:100%; min-width:0; text-align:left; gap:3px; margin:6px 0; text-transform:none; letter-spacing:0; overflow-wrap:anywhere; border-left:3px solid var(--muted); }
+.operational-warning.rilevato { border-left-color:#ffaaa4; }
+.operational-warning.previsto,.operational-warning.condizionale { border-left-color:var(--gold); }
+.operational-warning small { margin:0; font-weight:400; }
+.operational-warning > span { color:var(--note); font-size:.78rem; }

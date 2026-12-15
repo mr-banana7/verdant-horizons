@@ -88,17 +88,17 @@ function renderWarehouses(){
 function renderIntegration(){
   const p=activeProfile(),view=currentView();
   if(view==="warehousesView"){renderWarehouses();return;}
-  if(!p?.fioSnapshot){for(const id of ["marketInventory","balanceInventory","homeInventory","queueInventory"])$(id).innerHTML="";return;}
+  if(!p?.fioSnapshot){for(const id of ["marketInventory","balanceInventory","queueInventory"])$(id).innerHTML="";return;}
   if(view==="bilancioView"){
     const b=bases(),complete=b.length>0&&b.every(x=>x.stocksKnown&&x.stocksObservationComplete===true);
     $("balanceInventory").innerHTML='<details class="info"><summary>Valore scorte separato dal margine</summary>'+valuesHtml(inventoryValues(b.flatMap(baseItems),price,complete))+link+'</details>';
-  }else if(["marketsView","plannerView","dashboardView"].includes(view)){
+  }else if(["marketsView","plannerView"].includes(view)){
     const reports=inventoryReport(p,Date.now());
     const all=reports.flatMap(r=>r.rows.map(x=>({...x,planet:r.base.planet})));
     const risks=all.filter(x=>x.shortage>0).slice(0,4);
     const excess=all.filter(x=>x.complete&&x.excess>0).slice(0,8);
     if(view==="marketsView")$("marketInventory").innerHTML='<details class="info"><summary>Eccedenze potenziali · 7 giorni (senza piani)</summary>'+(excess.length?excess.map(x=>'<div class="mini">'+tickerButton(x.ticker)+' '+fmt(x.excess)+' unità · '+esc(x.planet||"Base")+'</div>').join(""):'<div class="mini">Nessuna eccedenza determinabile.</div>')+link+'</details>';
-    else $(view==="plannerView"?"queueInventory":"homeInventory").innerHTML='<div class="mini">Fabbisogni e riserve · 7 giorni (scenario prudenziale): '+(risks.length?risks.map(x=>esc(x.ticker+" "+fmt(x.shortage)+" · "+(x.planet||"Base"))).join(", "):"nessuna carenza nella cronologia nota")+(reports.some(r=>!r.complete)?" · dati parziali":"")+'</div>'+link;
+    else $("queueInventory").innerHTML='<div class="mini">Fabbisogni e riserve · 7 giorni (scenario prudenziale): '+(risks.length?risks.map(x=>esc(x.ticker+" "+fmt(x.shortage)+" · "+(x.planet||"Base"))).join(", "):"nessuna carenza nella cronologia nota")+(reports.some(r=>!r.complete)?" · dati parziali":"")+'</div>'+link;
   }
 }
 function savePrefs(value){const p=activeProfile();if(!p)return;p.inventory=cleanInventory(value);commitProfiles();}

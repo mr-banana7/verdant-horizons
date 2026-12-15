@@ -7,13 +7,13 @@ import { on, emit } from "./state.js";
 import { activeProfile } from "./store.js";
 import { showView } from "./nav.js";
 import { hasCompanySession, importCompany } from "./fio.js";
-import { $, escapeHTML, fillSelect } from "./util.js";
-import { WORKER_INTERVAL_MS } from "./workforce-domain.js";
-import { OLD_SNAPSHOT_MS, forecastBase } from "./stock-forecast.js";
+import { $, fillSelect } from "./util.js";
+import { OLD_SNAPSHOT_MS } from "./stock-forecast.js";
+import { operationalModel } from "./operational-model.js";
+import { homeWarnings } from "./operational-view.js";
 import { allLines, oldestSeen } from "./queue-model.js";
-import { clock, ago } from "./queue-format.js";
-import { lineCard, deadlineText, supplyHtml } from "./queue-cards.js";
-import { workforceObservationHtml, workforceSummary } from "./workforce-view.js";
+import { ago } from "./queue-format.js";
+import { lineCard } from "./queue-cards.js";
 import { syncNotifications } from "./queue-notifications.js";
 export { leadText } from "./queue-format.js";
 export { deadlineText } from "./queue-cards.js";
@@ -37,7 +37,9 @@ export function renderQueues() {
   const meta = $("fioQueuesMeta");
   const list = $("fioQueues");
 
-  const lines = allLines(snap, now).sort((a, b) => a.state.sortKey - b.state.sortKey);
+  const preferences=activeProfile()?.homePreferences;
+  const model=operationalModel(snap,preferences,now);
+  const lines = allLines(snap, now, preferences, model).sort((a, b) => a.state.sortKey - b.state.sortKey);
   const baseSelect=$("queueBase");
   const bases=snap?.bases||[];
   fillSelect(baseSelect,[["","Tutte le basi"],...bases.map((b,i)=>[String(b.siteId||i),b.planet||"Base "+(i+1)])]);
@@ -63,24 +65,8 @@ export function renderQueues() {
 
   syncNotifications();
 
-  // Home: one block per base, with the next lines to run out of work and the workers' supplies.
-  const home = $("homeQueues");
-  if (!snap) home.textContent = "Importa l'azienda da FIO per vedere le code.";
-  else {
-    const since = new Date(snap.syncedAt).getTime();
-    const openWorkforce = new Set([...home.querySelectorAll("details[data-workforce-site][open]")].map(d=>d.dataset.workforceSite));
-    const blocks = snap.bases.map((b) => {
-      const rows = lines.filter(l=>l.base===b).sort((a,b)=>(a.deadlines.first??Infinity)-(b.deadlines.first??Infinity)).slice(0,3);
-      const queueHtml = rows.length
-        ? rows.map((l) => `<div class="home-queue ${l.state.kind}"><span>${escapeHTML(l.line.building)}</span><span class="home-queue-when" data-deadline>${escapeHTML(deadlineText(l.deadlines,now))}</span></div>`).join("")
-        : '<div class="hint">Nessuna linea nota in FIO.</div>';
-      const forecast=forecastBase(b,now,since,{horizon:now+WORKER_INTERVAL_MS});
-      const risk=forecast.warnings[0];
-      const riskHtml=risk?`<div class="mini">Rischio scorte previsto (scenario prudenziale): ${escapeHTML(risk.ticker)} · ${escapeHTML(clock(risk.at,now))}</div>`:"";
-      return `<div class="home-base"><b>${escapeHTML(b.planet || "Base")}</b>${queueHtml}${riskHtml}${supplyHtml(b, snap, since, now)}<details class="info" data-workforce-site="${escapeHTML(b.siteId || b.planet || "Base")}"${openWorkforce.has(b.siteId || b.planet || "Base") ? " open" : ""}><summary>Soddisfazione lavoratori e rischi scorte · ${workforceSummary(b,since,now)}</summary>${workforceObservationHtml(b, null, now, since)}</details></div>`;
-    });
-    home.innerHTML = (blocks.length ? blocks.join("") : "Nessuna coda in FIO.") + `<div class="mini">Dati FIO di ${escapeHTML(ago(snap.syncedAt, now))}. Scorte e fabbisogni teorici FIO anche a linee ferme. Prelievi arrotondati per eccesso; intervallo regolare minimo 24 h, prolungabile. Carenze: scenario prudenziale per categoria ogni 24 h; fase, ritardi ed eventi eccezionali ignoti.</div>`;
-  }
+  // M69: only operational warnings, from the exact same projection as Code.
+  $("homeQueues").innerHTML=homeWarnings(model,snap,now);
 }
 
 export async function refreshFromFio(meta = $("fioQueuesMeta"), render = renderQueues) {

@@ -79,3 +79,27 @@ test("M70: default separati, valore libero, zero, override per base e migrazione
   assert.equal(validHomeHours(Infinity),false);
   assert.equal(validHomeHours("24"),false);
 });
+
+import { operationalModel } from "../js/operational-model.js";
+test("M69: capacità parallela senza lavoro, ricorrenze e carenza condivisa",()=>{
+  const ready={...line,seenAt:now,capacity:2,orders:[line.orders[0]],fioOrders:1};
+  const other={...line,building:"FP",seenAt:now};
+  const base={siteId:"A",planet:"A",lines:[ready,other],stocks:{H2O:1},stocksKnown:true,stocksObservationComplete:true,stores:[{id:"s",siteVerified:true,seenAt:now}],workers:null};
+  const snapshot={syncedAt:new Date(now).toISOString(),productionStatus:200,productionComplete:true,bases:[base]};
+  let m=operationalModel(snapshot,undefined,now).bases[0];
+  const w=m.warnings.find(x=>x.kind==="production");
+  assert.deepEqual(w.lines,[0,1]);assert.equal(w.productionMissing,3);
+  assert.equal(m.records[0].warnings[0].at,m.records[1].warnings[0].at);
+  const prefs={global:{production:{enabled:false},idle:{hours:0}}};
+  m=operationalModel(snapshot,prefs,now).bases[0];
+  assert.equal(m.warnings.find(x=>x.kind==="idle").idleCount,1);
+  assert.equal(m.complete,false);
+  const recurring={...line,orders:[{...line.orders[0],recurring:true,recurrenceIdentity:"R",started:now-H/2,completion:now+H/2}],seenAt:now};
+  const recurringBase={...base,lines:[recurring],stocks:{H2O:1000}};
+  m=operationalModel({...snapshot,bases:[recurringBase]},prefs,now).bases[0];
+  assert.equal(m.warnings.some(w=>w.kind==="idle"),false);
+  const unknown={...line,ordersKnown:false,orders:[],fioOrders:null};
+  m=operationalModel({...snapshot,bases:[{...base,lines:[unknown]}]},undefined,now).bases[0];
+  assert.equal(m.warnings.some(w=>w.kind==="idle"),false);
+  assert.equal(m.complete,false);
+});

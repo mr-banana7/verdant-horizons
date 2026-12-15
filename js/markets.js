@@ -159,6 +159,7 @@ function renderMarketList() {
 
 /** Home: favourites with their Bid on the selected Exchange. */
 export function renderHomeWatch() {
+  if (!$("homeWatch")) return; // M69: favourites remain available in material sheets, not Home.
   const fav = favourites();
   const rows = fav.map((t) => market.current.find((r) => r.ticker === t)).filter(Boolean);
   $("homeWatch").innerHTML = !fav.length

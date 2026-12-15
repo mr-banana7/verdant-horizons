@@ -57,7 +57,12 @@ with sync_playwright() as pw:
     expect(page.locator("#homeSettingsInherit")).to_be_checked()
     expect(page.locator("#homeWorkersHours")).to_have_value("24")
     assert page.evaluate("Object.entries(localStorage).filter(([k])=>k.includes('notify'))")==before
-    assert not errors, errors
     print("OK M70: anticipi indipendenti, override, reset, backup, persistenza e notifiche intatte")
+    nav("dashboardView")
+    expect(page.locator("#homeQueues")).to_contain_text("Promitor")
+    assert page.locator("#homeBuildings,#homeWatch,#homeInventory,#homeQueues [data-deadline]").count()==0
+    expect(page.locator("#homeQueues")).to_contain_text("Dati incompleti")
+    assert not errors, errors
+    print("OK M69: Home solo operativa, dati incerti espliciti e niente preferiti")
     browser.close()
 server.shutdown()

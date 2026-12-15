@@ -1,6 +1,6 @@
 {
   "baseline": "8b9ce59c3e7e5720e2cfb529c2168e364fc24161",
-  "total": 79,
+  "total": 80,
   "fixturesBlob": "9d91ddf1915dc270ee225567f17f02e97f071b95",
   "domains": [
     {
@@ -178,10 +178,11 @@
       "files": [
         {
           "file": "test_v65.py",
-          "count": 2,
+          "count": 3,
           "checks": [
             "B78",
-            "B79"
+            "B79",
+            "B80"
           ]
         }
       ]

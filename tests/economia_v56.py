@@ -107,7 +107,12 @@ with sync_playwright() as p:
     initial_balance=balance_values()
     # M56 mobile rendering as well as numerical checks below.
     page.set_viewport_size({"width":320,"height":844})
-    for view,sel in [("dashboardView","#homeQueues [data-deadline]"),("plannerView","#fioQueues [data-deadline]")]:
+    # M69 intentionally replaces ordinary Home deadlines with operational warnings.
+    nav("dashboardView")
+    expect(page.locator("#homeQueues")).to_be_visible()
+    assert page.locator("#homeQueues [data-deadline]").count()==0
+    assert page.locator("#homeQueues .operational-warning").evaluate_all("(els)=>els.every(e=>e.getBoundingClientRect().right<=window.innerWidth+1)")
+    for view,sel in [("plannerView","#fioQueues [data-deadline]")]:
         nav(view)
         deadlines=page.locator(sel)
         assert deadlines.count()>0
