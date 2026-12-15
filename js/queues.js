@@ -3,10 +3,10 @@
 // StandardRecipeName, Inputs/Outputs[{MaterialTicker, MaterialAmount}], DurationMs,
 // StartedEpochMs, CompletionEpochMs, Recurring, IsHalted; stores with Type "STORE" and
 // StorageItems[{MaterialTicker, MaterialAmount}].
-import { on } from "./state.js";
+import { on, emit } from "./state.js";
 import { activeProfile } from "./store.js";
 import { showView } from "./nav.js";
-import { hasFioSession, importCompany } from "./fio.js";
+import { hasCompanySession, importCompany } from "./fio.js";
 import { $, escapeHTML, fillSelect } from "./util.js";
 import { WORKER_INTERVAL_MS } from "./workforce-domain.js";
 import { OLD_SNAPSHOT_MS, forecastBase } from "./stock-forecast.js";
@@ -89,16 +89,20 @@ export async function refreshFromFio(meta = $("fioQueuesMeta"), render = renderQ
     $("profileFioUser").focus();
     return;
   }
-  if (!hasFioSession()) {
+  if (!hasCompanySession(activeProfile()?.fioUser)) {
     // The key is never stored: ask for it where it is entered.
     showView("profilesView");
+    $("profileFioUser").value = activeProfile()?.fioUser || "";
     $("fioSessionKey").focus();
     $("fioConnectionStatus").textContent = "Incolla la chiave API e premi «Importa azienda da FIO» per aggiornare code e scorte.";
     return;
   }
   meta.textContent = "Aggiornamento da FIO…";
-  await importCompany();
-  render();
+  const user = activeProfile()?.fioUser;
+  emit("company-refresh", {busy:true,user});
+  let done = false;
+  try { done = await importCompany({username:user,contextual:true}); return done; }
+  finally { render(); emit("company-refresh", {busy:false,user,done}); }
 }
 
 export function initQueues() {

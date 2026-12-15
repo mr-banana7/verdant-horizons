@@ -20,9 +20,18 @@
         <button id="viewBack" class="back-button" type="button" hidden aria-label="Indietro">‹</button>
         <h1 id="vhActiveSection" class="vh-section-name" aria-live="polite">Home</h1>
         <select id="exchange" class="exchange-chip" aria-label="Exchange"><option value="">Exchange</option></select>
-        <button id="update" class="refresh-button" title="Scarica prezzi e ricette FIO"><span aria-hidden="true">↻</span><span class="sr-only">Aggiorna</span></button>
+        <button id="update" class="refresh-button" title="Aggiorna mercato" aria-label="Aggiorna mercato"><span aria-hidden="true">↻</span><span class="sr-only">Aggiorna</span></button>
+        <button id="homeFioRefresh" type="button" class="refresh-button company-refresh" hidden aria-label="Aggiorna azienda" title="Aggiorna azienda"><span aria-hidden="true">↻</span><span class="sr-only">Aggiorna azienda</span></button>
+        <button id="fioQueuesRefresh" type="button" class="refresh-button company-refresh" hidden aria-label="Aggiorna azienda" title="Aggiorna azienda"><span aria-hidden="true">↻</span><span class="sr-only">Aggiorna azienda</span></button>
+        <button id="warehouseRefresh" type="button" class="refresh-button company-refresh" hidden aria-label="Aggiorna azienda" title="Aggiorna azienda"><span aria-hidden="true">↻</span><span class="sr-only">Aggiorna azienda</span></button>
+        <button id="shipsFioRefresh" type="button" class="refresh-button company-refresh" hidden aria-label="Aggiorna azienda" title="Aggiorna azienda"><span aria-hidden="true">↻</span><span class="sr-only">Aggiorna azienda</span></button>
+        <button id="contextBothRefresh" type="button" class="refresh-button company-refresh" hidden aria-label="Aggiorna tutto" title="Aggiorna tutto"><span aria-hidden="true">↻</span><span class="sr-only">Aggiorna tutto</span></button>
+      </div>
+      <div id="headerCompanyRow" class="header-company" hidden>
+        <label for="headerCompany">Azienda</label><select id="headerCompany" aria-label="Azienda"></select>
       </div>
       <div id="freshness" class="freshness" role="status">Prezzi non ancora scaricati.</div>
+      <div id="companyFreshness" class="freshness" role="status" hidden></div>
     </header>
 
     <main>
@@ -45,7 +54,7 @@
           <div id="homeBuildings" class="hint">Edifici non configurati</div>
         </section>
         <section class="panel">
-          <div class="panel-title"><b>Prossime scadenze</b><button id="homeFioRefresh" type="button" class="small-button">Aggiorna da FIO</button></div>
+          <div class="panel-title"><b>Prossime scadenze</b></div>
           <div id="homeInventory" class="mini"></div>
           <div id="homeQueues" class="home-detail">Importa l'azienda da FIO per vedere le code.</div>
         </section>
@@ -184,9 +193,6 @@
 
       <div id="plannerView" class="none" data-title="Code" data-tab="plannerView">
           <section id="fioQueuesPanel" class="panel">
-            <div class="row fio-queue-actions">
-              <button id="fioQueuesRefresh" type="button">Aggiorna da FIO</button>
-            </div>
             <b>Code reali da FIO</b>
             <label>Base<select id="queueBase"></select></label>
             <div id="fioQueuesMeta" class="hint">Importa l'azienda da FIO in Profili per vedere code e scorte reali.</div>
@@ -222,7 +228,7 @@
       <div id="warehousesView" class="none" data-title="Magazzini" data-tab="moreView" data-back="moreView">
         <section class="panel">
           <b>Inventari FIO e previsione locale</b>
-          <button type="button" id="warehouseRefresh">Aggiorna da FIO</button>
+          
           <label>Azienda<select id="warehouseProfile"></select></label>
           <label>Base<select id="warehouseBase"></select></label>
           <label>Magazzino<select id="warehouseStore"></select></label>
@@ -263,7 +269,7 @@
       <div id="shipsView" class="none" data-title="Navi" data-tab="moreView" data-back="moreView">
         <section class="panel">
           <div class="row fio-queue-actions">
-            <button id="shipsFioRefresh" type="button">Aggiorna da FIO</button>
+            
           </div>
           <div id="shipsMeta" class="hint"></div>
           <div id="shipsResults"></div>

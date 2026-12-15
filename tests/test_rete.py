@@ -22,6 +22,7 @@ with sync_playwright() as p:
     hang.add("/exchange/station")
     pg.goto(URL); time.sleep(12); pg.wait_for_timeout(100)
     st=pg.evaluate("({dis:document.getElementById('update').disabled, txt:document.getElementById('update').textContent, fr:document.getElementById('freshness').textContent, n:document.querySelectorAll('#marketList .market-row').length})")
+    pg.click('.tabbar [data-nav="marketsView"]') # M88: refresh mercato solo nelle viste pertinenti
     # 2) the main price list never answers: the user can cancel and retry
     hang.clear(); hang.add("/exchange/all")
     pg.click("#update"); pg.wait_for_timeout(300)
