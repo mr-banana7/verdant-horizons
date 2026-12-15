@@ -85,6 +85,17 @@ with sync_playwright() as pw:
     page.evaluate("async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update()}")
     page.wait_for_function("""async()=>{const keys=await caches.keys();
       return keys.includes('verdant-horizons-v'+%d) && !keys.includes('verdant-horizons-v63')}""" % fixtures.CUR)
+    # Cache creation/deletion precedes clients.claim(); wait for the actual new controller.
+    page.wait_for_function("""async()=>{
+      const worker=navigator.serviceWorker.controller;
+      if(!worker || worker.state!=='activated') return false;
+      const ch=new MessageChannel();
+      return await new Promise(resolve=>{
+        const timeout=setTimeout(()=>{ch.port1.close();resolve(false)},500);
+        ch.port1.onmessage=e=>{clearTimeout(timeout);ch.port1.close();resolve(e.data==='verdant-horizons-v'+%d)};
+        worker.postMessage('verdant-cache-version',[ch.port2]);
+      });
+    }""" % fixtures.CUR)
     page.reload()
     page.wait_for_function("document.getElementById('appVersion').textContent.endsWith('v%d')" % fixtures.CUR)
     page.wait_for_function("navigator.serviceWorker.controller !== null")
@@ -109,8 +120,16 @@ with sync_playwright() as pw:
     # Force network failure, including localhost, not just navigator.onLine.
     roots["offline"] = True
     ctx.set_offline(True)
+    failed_requests = []
+    page.on("requestfailed", lambda req: failed_requests.append((req.url, req.failure)))
     page.reload(wait_until="domcontentloaded")
-    page.wait_for_function("document.getElementById('appVersion').textContent.endsWith('v%d')" % fixtures.CUR)
+    try:
+        page.wait_for_function("document.getElementById('appVersion').textContent.endsWith('v%d')" % fixtures.CUR)
+    except Exception:
+        print("Offline diagnostics:", {"errors": errors, "failed_requests": failed_requests,
+            "version": page.locator("#appVersion").text_content(timeout=1000),
+            "caches": page.evaluate("async()=>await caches.keys()")}, flush=True)
+        raise
     page.wait_for_function("""async()=>{const {activeProfile}=await import('./js/store.js');
       const {market,recipes}=await import('./js/state.js');
       return activeProfile()?.watch?.includes('RAT') && market.all.length>0 && recipes.list.length>0;}""")
