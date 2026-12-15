@@ -21,7 +21,7 @@ def closure(name, seen=None):
 cycles = [n for n in edges if n in closure(n)]
 assert not cycles, "Cicli ES: "+", ".join(cycles)
 pure = {"production-events.js","stock-forecast.js","recipe-economics.js","ledger.js","workforce-domain.js",
-        "inventory.js","inventory-schema.js","ticker.js","data-values.js","recipe-ranking.js","fio-snapshot.js","fio-ships.js","operational-model.js","home-preferences.js"}
+        "inventory.js","inventory-scope.js","inventory-schema.js","ticker.js","data-values.js","recipe-ranking.js","fio-snapshot.js","fio-ships.js","operational-model.js","home-preferences.js"}
 for name in pure:
     for dep in closure(name) | {name}:
         assert dep in pure, (name,dep,"dipendenza non pura")

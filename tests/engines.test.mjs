@@ -137,3 +137,21 @@ test("M69/M89 N94: carenze storiche risolte, nuovo deficit e prelievi successivi
   assert.equal(next.at,now+21*H);
   assert.equal(next.workerMissing,1);
 });
+
+import { inventoryScopes } from "../js/inventory-scope.js";
+test("M91: depositi distinti, STORE non associato, stive senza serbatoi e duplicati",()=>{
+  const stamp=new Date(now).toISOString();
+  const raw=(id,site,n)=>({StorageId:id,AddressableId:site,Type:"STORE",Name:id,Timestamp:stamp,WeightLoad:n,WeightCapacity:20,VolumeLoad:n,VolumeCapacity:20,StorageItems:[{MaterialTicker:"RAT",MaterialAmount:n,MaterialWeight:1,MaterialVolume:1}]});
+  const snap=buildSnapshot([{siteId:"A",planet:"A"},{siteId:"B",planet:"B"}],{status:200,data:[raw("a","A",3),raw("b","A",2),raw("c","B",4),raw("x","station",7)]},{status:200,data:[]});
+  assert.equal(snap.bases.length,2);
+  assert.equal(snap.bases[0].stocks.RAT,5);
+  assert.equal(snap.bases[0].stores.length,2);
+  assert.equal(snap.unassignedStores[0].id,"x");
+  const cargo={id:"ship1",items:[{ticker:"RAT",amount:8,weight:1,volume:1}],weight:8,weightCapacity:20,volume:8,volumeCapacity:20};
+  let scopes=inventoryScopes({fioSnapshot:snap,fioShips:{ships:[{registration:"A1",cargo,sf:{amount:4},ff:{amount:3}}]}});
+  assert.deepEqual(scopes.map(e=>e.kind),["base","base","base","unknown","ship"]);
+  assert.equal(scopes.filter(e=>e.kind==="ship").length,1);
+  scopes=inventoryScopes({fioSnapshot:snap,fioShips:{ships:[{cargo},{cargo}]}});
+  assert.equal(scopes.filter(e=>e.store.id==="ship1").length,1);
+  assert.equal(scopes.find(e=>e.store.id==="ship1").kind,"unknown");
+});

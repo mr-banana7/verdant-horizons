@@ -110,6 +110,7 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
       });
     }
 
+  const unassignedStores=[];
   if (storage.status === 200 && Array.isArray(storage.data)) {
     const stores = storage.data.filter((s) => s && typeof s === "object" && String(s.Type || "").toUpperCase() === "STORE");
     const seenStores=new Set();
@@ -118,19 +119,21 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
       const candidates = bases.filter(x => (!s.AddressableId || !x.siteId) && sameText(x.planet, s.Name));
       const only = stores.length === 1 && bases.length === 1 && (!s.AddressableId || !bases[0].siteId) ? bases[0] : null;
       const b = bases.find(x => x.siteId && x.siteId === s.AddressableId) ||
-        (candidates.length === 1 ? candidates[0] : null) || only ||
-        (s.AddressableId ? baseFor(s.AddressableId, s.Name) : null);
-      if (!b) continue;
+        (candidates.length === 1 ? candidates[0] : null) || only;
+      // An unmatched STORE is not evidence of a base or of a rental contract.
+      // Keep it for consultation only; do not attach it to the production ledger.
       // M38: these identifiers, loads, capacities and unit dimensions were verified on /storage.
-      b.stores ??= [];
+      if(b)b.stores ??= [];
       const nonnegative=v=>typeof v==="number"&&Number.isFinite(v)&&v>=0?v:null;
       const id=typeof s.StorageId==="string"&&s.StorageId?s.StorageId:null;
-      if(id&&seenStores.has(id)){b.stocksObservationComplete=false;for(const x of bases)if(x.stores?.some(v=>v.id===id))x.stocksObservationComplete=false;continue;}
+      if(id&&seenStores.has(id)){if(b)b.stocksObservationComplete=false;for(const x of bases)if(x.stores?.some(v=>v.id===id))x.stocksObservationComplete=false;for(const x of unassignedStores)if(x.id===id)x.complete=false;continue;}
       if(id)seenStores.add(id);
       const items = parts(s.StorageItems);
-      b.stores.push({id,siteVerified:!!b.siteId&&s.AddressableId===b.siteId,name:String(s.Name||"Magazzino").slice(0,80),seenAt:fioTime(s.Timestamp),items,complete:Array.isArray(s.StorageItems)&&items.length===s.StorageItems.length,weight:nonnegative(s.WeightLoad),weightCapacity:nonnegative(s.WeightCapacity),
+      const normalized={id,siteVerified:!!b?.siteId&&s.AddressableId===b.siteId,name:String(s.Name||"Magazzino").slice(0,80),seenAt:fioTime(s.Timestamp),items,complete:Array.isArray(s.StorageItems)&&items.length===s.StorageItems.length,weight:nonnegative(s.WeightLoad),weightCapacity:nonnegative(s.WeightCapacity),
         volume:nonnegative(s.VolumeLoad),volumeCapacity:nonnegative(s.VolumeCapacity),
-        units:(Array.isArray(s.StorageItems)?s.StorageItems:[]).filter(i=>isTicker(code(i?.MaterialTicker))).map(i=>({ticker:code(i.MaterialTicker),weight:nonnegative(i.MaterialWeight),volume:nonnegative(i.MaterialVolume)}))});
+        units:(Array.isArray(s.StorageItems)?s.StorageItems:[]).filter(i=>isTicker(code(i?.MaterialTicker))).map(i=>({ticker:code(i.MaterialTicker),weight:nonnegative(i.MaterialWeight),volume:nonnegative(i.MaterialVolume)}))};
+      if(!b){unassignedStores.push({...normalized,address:typeof s.AddressableId==="string"?s.AddressableId:null});continue;}
+      b.stores.push(normalized);
       b.stocksKnown = true;
       b.stocksObservationComplete = b.stocksObservationComplete !== false &&
         Array.isArray(s.StorageItems) && items.length === s.StorageItems.length;
@@ -157,5 +160,6 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
     storageStatus: storage.status,
     workforceStatus: workforce.status,
     bases: anyData ? bases : [],
+    ...(unassignedStores.length?{unassignedStores}:{}),
   };
 }
