@@ -139,6 +139,244 @@
         "1280-warehousesView"
       ],
       "evidence": "PR #82; run 49420276634, 49421633904; BASELINE-M83.md e ARCHITETTURA.md"
+    },
+    "v65-ciclo1": {
+      "version": 65,
+      "commit": "f64ab92a29ec98f93c01d8fca71e492d5871a8fe",
+      "fixture": "tests/fixtures.py",
+      "fixtureBlob": "9d91ddf1915dc270ee225567f17f02e97f071b95",
+      "approval": "15/12/2026: Controllo ha verificato PNG mobile, stati di rendering, report, sorgenti e CI N95; utente ha approvato la baseline del ciclo 1 del candidato esatto e autorizzato esplicitamente registrazione separata e attivazione.",
+      "reason": "Redesign ciclo 1 M88/M70/M69/M89/M101/M105 e correzioni N94: titoli completi, overflow risolto, carenze storiche distinte da avvisi attuali/futuri, copertura nuovi casi. Negativo #homeFioRefresh approvato, storico #exchange preservato.",
+      "config": {
+        "clock": "2026-11-18T21:30:00+01:00",
+        "negativeCase": "320-dashboardView",
+        "viewports": [
+          {
+            "id": "320",
+            "width": 320,
+            "height": 844,
+            "cases": [
+              {
+                "id": "dashboardView",
+                "view": "dashboardView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "marketsView",
+                "view": "marketsView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "productionView",
+                "view": "productionView",
+                "state": "recipe-grn-open",
+                "steps": [
+                  {
+                    "action": "fill",
+                    "selector": "#prodSearch",
+                    "value": "GRN"
+                  },
+                  {
+                    "action": "open-details",
+                    "selector": "#prodResults .recipe-row"
+                  }
+                ]
+              },
+              {
+                "id": "plannerView",
+                "view": "plannerView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "bilancioView",
+                "view": "bilancioView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "warehousesView",
+                "view": "warehousesView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "moreView",
+                "view": "moreView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "homeSettingsView",
+                "view": "homeSettingsView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "shipsView",
+                "view": "shipsView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "structuresView",
+                "view": "structuresView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "profilesView",
+                "view": "profilesView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "notifyView",
+                "view": "notifyView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "fxView",
+                "view": "fxView",
+                "state": "default",
+                "steps": []
+              }
+            ]
+          },
+          {
+            "id": "1280",
+            "width": 1280,
+            "height": 900,
+            "cases": [
+              {
+                "id": "dashboardView",
+                "view": "dashboardView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "marketsView",
+                "view": "marketsView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "productionView",
+                "view": "productionView",
+                "state": "recipe-grn-open",
+                "steps": [
+                  {
+                    "action": "fill",
+                    "selector": "#prodSearch",
+                    "value": "GRN"
+                  },
+                  {
+                    "action": "open-details",
+                    "selector": "#prodResults .recipe-row"
+                  }
+                ]
+              },
+              {
+                "id": "plannerView",
+                "view": "plannerView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "bilancioView",
+                "view": "bilancioView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "warehousesView",
+                "view": "warehousesView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "moreView",
+                "view": "moreView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "homeSettingsView",
+                "view": "homeSettingsView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "shipsView",
+                "view": "shipsView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "structuresView",
+                "view": "structuresView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "profilesView",
+                "view": "profilesView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "notifyView",
+                "view": "notifyView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "fxView",
+                "view": "fxView",
+                "state": "default",
+                "steps": []
+              }
+            ]
+          }
+        ],
+        "negativeSelector": "#homeFioRefresh"
+      },
+      "numeric": {
+        "320": "01eca0d87a3dc649bf32de326cb3125a23926dbbc5028d76e4832ed3d486e1a7",
+        "1280": "01eca0d87a3dc649bf32de326cb3125a23926dbbc5028d76e4832ed3d486e1a7"
+      },
+      "approvedCases": [
+        "320-dashboardView",
+        "320-marketsView",
+        "320-productionView",
+        "320-plannerView",
+        "320-bilancioView",
+        "320-warehousesView",
+        "320-moreView",
+        "320-homeSettingsView",
+        "320-shipsView",
+        "320-structuresView",
+        "320-profilesView",
+        "320-notifyView",
+        "320-fxView",
+        "1280-dashboardView",
+        "1280-marketsView",
+        "1280-productionView",
+        "1280-plannerView",
+        "1280-bilancioView",
+        "1280-warehousesView",
+        "1280-moreView",
+        "1280-homeSettingsView",
+        "1280-shipsView",
+        "1280-structuresView",
+        "1280-profilesView",
+        "1280-notifyView",
+        "1280-fxView"
+      ],
+      "evidence": "N95; PR #91; CI 49449553451; artifact visual-evidence 16837203157; 85/85 browser, 9/9 motori, 26 casi; GATE-GRAFICO.md"
     }
   }
 }
