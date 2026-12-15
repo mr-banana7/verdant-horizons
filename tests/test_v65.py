@@ -67,7 +67,7 @@ with sync_playwright() as pw:
     expect(page.locator("#homeQueues")).to_contain_text("Dati incompleti")
     assert not errors, errors
     print("OK M69: Home solo operativa, dati incerti espliciti e niente preferiti")
-    nav("homeSettingsView");page.click("#homeSettingsReset");nav("dashboardView")
+    nav("homeSettingsView");page.select_option("#homeSettingsBase","");page.click("#homeSettingsReset");nav("dashboardView")
     home=page.locator('#homeQueues [data-operational="production"][data-ticker="H2O"]').first
     expect(home).to_be_visible()
     at=home.get_attribute("data-at")
@@ -80,5 +80,11 @@ with sync_playwright() as pw:
     assert page.locator("#queueInventory").count()==0
     assert not errors,errors
     print("OK M89: avviso di linea con ticker/base/tempo identici alla Home, dettaglio e ordini separati")
+    nav("moreView")
+    groups=page.locator("#moreView .more-grid")
+    expect(groups).to_have_count(2)
+    assert groups.evaluate_all("els=>els.every(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length===2)")
+    assert page.locator("#moreView .more-item").evaluate_all("els=>els.every(e=>e.getBoundingClientRect().right<=innerWidth+1&&e.scrollWidth<=e.clientWidth+1)")
+    print("OK M101: menu per ambito in due colonne, strumenti e aggiornamento")
     browser.close()
 server.shutdown()

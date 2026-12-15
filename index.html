@@ -196,19 +196,27 @@
 
       <!-- Altro -->
       <div id="moreView" class="none" data-title="Altro" data-tab="moreView">
-        <section class="panel more-list">
-          <button type="button" class="secondary more-item" data-nav="bilancioView">▤ <span>Bilancio<small>Previsione economica da FIO</small></span></button>
-          <button type="button" class="secondary more-item" data-nav="planningView">▧ <span>Pianificazione aziendale<small>Scenario economico manuale</small></span></button>
-          <button type="button" class="secondary more-item" data-nav="profilesView">▣ <span>Profili e FIO<small>Azienda, collegamento FIO, backup</small></span></button>
-          <button type="button" class="secondary more-item" data-nav="warehousesView">▦ <span>Magazzini<small>Scorte, riserve, eccedenze e piani</small></span></button>
-          <button type="button" class="secondary more-item" data-nav="shipsView">🚀 <span>Navi<small>Condizione, posizione e volo in corso</small></span></button>
-          <button type="button" class="secondary more-item" data-nav="structuresView">⚙ <span>Strutture<small>Condizione, età e riparazioni degli edifici</small></span></button>
-          <button type="button" class="secondary more-item" data-nav="homeSettingsView">⌂ <span>Preferenze Home<small>Anticipi e categorie operative</small></span></button>
-          <button type="button" class="secondary more-item" data-nav="notifyView">🔔 <span>Notifiche<small>Code in scadenza e alert di prezzo</small></span></button>
-          <button type="button" class="secondary more-item" data-nav="fxView">⇄ <span>Cambi<small>Tassi tra valute per confrontare gli Exchange</small></span></button>
-          <button type="button" id="vhRefreshApp" class="secondary more-item">↻ <span><b id="updateTitle">Aggiorna app</b><small id="updateStatus">Scarica l'ultima versione</small></span></button>
+        <section class="panel">
+          <b>Gestione aziendale</b>
+          <div class="more-list more-grid">
+            <button type="button" class="secondary more-item" data-nav="bilancioView">▤ <span>Bilancio<small>Previsione economica da FIO</small></span></button>
+            <button type="button" class="secondary more-item" data-nav="warehousesView">▦ <span>Magazzini<small>Scorte, riserve, eccedenze e piani</small></span></button>
+            <button type="button" class="secondary more-item" data-nav="shipsView">🚀 <span>Navi<small>Condizione, posizione e volo in corso</small></span></button>
+            <button type="button" class="secondary more-item" data-nav="structuresView">⚙ <span>Strutture<small>Condizione, età e riparazioni degli edifici</small></span></button>
+            <button type="button" class="secondary more-item" data-nav="planningView">▧ <span>Pianificazione aziendale<small>Scenario economico manuale</small></span></button>
+          </div>
         </section>
         <section class="panel">
+          <b>Impostazioni e strumenti</b>
+          <div class="more-list more-grid">
+            <button type="button" class="secondary more-item" data-nav="profilesView">▣ <span>Profili e FIO<small>Azienda, collegamento FIO, backup</small></span></button>
+            <button type="button" class="secondary more-item" data-nav="homeSettingsView">⌂ <span>Preferenze Home<small>Anticipi e categorie operative</small></span></button>
+            <button type="button" class="secondary more-item" data-nav="notifyView">🔔 <span>Notifiche<small>Code in scadenza e alert di prezzo</small></span></button>
+            <button type="button" class="secondary more-item" data-nav="fxView">⇄ <span>Cambi<small>Tassi tra valute per confrontare gli Exchange</small></span></button>
+          </div>
+        </section>
+        <section class="panel">
+          <button type="button" id="vhRefreshApp" class="secondary more-item">↻ <span><b id="updateTitle">Aggiorna app</b><small id="updateStatus">Scarica l'ultima versione</small></span></button>
           <b id="appVersion">Verdant Horizons</b>
           <p class="micro-note">
             Fonte: <a href="https://doc.fnar.net/" target="_blank" rel="noopener">FIO</a>. «Scaricato» indica l’ora della
