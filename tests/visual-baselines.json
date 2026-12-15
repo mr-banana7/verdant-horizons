@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "references": {
+    "v64": {
+      "version": 64,
+      "commit": "c2f94233ef6e9f6ec0827d9f2ca52a8290ae4d81",
+      "fixture": "tests/fixtures.py",
+      "fixtureBlob": "9d91ddf1915dc270ee225567f17f02e97f071b95",
+      "approval": "M106 autorizzata 15/12/2026; v64 confermata, PR #82, CI 49420276634 e 49421633904",
+      "reason": "Riferimento iniziale, nessuna modifica grafica",
+      "config": {
+        "clock": "2026-11-18T21:30:00+01:00",
+        "negativeCase": "320-dashboardView",
+        "viewports": [
+          {
+            "id": "320",
+            "width": 320,
+            "height": 844,
+            "cases": [
+              {
+                "id": "dashboardView",
+                "view": "dashboardView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "marketsView",
+                "view": "marketsView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "productionView",
+                "view": "productionView",
+                "state": "recipe-grn-open",
+                "steps": [
+                  {
+                    "action": "fill",
+                    "selector": "#prodSearch",
+                    "value": "GRN"
+                  },
+                  {
+                    "action": "open-details",
+                    "selector": "#prodResults .recipe-row"
+                  }
+                ]
+              },
+              {
+                "id": "plannerView",
+                "view": "plannerView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "bilancioView",
+                "view": "bilancioView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "warehousesView",
+                "view": "warehousesView",
+                "state": "default",
+                "steps": []
+              }
+            ]
+          },
+          {
+            "id": "1280",
+            "width": 1280,
+            "height": 900,
+            "cases": [
+              {
+                "id": "dashboardView",
+                "view": "dashboardView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "marketsView",
+                "view": "marketsView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "productionView",
+                "view": "productionView",
+                "state": "recipe-grn-open",
+                "steps": [
+                  {
+                    "action": "fill",
+                    "selector": "#prodSearch",
+                    "value": "GRN"
+                  },
+                  {
+                    "action": "open-details",
+                    "selector": "#prodResults .recipe-row"
+                  }
+                ]
+              },
+              {
+                "id": "plannerView",
+                "view": "plannerView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "bilancioView",
+                "view": "bilancioView",
+                "state": "default",
+                "steps": []
+              },
+              {
+                "id": "warehousesView",
+                "view": "warehousesView",
+                "state": "default",
+                "steps": []
+              }
+            ]
+          }
+        ]
+      },
+      "numeric": {
+        "320": "01eca0d87a3dc649bf32de326cb3125a23926dbbc5028d76e4832ed3d486e1a7",
+        "1280": "01eca0d87a3dc649bf32de326cb3125a23926dbbc5028d76e4832ed3d486e1a7"
+      },
+      "approvedCases": [
+        "320-dashboardView",
+        "320-marketsView",
+        "320-productionView",
+        "320-plannerView",
+        "320-bilancioView",
+        "320-warehousesView",
+        "1280-dashboardView",
+        "1280-marketsView",
+        "1280-productionView",
+        "1280-plannerView",
+        "1280-bilancioView",
+        "1280-warehousesView"
+      ],
+      "evidence": "PR #82; run 49420276634, 49421633904; BASELINE-M83.md e ARCHITETTURA.md"
+    }
+  }
+}

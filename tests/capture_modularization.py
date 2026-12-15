@@ -1,9 +1,9 @@
-"""M83: riproduce evidenze numeriche e visive per il ciclo tecnico, senza dati reali.
-Non appartiene al glob test_*.py: i 77 controlli originali restano immutati.
-Uso: python3 tests/capture_modularization.py (stesso ambiente della suite).
-"""
+"""M106: acquisizione parametrica derivata da M83/N91; nessun dato reale."""
 import argparse
 import functools
+import hashlib
+import platform
+import subprocess
 import http.server
 import json
 import threading
@@ -15,10 +15,13 @@ import fixtures
 parser = argparse.ArgumentParser()
 parser.add_argument("--output", type=Path, default=Path("modularization-evidence"))
 parser.add_argument("--negative", action="store_true")
+parser.add_argument("--config", type=Path)
 args = parser.parse_args()
 OUT = args.output
-OUT.mkdir(parents=True, exist_ok=True)
-CLOCK = "2026-11-18T21:30:00+01:00"
+OUT.mkdir(parents=True, exist_ok=args.config is None)
+# Default storico: stessi stati, ordine, viewport e nomi di M83/N91.
+CONFIG = json.loads(args.config.read_text()) if args.config else json.loads("{\"clock\":\"2026-11-18T21:30:00+01:00\",\"negativeCase\":\"320-dashboardView\",\"viewports\":[{\"id\":\"320\",\"width\":320,\"height\":844,\"cases\":[{\"id\":\"dashboardView\",\"view\":\"dashboardView\",\"state\":\"default\",\"steps\":[]},{\"id\":\"marketsView\",\"view\":\"marketsView\",\"state\":\"default\",\"steps\":[]},{\"id\":\"productionView\",\"view\":\"productionView\",\"state\":\"recipe-grn-open\",\"steps\":[{\"action\":\"fill\",\"selector\":\"#prodSearch\",\"value\":\"GRN\"},{\"action\":\"open-details\",\"selector\":\"#prodResults .recipe-row\"}]},{\"id\":\"plannerView\",\"view\":\"plannerView\",\"state\":\"default\",\"steps\":[]},{\"id\":\"bilancioView\",\"view\":\"bilancioView\",\"state\":\"default\",\"steps\":[]},{\"id\":\"warehousesView\",\"view\":\"warehousesView\",\"state\":\"default\",\"steps\":[]}]},{\"id\":\"1280\",\"width\":1280,\"height\":900,\"cases\":[{\"id\":\"dashboardView\",\"view\":\"dashboardView\",\"state\":\"default\",\"steps\":[]},{\"id\":\"marketsView\",\"view\":\"marketsView\",\"state\":\"default\",\"steps\":[]},{\"id\":\"productionView\",\"view\":\"productionView\",\"state\":\"recipe-grn-open\",\"steps\":[{\"action\":\"fill\",\"selector\":\"#prodSearch\",\"value\":\"GRN\"},{\"action\":\"open-details\",\"selector\":\"#prodResults .recipe-row\"}]},{\"id\":\"plannerView\",\"view\":\"plannerView\",\"state\":\"default\",\"steps\":[]},{\"id\":\"bilancioView\",\"view\":\"bilancioView\",\"state\":\"default\",\"steps\":[]},{\"id\":\"warehousesView\",\"view\":\"warehousesView\",\"state\":\"default\",\"steps\":[]}]}]}")
+CLOCK = CONFIG["clock"]
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args):
@@ -66,8 +69,11 @@ def nav(page, view):
     if view in ("profilesView", "bilancioView", "warehousesView"):
         page.click('.tabbar [data-nav="moreView"]')
         page.click(f'#moreView [data-nav="{view}"]')
-    else:
+    elif page.locator(f'.tabbar [data-nav="{view}"]').count():
         page.click(f'.tabbar [data-nav="{view}"]')
+    else:
+        page.click('.tabbar [data-nav="moreView"]')
+        page.click(f'#moreView [data-nav="{view}"]')
     expect(page.locator("#" + view)).to_be_visible()
 
 # Compare semantic rendering independently of rasterization, including visible
@@ -116,7 +122,15 @@ with sync_playwright() as p:
                       "--disable-gpu-compositing", "--disable-lcd-text",
                       "--disable-skia-runtime-opts"]
     browser = p.chromium.launch(**launch)
-    for width, height in ((320, 844), (1280, 900)):
+    (OUT / "environment.json").write_text(json.dumps({
+        "browser": browser.version, "clock": CLOCK, "launch": launch,
+        "system": platform.platform(), "python": platform.python_version(),
+        "fonts": hashlib.sha256(b"\n".join(sorted(subprocess.check_output(["fc-list"]).splitlines()))).hexdigest(),
+        "locale": "it-IT", "timezone": "Europe/Rome", "deviceScale": 1,
+        "serviceWorkers": "block", "reducedMotion": "reduce", "config": CONFIG
+    }, sort_keys=True, indent=2)+"\n", encoding="utf-8")
+    for viewport in CONFIG["viewports"]:
+        width, height = viewport["width"], viewport["height"]
         fixtures.DOWNLOADS[0] = 0
         ctx = browser.new_context(viewport={"width": width, "height": height},
                                   service_workers="block", locale="it-IT", timezone_id="Europe/Rome",
@@ -156,15 +170,23 @@ with sync_playwright() as p:
               margin:260,net:200,perHour:260/12,netPerHour:200/12,workerCycleHours:12,workerHour:5},3)};
         }""")
         assert numeric["bases"] and numeric["bases"][0]["lines"], "baseline priva di linee"
-        (OUT / f"numeric-{width}.json").write_text(json.dumps(numeric, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
-        for view in ("dashboardView", "marketsView", "productionView", "plannerView", "bilancioView", "warehousesView"):
+        (OUT / f"numeric-{viewport['id']}.json").write_text(json.dumps(numeric, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+        for case in viewport["cases"]:
+            view = case["view"]
+            name = viewport["id"] + "-" + case["id"]
             nav(page, view)
-            if view == "productionView":
-                page.fill("#prodSearch", "GRN")
-                row = page.locator("#prodResults .recipe-row").first
-                expect(row).to_be_visible()
-                if row.get_attribute("open") is None:
-                    row.locator(":scope > summary").click()
+            for step in case["steps"]:
+                target = page.locator(step["selector"]).first
+                expect(target).to_be_visible()
+                if step["action"] == "fill":
+                    target.fill(step["value"])
+                elif step["action"] == "click":
+                    target.click()
+                elif step["action"] == "open-details":
+                    if target.get_attribute("open") is None:
+                        target.locator(":scope > summary").click()
+                else:
+                    raise ValueError(step["action"])
             # Match interaction/compositor state, not just DOM and wall clock.
             # The desktop sticky header uses backdrop-filter; settle layout and pointer
             # after navigation. Do not mask pixels or tolerate differences.
@@ -176,20 +198,20 @@ with sync_playwright() as p:
               await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
             }""")
             page.wait_for_timeout(150)
-            save_state(page, OUT / f"{width}-{view}.render.json")
-            page.screenshot(path=str(OUT / f"{width}-{view}.png"), full_page=True, animations="disabled")
+            save_state(page, OUT / f"{name}.render.json")
+            page.screenshot(path=str(OUT / f"{name}.png"), full_page=True, animations="disabled")
             # Deliberate CSS regression, in memory only, never in reference images.
-            if args.negative and width == 320 and view == "dashboardView":
+            if args.negative and name == CONFIG["negativeCase"]:
                 negative = OUT / "negative"
                 negative.mkdir(exist_ok=True)
                 style = page.add_style_tag(content="#exchange { background: #ff00ff !important; border: 3px solid #00ff00 !important; }")
                 page.wait_for_timeout(150)
-                save_state(page, negative / f"{width}-{view}.render.json")
-                page.screenshot(path=str(negative / f"{width}-{view}.png"), full_page=True, animations="disabled")
+                save_state(page, negative / f"{name}.render.json")
+                page.screenshot(path=str(negative / f"{name}.png"), full_page=True, animations="disabled")
                 style.evaluate("(el) => el.remove()")
                 page.wait_for_timeout(150)
         assert not errors, errors
         ctx.close()
     browser.close()
 server.shutdown()
-print(f"Evidenze M83/N91: 12 PNG, 12 stati rendering e 2 JSON numerici in {OUT}")
+print(f"Evidenze M106/N91 in {OUT}")
