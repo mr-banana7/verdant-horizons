@@ -24,7 +24,7 @@ export function homeWarnings(model,snapshot,now) {
         detail=parts.join(" · ");
         view=w.kinds.includes("production")?"plannerView":"warehousesView";
       }
-      return `<button type="button" class="secondary operational-warning ${esc(w.classification)}" data-nav="${view}" data-operational="${esc(w.kind)}" data-at="${w.at}"><strong>${esc(label)}</strong><span>${date} · ${esc(w.classification)}</span><small>${esc(detail)}</small></button>`;
+      return `<button type="button" class="secondary operational-warning ${esc(w.classification)}" data-nav="${view}" data-operational="${esc(w.kind)}" data-at="${w.at}" data-ticker="${esc(w.ticker||"")}" data-base="${esc(b.base.siteId)}"><strong>${esc(label)}</strong><span>${date} · ${esc(w.classification)}</span><small>${esc(detail)}</small></button>`;
     }).join("");
     const scope=b.settings.idle.enabled||b.settings.production.enabled||b.settings.workers.enabled;
     const empty=!scope?"Categorie operative disattivate.":b.complete?"Nessun intervento necessario nelle categorie e soglie attive.":"Nessuna criticità determinabile dai dati disponibili.";

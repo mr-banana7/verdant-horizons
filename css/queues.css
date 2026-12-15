@@ -35,3 +35,9 @@
 .home-queue.soon .home-queue-when { color: var(--gold); }
 .home-queue.idle .home-queue-when { color: #ffb7aa; }
 
+
+/* M89: distinct order sections, expandable risk details on the affected line. */
+.queue-group-title { font-size:.75rem; font-weight:700; color:var(--note); margin:9px 0 2px; }
+.queue-line { min-width:0; overflow-wrap:anywhere; }
+details.queue-warn summary { cursor:pointer; font-weight:650; }
+details.queue-warn small { margin:4px 0 0; }

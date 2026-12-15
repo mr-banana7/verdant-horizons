@@ -7,7 +7,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 server=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Handler,directory=fixtures.SITE))
 threading.Thread(target=server.serve_forever,daemon=True).start()
 def route(r):
-    status,data=fixtures.route(urlparse(r.request.url).path,r.request.headers.get("authorization"))
+    path=urlparse(r.request.url).path
+    status,data=fixtures.route(path,r.request.headers.get("authorization"))
+    if path=="/storage/tester" and status==200: data[0]["StorageItems"][0]["MaterialAmount"]=0
     r.fulfill(status=status,headers={"content-type":"application/json","access-control-allow-origin":"*"},body=json.dumps(data) if data is not None else "")
 with sync_playwright() as pw:
     browser=pw.chromium.launch(**fixtures.LAUNCH)
@@ -16,6 +18,7 @@ with sync_playwright() as pw:
     page.on("pageerror",lambda e: errors.append(str(e)))
     page.route("https://rest.fnar.net/**",route)
     page.route("https://api.github.com/**",lambda r:r.fulfill(status=200,content_type="application/json",body=json.dumps({"name":f"Verdant Horizons v{fixtures.CUR}"})))
+    page.clock.set_fixed_time("2026-11-18T21:30:00+01:00")
     page.goto(f"http://127.0.0.1:{server.server_port}/index.html")
     page.wait_for_function("document.getElementById('status').className==='success' && !document.getElementById('update').classList.contains('busy')")
     def nav(view):
@@ -29,7 +32,7 @@ with sync_playwright() as pw:
     page.fill("#profileFioUser","tester");page.fill("#fioSessionKey",fixtures.KEY);page.click("#fioImportCompany")
     page.wait_for_function("document.getElementById('fioConnectionStatus').textContent.includes('Profilo')")
     nav("dashboardView")
-    expect(page.locator("#headerCompany")).to_have_value("tester")
+    expect(page.locator("#headerCompany")).to_have_value("Test Corp")
     for view,button,exchange in [("plannerView","fioQueuesRefresh",False),("marketsView","update",True),("productionView","contextBothRefresh",True),("bilancioView","contextBothRefresh",True),("warehousesView","warehouseRefresh",True),("shipsView","shipsFioRefresh",False),("structuresView","contextBothRefresh",True)]:
         nav(view)
         expect(page.locator("#"+button)).to_be_visible()
@@ -64,5 +67,18 @@ with sync_playwright() as pw:
     expect(page.locator("#homeQueues")).to_contain_text("Dati incompleti")
     assert not errors, errors
     print("OK M69: Home solo operativa, dati incerti espliciti e niente preferiti")
+    nav("homeSettingsView");page.click("#homeSettingsReset");nav("dashboardView")
+    home=page.locator('#homeQueues [data-operational="production"][data-ticker="H2O"]').first
+    expect(home).to_be_visible()
+    at=home.get_attribute("data-at")
+    site=home.get_attribute("data-base")
+    home.click();expect(page.locator("#plannerView")).to_be_visible()
+    warning=page.locator(f'#fioQueues [data-warning-ticker="H2O"][data-warning-at="{at}"][data-warning-base="{site}"]').first
+    expect(warning).to_be_visible();warning.locator("summary").click()
+    expect(warning).to_contain_text("Disponibili nello scenario: 0")
+    expect(page.locator("#fioQueues .queue-group-title").first).to_have_text("Attivi")
+    assert page.locator("#queueInventory").count()==0
+    assert not errors,errors
+    print("OK M89: avviso di linea con ticker/base/tempo identici alla Home, dettaglio e ordini separati")
     browser.close()
 server.shutdown()

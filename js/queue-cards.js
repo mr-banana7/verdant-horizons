@@ -31,7 +31,7 @@ function deadlineCards(d,now) {
   return `<div class="queue-deadlines${same?" single":""}" data-deadline>${same?card("Disponibilità e completamento",d.first,"both"):card("Disponibilità",d.first,"first")+card("Completamento",d.last,"last")}</div>`;
 }
 
-export function lineCard({ line, s, state, title, warnings, hasWorkers, deadlines }, now) {
+export function lineCard({ line, base, s, state, title, warnings, hasWorkers, deadlines, idle=[], detailKey, openDetails }, now) {
   // Reality (FIO) vs estimate (the app moves the queue on from the FIO data).
   const sim = s.items;
   const done = sim.filter((p) => !p.uncertain && p.end <= now);
@@ -66,17 +66,21 @@ export function lineCard({ line, s, state, title, warnings, hasWorkers, deadline
           `<div class="queue-order queued">⋯ ${productText(p.order)}${p.order.recurring ? " · ↻" : ""} · parte ${escapeHTML(clock(p.start, now))}, fine ${escapeHTML(clock(p.end, now))}</div>`,
       )
       .join("") + (waiting.length > SHOWN ? `<div class="queue-order queued">… e altri ${waiting.length - SHOWN}</div>` : "");
-  const warnHtml = (warnings || [])
-    .map(
-      (w) =>
-        `<div class="queue-order queue-warn">⚠ <button type="button" class="tk" data-material="${escapeHTML(w.ticker)}">${escapeHTML(w.ticker)}</button> finisce ${escapeHTML(clock(w.at, now))} (fra ${span(w.at - now)}): l'ordine di ${productText(w.order)} si ferma · stima${!hasWorkers ? ", con dati dei lavoratori assenti o incompleti" : !w.workerNeed ? "" : (w.byWorkers ? ", per colpa del consumo dei lavoratori" : ", con il consumo dei lavoratori") + " (lotti interi per categoria ogni 24 h: scenario prudenziale; ritardi ed eventi eccezionali ignoti)"}</div>`,
-    )
-    .join("");
-  const orders = doneHtml + currentHtml;
-  const idleSlots = s.slots - s.running;
+  const warnHtml = (warnings || []).map((w,n)=>{
+    const key=detailKey+":warning:"+w.ticker;
+    const label=w.at<now?"rischio precedente, esito attuale non verificabile":"avvio a rischio";
+    const qty=v=>Number.isFinite(v)?money(v).replace(/,00$/,""):"N/D";
+    return `<details class="queue-order queue-warn" data-queue-detail="${escapeHTML(key)}" data-warning-ticker="${escapeHTML(w.ticker)}" data-warning-at="${w.at}" data-warning-base="${escapeHTML(base?.siteId)}"${openDetails?.has(key)?" open":""}><summary>⚠ ${escapeHTML(w.ticker)} · ${qty(w.missing)} mancanti · ${escapeHTML(clock(w.at,now))} · ${escapeHTML(w.classification)}</summary><div>${escapeHTML(label)}: ${productText(w.order)}. Disponibili nello scenario: ${qty(w.available)}; necessari agli avvii simultanei: ${qty(w.required)}.</div><small>${!hasWorkers?"Fabbisogni lavoratori incompleti. ":w.workerNeed?(w.byWorkers?"Rischio con il consumo dei lavoratori. ":"Include il consumo dei lavoratori. "):""}Stima condizionata alla cronologia nota; prelievi a lotti ogni 24 h, fase e ripresa effettiva non verificabili.</small></details>`;
+  }).join("");
+  const idleGroups=new Map();
+  for(const item of idle)if(!(warnings||[]).some(w=>w.at<=item.at))idleGroups.set(item.at,(idleGroups.get(item.at)||0)+1);
+  const idleHtml=[...idleGroups].sort((a,b)=>a[0]-b[0]).map(([at,count])=>`<div class="queue-order queue-warn" data-idle-at="${at}">${count} ${count===1?"edificio":"edifici"} senza lavoro ${at<=now?"ora (stima)":escapeHTML("da "+clock(at,now)+" · stima")}</div>`).join("");
+  const idleSlots=idle.filter(x=>x.at<=now).length;
+  const orders = doneHtml + '<div class="queue-group-title">Attivi</div>' + (currentHtml||'<div class="mini">Nessun attivo determinabile.</div>') +
+    '<div class="queue-group-title">In attesa (stima)</div>' + (queuedHtml||'<div class="mini">Nessun ordine in attesa nella cronologia nota.</div>');
   const more = [
-    line.ordersKnown!==true ? "Coda FIO non disponibile" : waiting.length ? `In coda: ${waiting.length === 1 ? "1 ordine, finisce" : waiting.length + " ordini, l'ultimo finisce"} ${clock(lastEnd, now)}` : "Nessun ordine in coda",
-    idleSlots > 0 && !s.queued ? `${idleSlots} di ${s.slots} edifici senza ordini` : "",
+    line.ordersKnown!==true ? "Coda FIO non disponibile" : waiting.length ? `In coda: ${waiting.length === 1 ? "1 ordine, finisce" : waiting.length + " ordini, l'ultimo finisce"} ${clock(lastEnd, now)}` : s.recurring ? "Nessun ordine distinto in attesa · ricorrenza" : s.ambiguous || s.flags.unknown ? "Successivo ordine non determinabile" : "Nessun ordine in coda",
+    idleSlots > 0 && !s.queued ? `${idleSlots} di ${s.slots} edifici senza ordini nella cronologia nota` : "",
     s.ambiguous ? "⚠ Identità ricorrenze incerta: proiezione prudenziale" : "",
     s.stopped ? "Efficienza 0%: nessun nuovo avvio previsto" : "",
     s.truncated ? "Limite della proiezione raggiunto" : "",
@@ -87,7 +91,7 @@ export function lineCard({ line, s, state, title, warnings, hasWorkers, deadline
     .filter(Boolean)
     .join(" · ");
   const capacity=line.capacityKnown===true&&Number.isInteger(line.capacity)&&line.capacity>0?line.capacity+" "+(line.capacity===1?"edificio":"edifici"):"Numero edifici non disponibile";
-  return `<div class="queue-line ${state.kind}"><div class="queue-head"><strong>${escapeHTML(title)}</strong><span class="mini">${capacity}</span></div>${deadlineCards(deadlines,now)}${orders}${queuedHtml}${warnHtml}<div class="queue-more">${escapeHTML(more)}</div>${seenText(line, now)}</div>`;
+  return `<div class="queue-line ${state.kind}"><div class="queue-head"><strong>${escapeHTML(title)}</strong><span class="mini">${capacity}</span></div>${deadlineCards(deadlines,now)}${orders}${warnHtml}${idleHtml}<div class="queue-more">${escapeHTML(more)}</div>${seenText(line, now)}</div>`;
 }
 
 /** When FIO saw the line: anything changed in the game after that is not here. */

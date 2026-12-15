@@ -72,7 +72,7 @@ export function operationalModel(snapshot,preferences,now) {
     const production=forecast.warnings.filter(w=>!w.worker).map(w=>({...w,
       workerNeed:workerKinds(base,w.ticker).length>0,
       byWorkers:!without.warnings.some(x=>!x.worker&&x.ticker===w.ticker&&x.line===w.line&&x.order===w.order),
-      classification:stockComplete&&allocation?"condizionale":"ignoto"}));
+      classification:stockComplete&&allocation&&w.at>=now?"condizionale":"ignoto"}));
     records.forEach(r=>{r.warnings=production.filter(w=>w.line===r.line);});
     const enabled=(kind,at)=>settings[kind].enabled&&at<=now+Math.min(settings[kind].hours*H,HORIZON);
     const rows=[];
@@ -84,7 +84,7 @@ export function operationalModel(snapshot,preferences,now) {
     for(const w of forecast.warnings.filter(w=>w.worker&&enabled("workers",w.at))){
       const kinds=workerKinds(base,w.ticker);
       if(kinds.includes("ignoto")||kinds.includes("essenziale")&&settings.essential||kinds.includes("lusso")&&settings.luxury)
-        rows.push({...w,kind:"workers",workerKinds:kinds,classification:hasWorkers&&stockComplete&&allocation?"condizionale":"ignoto"});
+        rows.push({...w,kind:"workers",workerKinds:kinds,classification:hasWorkers&&stockComplete&&allocation&&w.at>=now?"condizionale":"ignoto"});
     }
     return {base,records,settings,forecast,hasWorkers,issues:[...issues],warnings:grouped(rows),complete:issues.size===0};
   });

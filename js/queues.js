@@ -36,6 +36,7 @@ export function renderQueues() {
   const snap = snapshot();
   const meta = $("fioQueuesMeta");
   const list = $("fioQueues");
+  const openDetails=new Set([...list.querySelectorAll("details[data-queue-detail][open]")].map(d=>d.dataset.queueDetail));
 
   const preferences=activeProfile()?.homePreferences;
   const model=operationalModel(snap,preferences,now);
@@ -54,13 +55,12 @@ export function renderQueues() {
       snap.productionStatus === 204 ? " FIO non ha ancora le tue code: apri PROD in APEX con FIO Client attivo." :
       snap.productionStatus !== 200 ? " Code non disponibili da FIO (HTTP " + snap.productionStatus + ")." : "";
     meta.textContent =
-      `Dati FIO aggiornati ${ago(snap.syncedAt, now)}.` +
-      (oldestSeen(snap) ? ` FIO li ha raccolti dal gioco ${ago(oldestSeen(snap), now)} (la linea meno recente): se dopo hai cambiato le code, qui non si vede.` : "") +
-      (old ? " Sono vecchi: gli ordini messi in coda dopo non compaiono." : "") +
-      missing +
-      " Gli orari tengono conto della durata reale; gli avvisi sui materiali sono stime dalle scorte FIO.";
+      `Import FIO: ${Number.isFinite(Date.parse(snap.syncedAt))?ago(snap.syncedAt, now):"non disponibile"}. ` +
+      (oldestSeen(snap) ? `Rilevazione di gioco meno recente: ${ago(oldestSeen(snap), now)}. ` : "Rilevazione di gioco non disponibile. ") +
+      (old ? "Dati vecchi: ordini successivi non visibili. " : "") +
+      missing + " Orari e carenze previste sono stime.";
     meta.className = old ? "hint warning" : "hint";
-    list.innerHTML = (shown.length ? '<div class="queue-legend">▸ barra piena: dato FIO · ▹ barra a righe e corsivo: stima dell\'app</div>' : "") + shown.map((l) => lineCard(l, now)).join("") || (missing ? "" : '<div class="hint">Nessuna linea di produzione in FIO.</div>');
+    list.innerHTML = (shown.length ? '<div class="queue-legend">▸ barra piena: dato FIO · ▹ barra a righe e corsivo: stima dell\'app</div>' : "") + shown.map((l) => lineCard({...l,openDetails}, now)).join("") || (missing ? "" : '<div class="hint">Nessuna linea di produzione in FIO.</div>');
   }
 
   syncNotifications();

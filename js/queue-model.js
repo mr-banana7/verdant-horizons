@@ -17,10 +17,11 @@ export const oldestSeen = (snap) => {
 };
 
 export function allLines(snap, now, preferences, model=operationalModel(snap,preferences,now)) {
-  return model.bases.flatMap(b=>b.records.map(r=>({
+  return model.bases.flatMap(b=>b.records.map((r,lineIndex)=>({
     base:b.base,line:r.line,s:r.s,deadlines:r.deadlines,
     state:r.line.ordersKnown!==true?{kind:"idle",label:"ordini non disponibili",sortKey:Infinity}:lineState(r.s,now),
     title:r.line.building+(b.base.planet?" · "+b.base.planet:""),
-    warnings:r.warnings,hasWorkers:b.hasWorkers,idle:r.idle,operational:b
+    warnings:r.warnings,hasWorkers:b.hasWorkers,idle:r.idle,operational:b,
+    detailKey:JSON.stringify([b.base.siteId,b.base.planet,lineIndex])
   })));
 }
