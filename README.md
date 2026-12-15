@@ -79,7 +79,7 @@ I flussi e i contratti sono documentati in [ARCHITETTURA.md](ARCHITETTURA.md); b
 
 ## Novità della v64
 
-- **M83–M87/M33:** refactoring tecnico conservativo: baseline v63, motori produttivi/previsionali/economici, servizi FIO e cache, separazione UI/CSS, suite per dominio e documentazione dei flussi. Nessuna modifica funzionale o grafica prevista; dati e firma invariati. Verifiche indipendenti e prove reali ancora aperte.
+- **M83–M87/M33:** refactoring tecnico conservativo: baseline v63, motori produttivi/previsionali/economici, servizi FIO e cache, separazione UI/CSS, suite per dominio e documentazione dei flussi. Nessuna modifica funzionale; dati e firma invariati. Pubblicata il 15/12/2026 (PR #82, CI PR/main verdi): 77 controlli browser, 6 test dei motori, parità visiva calibrata N91/N92, build e test Java. Ciclo tecnico confermato in MODIFICHE.md; verifiche reali pregresse restano aperte.
 
 ## Novità della v63
 
