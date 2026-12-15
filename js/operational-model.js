@@ -69,6 +69,9 @@ export function operationalModel(snapshot,preferences,now) {
     if(!stockComplete||!allocation||!fresh(stores[0]?.seenAt,now))issues.add("Scorte, allocazione locale o rilevazione magazzino incomplete");
     if(!hasWorkers||!fresh(base.workers?.seenAt,now))issues.add("Fabbisogni o rilevazione lavoratori incompleti");
     if(forecast.issues.some(x=>/eventi produttivi incompleti|ordine non determinabile|limite prelievi|avvio stimato precedente/.test(x)))issues.add("Cronologia non completamente determinabile");
+    // A previous simulated shortage can have been replenished. It does not
+    // establish a current shortage, nor prove that an interrupted order resumed.
+    if(forecast.issues.includes("carenza possibile precedente alla previsione corrente"))issues.add("Carenze stimate precedenti: esito e ripresa effettivi non verificabili; avvisi solo per eventi da ora in poi.");
     const production=forecast.warnings.filter(w=>!w.worker).map(w=>({...w,
       workerNeed:workerKinds(base,w.ticker).length>0,
       byWorkers:!without.warnings.some(x=>!x.worker&&x.ticker===w.ticker&&x.line===w.line&&x.order===w.order),

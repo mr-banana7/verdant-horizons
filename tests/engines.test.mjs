@@ -103,3 +103,37 @@ test("M69: capacità parallela senza lavoro, ricorrenze e carenza condivisa",()=
   assert.equal(m.warnings.some(w=>w.kind==="idle"),false);
   assert.equal(m.complete,false);
 });
+
+test("M69/M89 N94: carenze storiche risolte, nuovo deficit e prelievi successivi",()=>{
+  const anchor=now-3*H;
+  const first={...line.orders[0],durationMs:4*H};
+  const consumer={...line,seenAt:anchor,fioOrders:2,orders:[first,{...line.orders[0]}]};
+  const supply=n=>({...line,building:"RIG",seenAt:anchor,orders:[{...line.orders[0],inputs:[],outputs:[{ticker:"H2O",amount:n}],started:anchor-H,completion:now-H,durationMs:3*H}]});
+  const mk=(n)=>({siteId:"A",planet:"A",lines:[consumer,supply(n)],stocks:{H2O:0},stocksKnown:true,stocksObservationComplete:true,stores:[{id:"s",siteVerified:true,seenAt:anchor}],workers:null});
+  const project=b=>operationalModel({syncedAt:new Date(anchor).toISOString(),productionStatus:200,productionComplete:true,bases:[b]},undefined,now).bases[0];
+  const resolved=project(mk(3));
+  assert.equal(resolved.records[0].warnings.length,0);
+  assert.equal(resolved.warnings.some(w=>w.kind==="production"),false);
+  assert.equal(resolved.complete,false);
+  assert.ok(resolved.issues.some(x=>x.startsWith("Carenze stimate precedenti")));
+  const later=project(mk(1)), warning=later.records[0].warnings[0];
+  assert.equal(warning.at,now+H);
+  assert.equal(warning.missing,1);
+  assert.equal(warning.available,1);
+  assert.equal(warning.required,2);
+  assert.equal(later.warnings.find(w=>w.kind==="production").at,warning.at);
+  assert.equal(later.warnings.find(w=>w.kind==="production").productionMissing,warning.missing);
+  const old=forecastBase(mk(1),now,anchor,{horizon:now+2*H,withWorkers:false});
+  assert.equal(old.warnings[0].at,now+H);
+  // Worker stock shortage at the earlier draw, then a confirmed scheduled output
+  // before now; only subsequent draws matter to the current threshold.
+  const needs=["DW","RAT","OVE","PWO","COF"].map(t=>({ticker:t,per100:t==="RAT"?2:0,perInterval:t==="RAT"?2:0,essential:true,essentialKnown:true}));
+  const workerBase=n=>({...mk(n),lines:[{...supply(n),orders:[{...supply(n).orders[0],outputs:[{ticker:"RAT",amount:n}]}]}],
+    workers:{seenAt:anchor,types:[{type:"PIONEER",population:100,needs}]}});
+  const wk=project(workerBase(3));
+  assert.equal(wk.warnings.some(w=>w.kind==="workers"),false);
+  assert.ok(wk.issues.some(x=>x.startsWith("Carenze stimate precedenti")));
+  const next=project(workerBase(1)).warnings.find(w=>w.kind==="workers");
+  assert.equal(next.at,now+21*H);
+  assert.equal(next.workerMissing,1);
+});

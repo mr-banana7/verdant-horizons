@@ -114,6 +114,45 @@ with sync_playwright() as pw:
     assert page.locator("#queueInventory").count()==0
     assert not errors,errors
     print("OK M89: avviso di linea con ticker/base/tempo identici alla Home, dettaglio e ordini separati")
+    # A shortage at -3h, a producer finishes at -1h, another start at +1h.
+    # Both views must remove the obsolete card yet retain a later shortage
+    # on the very same line when the replenishment is insufficient.
+    await_js="""async (amount)=>{
+      const {activeProfile}=await import('./js/store.js'),{renderQueues}=await import('./js/queues.js');
+      const p=activeProfile(), now=Date.now(), H=3600000, anchor=now-3*H;
+      if(!window.__n94Snapshot)window.__n94Snapshot=p.fioSnapshot;
+      if(amount===null){p.fioSnapshot=window.__n94Snapshot;delete window.__n94Snapshot;renderQueues();return;}
+      const order={recipe:'FRM',durationMs:4*H,recurring:false,recurringKnown:true,halted:false,inputs:[{ticker:'H2O',amount:2}],outputs:[{ticker:'GRN',amount:4}]};
+      const l={building:'FRM',capacity:1,capacityKnown:true,efficiency:1,seenAt:anchor,ordersKnown:true,fioOrders:2,orders:[order,{...order,durationMs:H}]};
+      const supply={...l,building:'RIG',fioOrders:1,orders:[{...order,inputs:[],outputs:[{ticker:'H2O',amount}],started:anchor-H,completion:now-H,durationMs:3*H}]};
+      p.fioSnapshot={syncedAt:new Date(anchor).toISOString(),productionStatus:200,productionComplete:true,bases:[{planet:'N94',siteId:'n94',lines:[l,supply],stocks:{H2O:0},stocksKnown:true,stocksObservationComplete:true,stores:[{id:'s',siteVerified:true,seenAt:anchor}],workers:null}]};
+      renderQueues();
+    }"""
+    try:
+        page.evaluate(await_js,3)
+        nav("dashboardView")
+        expect(page.locator('#homeQueues [data-operational="production"][data-ticker="H2O"]')).to_have_count(0)
+        expect(page.locator("#homeQueues")).to_contain_text("Carenze stimate precedenti")
+        nav("plannerView")
+        expect(page.locator('#fioQueues [data-warning-ticker="H2O"]')).to_have_count(0)
+        expect(page.locator("#fioQueuesMeta")).to_contain_text("Carenze stimate precedenti")
+        page.evaluate(await_js,1)
+        nav("dashboardView")
+        later=page.locator('#homeQueues [data-operational="production"][data-ticker="H2O"]')
+        expect(later).to_have_count(1)
+        at=later.get_attribute("data-at")
+        assert int(at)==page.evaluate("Date.now()+3600000")
+        expect(later).to_contain_text("1 mancanti")
+        later.click()
+        code=page.locator(f'#fioQueues [data-warning-ticker="H2O"][data-warning-at="{at}"]')
+        expect(code).to_have_count(1)
+        code.locator("summary").click()
+        expect(code).to_contain_text("Disponibili nello scenario: 1")
+        expect(code).to_contain_text("necessari agli avvii simultanei: 2")
+    finally:
+        page.evaluate(await_js,None)
+    assert not errors,errors
+    print("OK M69/M89 N94: deficit storico non riciclato, deficit futuro condiviso e incertezza conservata")
     nav("moreView")
     groups=page.locator("#moreView .more-grid")
     expect(groups).to_have_count(2)

@@ -71,10 +71,11 @@ export function forecastBase(base, now, since, {horizon=now+14*WORKER_INTERVAL_M
   const warned=new Set();
   const shortage=(ticker,amount,at,line=null,order=null,worker=false,required=null,available=null)=>{
     if(at<now)issues.add("carenza possibile precedente alla previsione corrente");
-    // M69/M89: preserve the historical first-per-material result by default.
-    // The operational projection also needs every affected line and earlier unresolved risk.
+    // Historical deficits are evidence of uncertainty, not current alerts.
+    // In particular they must never occupy the deduplication key of a later
+    // shortage on the same line/material. Preserve the legacy default result.
     const key=detailedWarnings?ticker+":"+worker+":"+(line===null?"workers":base.lines.indexOf(line)):ticker+":"+worker;
-    if((at>=now||detailedWarnings)&&!warned.has(key)){
+    if(at>=now&&!warned.has(key)){
       warned.add(key);
       warnings.push({ticker,at,line,order,missing:amount,worker,classification:"condizionale",...(detailedWarnings?{required,available}: {})});
     }

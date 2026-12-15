@@ -58,7 +58,9 @@ export function renderQueues() {
       `Import FIO: ${Number.isFinite(Date.parse(snap.syncedAt))?ago(snap.syncedAt, now):"non disponibile"}. ` +
       (oldestSeen(snap) ? `Rilevazione di gioco meno recente: ${ago(oldestSeen(snap), now)}. ` : "Rilevazione di gioco non disponibile. ") +
       (old ? "Dati vecchi: ordini successivi non visibili. " : "") +
-      missing + " Orari e carenze previste sono stime.";
+      missing + " Orari e carenze previste sono stime." +
+      (model.bases.some(b=>b.forecast.issues.includes("carenza possibile precedente alla previsione corrente")) ?
+        " Carenze stimate precedenti: esito e ripresa effettivi non verificabili." : "");
     meta.className = old ? "hint warning" : "hint";
     list.innerHTML = (shown.length ? '<div class="queue-legend">▸ barra piena: dato FIO · ▹ barra a righe e corsivo: stima dell\'app</div>' : "") + shown.map((l) => lineCard({...l,openDetails}, now)).join("") || (missing ? "" : '<div class="hint">Nessuna linea di produzione in FIO.</div>');
   }
