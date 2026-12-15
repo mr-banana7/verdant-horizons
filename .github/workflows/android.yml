@@ -13,6 +13,11 @@ on:
     paths-ignore:
       - "**.md"
   workflow_dispatch:
+    inputs:
+      exact_visual:
+        description: 'Richiedi parità grafica esatta sul piano storico (verifica mirata)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write # to publish the APK as a release on main
@@ -90,17 +95,27 @@ jobs:
           python3 tests/check_architecture.py
           node --test tests/engines.test.mjs
 
-      - name: Gate grafico permanente M106
+      - name: Compatibilità PWA e migrazione v63
+        run: |
+          mkdir -p "$RUNNER_TEMP/compat-v63"
+          git archive 8b9ce59c3e7e5720e2cfb529c2168e364fc24161 | tar -x -C "$RUNNER_TEMP/compat-v63"
+          python3 tests/compatibility_modularization.py "$RUNNER_TEMP/compat-v63"
+
+      - name: Invarianti M83, negativi e confronto visivo mirato
         id: visual-gate
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
-        run: python3 -u tests/visual_gate.py --base "$BASE_SHA"
+          EXACT_VISUAL: ${{ inputs.exact_visual || false }}
+        run: |
+          MODE=()
+          if [ "$EXACT_VISUAL" != "true" ] && [ -f tests/visual-redesign.json ] && [ "$(node -p 'parseInt(require("./package.json").version,10)')" = "$(node -p 'require("./tests/visual-redesign.json").version')" ]; then
+            MODE+=(--redesign-report)
+          fi
+          python3 -u tests/visual_gate.py --base "$BASE_SHA" "${MODE[@]}"
 
-      - name: Acquisisci proposta grafica non approvata
-        if: always() && github.event_name == 'pull_request' && steps.visual-gate.outcome == 'failure' && hashFiles('tests/visual-proposal.json') != ''
-        env:
-          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
-        run: python3 -u tests/capture_proposal.py --commit "$CANDIDATE_SHA"
+      - name: Copertura casi N95, invarianti e negativo CSS contestuale
+        if: hashFiles('tests/visual-proposal.json') != ''
+        run: python3 -u tests/capture_proposal.py --commit HEAD
 
       - uses: actions/upload-artifact@v7
         if: always()

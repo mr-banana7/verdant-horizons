@@ -205,6 +205,7 @@ def negative_policy_tests(registry, plan):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--base", default="")
+    parser.add_argument("--redesign-report", action="store_true", help="Report visual differences only for explicitly declared redesign scope")
     parser.add_argument("--output", type=Path, default=ROOT/"visual-evidence")
     args = parser.parse_args()
     out = args.output.resolve()
@@ -234,7 +235,11 @@ def main():
     negative_policy_tests(approved, plan)
     write(out/"plan.json",plan)
     write(out/"registry.json",approved)
-    report = {"head":head,"base":args.base,"screens":{},"groups":{},"failures":[]}
+    redesign = read(ROOT/"tests/visual-redesign.json") if args.redesign_report else {}
+    if args.redesign_report:
+        assert re.search(r"APP_VERSION\s*=\s*"+str(redesign["version"])+r"\b",(ROOT/"js/version.js").read_text())
+        assert set(redesign["cases"]) <= set(plan["cases"]) and all(str(v).strip() for v in redesign["cases"].values())
+    report = {"head":head,"base":args.base,"screens":{},"groups":{},"failures":[],"intentionalDifferences":{},"mode":"redesign-report" if args.redesign_report else "exact"}
     try:
         with tempfile.TemporaryDirectory() as temp:
             tmp = Path(temp)
@@ -292,7 +297,10 @@ def main():
                     stats["reference"] = key
                     report["screens"][name] = stats
                     if not passed(stats):
-                        report["failures"].append(name)
+                        if name in redesign.get("cases", {}):
+                            report["intentionalDifferences"][name] = redesign["cases"][name]
+                        else:
+                            report["failures"].append(name)
                     print(name,key,"render",stats["renderStateExact"],"RGBA",stats["passed"],flush=True)
             assert set(report["screens"]) == set(plan["cases"]), "Casi non confrontati"
             assert not report["failures"], report["failures"]
@@ -301,7 +309,7 @@ def main():
         raise
     finally:
         write(out/"report.json",report)
-    print("OK M106:",len(report["screens"]),"casi, invarianti numerici e controlli negativi")
+    print("OK M106:",len(report["screens"]),"casi, invarianti numerici e controlli negativi; differenze visive documentate:",len(report["intentionalDifferences"]))
 
 if __name__ == "__main__":
     main()

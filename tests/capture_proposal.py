@@ -27,6 +27,10 @@ def main():
             for i, folder in enumerate(captures):
                 acquire(source,fixture,out/"config.json",folder,negative=i==0)
             names = cases({"config":config})
+            # Keep all N95 cases even when the candidate adds views/states.
+            historical_n95 = __import__("json").loads(git("show","f64ab92a29ec98f93c01d8fca71e492d5871a8fe:tests/visual-proposal.json"))
+            assert cases({"config":historical_n95}) <= names, "Copertura N95 rimossa"
+            assert config["negativeSelector"] == "#homeFioRefresh", "Negativo N95 modificato"
             for folder in captures:
                 assert {p.stem for p in folder.glob("*.png")}==names
                 assert {p.name.removesuffix(".render.json") for p in folder.glob("*.render.json")}==names
