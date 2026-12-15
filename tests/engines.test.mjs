@@ -63,3 +63,19 @@ test("riserva locale zero prevale su quella globale",()=>{
   assert.equal(reserveFor(reserves,"A","RAT"),0);
   assert.equal(reserveFor(reserves,"B","RAT"),5);
 });
+
+import { cleanHomePreferences, homeSettingsFor, validHomeHours } from "../js/home-preferences.js";
+test("M70: default separati, valore libero, zero, override per base e migrazione",()=>{
+  const d=homeSettingsFor(null,"A");
+  assert.deepEqual([d.idle.hours,d.production.hours,d.workers.hours],[24,24,24]);
+  const v=cleanHomePreferences({global:{idle:{hours:0},production:{hours:12.5},workers:{hours:-1}},bases:[{siteId:"A",settings:{production:{enabled:false,hours:3},luxury:false}},{siteId:"A",settings:{idle:{hours:9}}}]});
+  assert.equal(homeSettingsFor(v,"A").idle.hours,0);
+  assert.deepEqual(homeSettingsFor(v,"A").production,{enabled:false,hours:3});
+  assert.equal(homeSettingsFor(v,"B").production.hours,12.5);
+  assert.equal(homeSettingsFor(v,"A").workers.hours,24);
+  assert.equal(homeSettingsFor(v,"A").luxury,false);
+  assert.equal(homeSettingsFor(v,"B").luxury,true);
+  assert.deepEqual(cleanHomePreferences(JSON.parse(JSON.stringify(v))),v);
+  assert.equal(validHomeHours(Infinity),false);
+  assert.equal(validHomeHours("24"),false);
+});

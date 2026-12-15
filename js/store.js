@@ -6,6 +6,7 @@ import { isPlainObject } from "./data-values.js";
 import { isTicker } from "./ticker.js";
 import { readJSON, writeJSON } from "./storage-json.js";
 import { cleanInventory } from "./inventory-schema.js";
+import { cleanHomePreferences } from "./home-preferences.js";
 export { cleanInventory } from "./inventory-schema.js";
 
 import { KEYS } from "./storage-keys.js";
@@ -66,6 +67,7 @@ function cleanProfile(p) {
     fioSites: Array.isArray(p.fioSites) ? p.fioSites.slice(0, 30) : [],
     fioSyncedAt: String(p.fioSyncedAt || "").slice(0, 40),
     inventory: {...cleanInventory(p.inventory),plans:cleanInventory(p.inventory).plans.map(x=>({...x,snapshot:null}))},
+    ...(p.homePreferences ? {homePreferences:cleanHomePreferences(p.homePreferences)} : {}),
     // fioSnapshot (queues/stocks) is not restored from files: re-sync from FIO instead.
   };
 }

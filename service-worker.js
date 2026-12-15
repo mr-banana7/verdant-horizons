@@ -10,6 +10,8 @@ const STATIC = [
   "./css/style.css",
   "./js/main.js",
   "./js/context-header.js",
+  "./js/home-preferences.js",
+  "./js/home-settings-view.js",
   "./js/api.js",
   "./js/balance.js",
   "./js/ledger.js",

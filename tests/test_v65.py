@@ -1,0 +1,63 @@
+import functools, http.server, json, threading
+from urllib.parse import urlparse
+from playwright.sync_api import sync_playwright, expect
+import fixtures
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*args): pass
+server=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Handler,directory=fixtures.SITE))
+threading.Thread(target=server.serve_forever,daemon=True).start()
+def route(r):
+    status,data=fixtures.route(urlparse(r.request.url).path,r.request.headers.get("authorization"))
+    r.fulfill(status=status,headers={"content-type":"application/json","access-control-allow-origin":"*"},body=json.dumps(data) if data is not None else "")
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(**fixtures.LAUNCH)
+    page=browser.new_page(viewport={"width":320,"height":844},service_workers="block")
+    errors=[]
+    page.on("pageerror",lambda e: errors.append(str(e)))
+    page.route("https://rest.fnar.net/**",route)
+    page.route("https://api.github.com/**",lambda r:r.fulfill(status=200,content_type="application/json",body=json.dumps({"name":f"Verdant Horizons v{fixtures.CUR}"})))
+    page.goto(f"http://127.0.0.1:{server.server_port}/index.html")
+    page.wait_for_function("document.getElementById('status').className==='success' && !document.getElementById('update').classList.contains('busy')")
+    def nav(view):
+        if view in ("profilesView","homeSettingsView","bilancioView","structuresView","warehousesView","shipsView","notifyView","fxView"):
+            page.click('.tabbar [data-nav="moreView"]');page.click(f'#moreView [data-nav="{view}"]')
+        else: page.click(f'.tabbar [data-nav="{view}"]')
+    expect(page.locator("#headerCompany")).to_be_visible()
+    expect(page.locator("#exchange")).not_to_be_visible()
+    expect(page.locator("#homeFioRefresh")).to_be_visible()
+    nav("profilesView")
+    page.fill("#profileFioUser","tester");page.fill("#fioSessionKey",fixtures.KEY);page.click("#fioImportCompany")
+    page.wait_for_function("document.getElementById('fioConnectionStatus').textContent.includes('Profilo')")
+    nav("dashboardView")
+    expect(page.locator("#headerCompany")).to_have_value("tester")
+    for view,button,exchange in [("plannerView","fioQueuesRefresh",False),("marketsView","update",True),("productionView","contextBothRefresh",True),("bilancioView","contextBothRefresh",True),("warehousesView","warehouseRefresh",True),("shipsView","shipsFioRefresh",False),("structuresView","contextBothRefresh",True)]:
+        nav(view)
+        expect(page.locator("#"+button)).to_be_visible()
+        assert page.locator("#exchange").is_visible()==exchange
+        assert page.locator("#exchangeBar .refresh-button:visible").count()==1
+    nav("moreView")
+    expect(page.locator("#exchange")).not_to_be_visible()
+    assert page.locator("#exchangeBar .refresh-button:visible").count()==0
+    print("OK M88: intestazioni contestuali e selettore azienda")
+    nav("homeSettingsView")
+    for key in ("Idle","Production","Workers"):expect(page.locator(f"#home{key}Hours")).to_have_value("24")
+    before=page.evaluate("Object.entries(localStorage).filter(([k])=>k.includes('notify'))")
+    page.fill("#homeIdleHours","12.5");page.fill("#homeProductionHours","0");page.click("#homeSettingsSave")
+    page.select_option("#homeSettingsBase","s1")
+    expect(page.locator("#homeSettingsInherit")).to_be_checked()
+    page.uncheck("#homeSettingsInherit");page.fill("#homeWorkersHours","6");page.uncheck("#homeLuxury");page.click("#homeSettingsSave")
+    page.reload();nav("homeSettingsView")
+    expect(page.locator("#homeIdleHours")).to_have_value("12.5")
+    expect(page.locator("#homeProductionHours")).to_have_value("0")
+    page.select_option("#homeSettingsBase","s1")
+    expect(page.locator("#homeWorkersHours")).to_have_value("6")
+    expect(page.locator("#homeLuxury")).not_to_be_checked()
+    assert page.evaluate("""async()=>{const {backupData,parseBackup}=await import('./js/store.js');const b=parseBackup(backupData({}));return b.profiles[0].homePreferences.bases[0].settings.workers.hours===6;}""")
+    page.click("#homeSettingsReset")
+    expect(page.locator("#homeSettingsInherit")).to_be_checked()
+    expect(page.locator("#homeWorkersHours")).to_have_value("24")
+    assert page.evaluate("Object.entries(localStorage).filter(([k])=>k.includes('notify'))")==before
+    assert not errors, errors
+    print("OK M70: anticipi indipendenti, override, reset, backup, persistenza e notifiche intatte")
+    browser.close()
+server.shutdown()
