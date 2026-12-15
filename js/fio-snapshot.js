@@ -126,7 +126,7 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
       if(b)b.stores ??= [];
       const nonnegative=v=>typeof v==="number"&&Number.isFinite(v)&&v>=0?v:null;
       const id=typeof s.StorageId==="string"&&s.StorageId?s.StorageId:null;
-      if(id&&seenStores.has(id)){if(b)b.stocksObservationComplete=false;for(const x of bases)if(x.stores?.some(v=>v.id===id))x.stocksObservationComplete=false;for(const x of unassignedStores)if(x.id===id)x.complete=false;continue;}
+      if(id&&seenStores.has(id)){if(b)b.stocksObservationComplete=false;for(const x of bases)if(x.stores?.some(v=>v.id===id)){x.stocksObservationComplete=false;for(const old of x.stores.filter(v=>v.id===id)){old.complete=false;old.siteVerified=false;}}for(const x of unassignedStores)if(x.id===id)x.complete=false;continue;}
       if(id)seenStores.add(id);
       const items = parts(s.StorageItems);
       const normalized={id,siteVerified:!!b?.siteId&&s.AddressableId===b.siteId,name:String(s.Name||"Magazzino").slice(0,80),seenAt:fioTime(s.Timestamp),items,complete:Array.isArray(s.StorageItems)&&items.length===s.StorageItems.length,weight:nonnegative(s.WeightLoad),weightCapacity:nonnegative(s.WeightCapacity),

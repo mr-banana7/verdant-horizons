@@ -165,7 +165,9 @@ export function releasableSpace(report){
   for(const k of ["weight","volume"]){
     let total=0,known=0,unknown=false;
     for(const row of report.rows){
-      if(!row.complete||!nonnegative(row.excess)){unknown=true;continue;}
+      if(!row.complete){unknown=true;continue;}
+      if(row.excess===null&&row.shortage>0)continue; // known deficit: no initially removable quantity
+      if(!nonnegative(row.excess)){unknown=true;continue;}
       if(!row.excess)continue;
       const candidates=units.filter(x=>x.ticker===row.ticker).map(x=>x[k]);
       if(!candidates.length||candidates.some(v=>!nonnegative(v)||v!==candidates[0])){unknown=true;continue;}

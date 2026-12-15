@@ -1,5 +1,6 @@
 """Evidence only: never authorizes or replaces the approved visual gate."""
 import argparse
+import json
 import tempfile
 from pathlib import Path
 from visual_gate import ROOT, REGISTRY, M83, archive, acquire, evaluate, read, write, sha, cases, git
@@ -28,8 +29,12 @@ def main():
                 acquire(source,fixture,out/"config.json",folder,negative=i==0)
             names = cases({"config":config})
             # Keep all N95 cases even when the candidate adds views/states.
-            historical_n95 = __import__("json").loads(git("show","f64ab92a29ec98f93c01d8fca71e492d5871a8fe:tests/visual-proposal.json"))
+            historical_n95 = json.loads(git("show","f64ab92a29ec98f93c01d8fca71e492d5871a8fe:tests/visual-proposal.json"))
             assert cases({"config":historical_n95}) <= names, "Copertura N95 rimossa"
+            def definitions(c):
+                return {v["id"]+"-"+x["id"]:(v["width"],v["height"],x) for v in c["viewports"] for x in v["cases"]}
+            assert all(definitions(config).get(k)==v for k,v in definitions(historical_n95).items()), "Definizione caso N95 alterata"
+            assert config["clock"]==historical_n95["clock"] and config["negativeCase"]==historical_n95["negativeCase"]
             assert config["negativeSelector"] == "#homeFioRefresh", "Negativo N95 modificato"
             for folder in captures:
                 assert {p.stem for p in folder.glob("*.png")}==names

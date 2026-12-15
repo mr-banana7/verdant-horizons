@@ -94,6 +94,39 @@
           "view": "fxView",
           "state": "default",
           "steps": []
+        },
+        {
+          "id": "inventoryNeeds",
+          "view": "warehousesView",
+          "state": "needs",
+          "steps": [
+            {
+              "action": "click",
+              "selector": "[data-inventory-tab=\"needs\"]"
+            }
+          ]
+        },
+        {
+          "id": "inventoryReserves",
+          "view": "warehousesView",
+          "state": "reserves",
+          "steps": [
+            {
+              "action": "click",
+              "selector": "[data-inventory-tab=\"reserves\"]"
+            }
+          ]
+        },
+        {
+          "id": "inventoryPlans",
+          "view": "warehousesView",
+          "state": "plans",
+          "steps": [
+            {
+              "action": "click",
+              "selector": "[data-inventory-tab=\"plans\"]"
+            }
+          ]
         }
       ]
     },
@@ -189,6 +222,39 @@
           "view": "fxView",
           "state": "default",
           "steps": []
+        },
+        {
+          "id": "inventoryNeeds",
+          "view": "warehousesView",
+          "state": "needs",
+          "steps": [
+            {
+              "action": "click",
+              "selector": "[data-inventory-tab=\"needs\"]"
+            }
+          ]
+        },
+        {
+          "id": "inventoryReserves",
+          "view": "warehousesView",
+          "state": "reserves",
+          "steps": [
+            {
+              "action": "click",
+              "selector": "[data-inventory-tab=\"reserves\"]"
+            }
+          ]
+        },
+        {
+          "id": "inventoryPlans",
+          "view": "warehousesView",
+          "state": "plans",
+          "steps": [
+            {
+              "action": "click",
+              "selector": "[data-inventory-tab=\"plans\"]"
+            }
+          ]
         }
       ]
     }

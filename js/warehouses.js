@@ -87,17 +87,18 @@ function renderWarehouses(){
   fillSelect($("warehouseProfile"),db.profiles.map(x=>[x.name,x.name]),db.activeProfile);
   fillSelect($("warehouseBase"),[["","Tutte le basi"],...all.filter(b=>b.siteId).map(b=>[b.siteId,b.planet||b.siteId])]);
   const chosen=$("warehouseBase").value?all.find(b=>b.siteId===$("warehouseBase").value):null,scope=chosen?[chosen]:all;
-  fillSelect($("warehouseStore"),[["","Tutti i magazzini"],...(chosen?.stores||[]).filter(s=>s.id).map(s=>[s.id,s.name||s.id])]);
-  $("warehouseStore").disabled=!chosen||!(chosen.stores||[]).length;
+  const type=$("warehouseType").value;
+  const physical=inventoryScopes(p);
+  const options=type==="ship"?physical.filter(e=>e.kind==="ship").map(e=>[e.store.id,e.ship||e.store.id]):type==="rent"?[]:(chosen?.stores||[]).filter(s=>s.id).map(s=>[s.id,s.name||s.id]);
+  fillSelect($("warehouseStore"),[["","Tutti i depositi"],...options]);
+  $("warehouseStore").disabled=!options.length;
   const store=chosen?.stores?.find(s=>s.id===$("warehouseStore").value);
   const reports=inventoryReport(p,now,{days:Number($("warehouseDays").value),withPlans:$("warehouseScenario").value==="plans"});
   $("warehouseMeta").textContent=p?.fioSnapshot?"Rilevazioni FIO: ogni magazzino ha un proprio timestamp. "+(reports.some(r=>!r.complete)?"Fabbisogni/eccedenze incompleti: reimporta o verifica i dati.":"Previsione condizionata alla cronologia nota."):"Importa l'azienda da FIO in Profili.";
-  const type=$("warehouseType").value;
   $("warehouseBase").disabled=activeTab==="stock"&&type!=="base"&&type!=="all";
-  $("warehouseStore").disabled=$("warehouseStore").disabled||type!=="base"&&type!=="all";
-  const entries=inventoryScopes(p).filter(e=>{
+  const entries=physical.filter(e=>{
     if(type==="rent")return false; // no verified rental type yet
-    if(type==="ship")return e.kind==="ship";
+    if(type==="ship")return e.kind==="ship"&&(!$("warehouseStore").value||e.store.id===$("warehouseStore").value);
     if(type==="base")return e.kind==="base"&&scope.some(b=>b.siteId===e.siteId)&&(!store||store.id===e.store.id);
     return !chosen||e.siteId===chosen.siteId&&(!store||store.id===e.store.id);
   });

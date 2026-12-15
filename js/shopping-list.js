@@ -44,7 +44,7 @@ function destinationCapacity(base,rows,timeline,profile,now){
       if(e.delivery)receipt[k]=cap[k]-state[k];
     }
   }
-  for(const k of ["weight","volume"]){if(!valid[k]){min[k]=null;receipt[k]=null;}else if(!rows.length)receipt[k]=cap[k]-s[k];}
+  for(const k of ["weight","volume"]){if(!valid[k]){min[k]=null;receipt[k]=null;}else if(!rows.length)receipt[k]=null;}
   return {minimum:min,receipt,capacity:cap};
 }
 export function shoppingList(profile,siteId,now,{productionDays,workerDays,useStock=true,withPlans=false,price=()=>null}={}){
@@ -66,6 +66,7 @@ export function shoppingList(profile,siteId,now,{productionDays,workerDays,useSt
       weight:finite(u.weight)?quantity*u.weight:null,volume:finite(u.volume)?quantity*u.volume:null,cost:finite(ask)?quantity*ask:null};
   });
   const issues=[...f.issues];
+  if(rows.some(r=>!Number.isSafeInteger(r.quantity)))return {error:"Quantità oltre il limite numerico rappresentabile: verifica dati e orizzonti."};
   if(snap.productionStatus!==200||snap.productionComplete!==true)issues.push("Perimetro produzione incompleto");
   if(!known||!fresh(base.stores?.[0]?.seenAt,now))issues.push("Scorte locali incomplete o vecchie");
   if(withPlans&&planned.results.some(x=>x.plan.siteId===siteId&&x.status!=="condizionale"))issues.push("Piani non applicati: riconferma necessaria");
@@ -80,7 +81,7 @@ export function allocateCargo(rows,ships,now){
   for(const ship of ships){
     const c=ship?.cargo,id=c?.id;
     if(!id||seen.has(id))continue;seen.add(id);
-    const known=!duplicates.has(id)&&fresh(c.seenAt,now)&&[c.weight,c.volume,c.weightCapacity,c.volumeCapacity].every(finite);
+    const known=!duplicates.has(id)&&fresh(c.seenAt,now)&&[c.weight,c.volume,c.weightCapacity,c.volumeCapacity].every(finite)&&c.weight<=c.weightCapacity&&c.volume<=c.volumeCapacity;
     states.push({id,name:ship.registration||id,known,weight:known?Math.max(0,c.weightCapacity-c.weight):null,volume:known?Math.max(0,c.volumeCapacity-c.volume):null,items:[]});
   }
   const residual=[];
