@@ -42,6 +42,40 @@ with sync_playwright() as pw:
     expect(page.locator("#exchange")).not_to_be_visible()
     assert page.locator("#exchangeBar .refresh-button:visible").count()==0
     print("OK M88: intestazioni contestuali e selettore azienda")
+    # M88/N94: title text and controls must fit, including back + exchange + refresh.
+    # No overflow hiding: measure the actual text fragments, controls, header and document.
+    def check_header(view):
+        result=page.evaluate("""view=>{
+          const header=document.querySelector('#exchangeBar'), title=document.querySelector('#vhActiveSection');
+          const h=header.getBoundingClientRect(), t=title.getBoundingClientRect();
+          const range=document.createRange(); range.selectNodeContents(title);
+          const rects=[...range.getClientRects()];
+          const visible=[...header.querySelectorAll('.app-bar-row > *, .header-company:not([hidden]) > *, .freshness:not([hidden])')].filter(e=>e.getClientRects().length);
+          const failures=[];
+          if(title.textContent!==document.getElementById(view).dataset.title||!rects.length)failures.push('titolo');
+          if(h.left < -1 || h.right > innerWidth+1 || header.scrollWidth>header.clientWidth+1)failures.push('header overflow');
+          if(rects.some(r=>r.left<t.left-1||r.right>t.right+1||r.top<t.top-1||r.bottom>t.bottom+1)||title.scrollWidth>title.clientWidth+1||title.scrollHeight>title.clientHeight+1)failures.push('titolo troncato');
+          for(const e of visible){const r=e.getBoundingClientRect();if(r.left<h.left-1||r.right>h.right+1)failures.push(e.id||e.tagName);}
+          const controls=visible.filter(e=>e.matches('button,select'));
+          for(let i=0;i<controls.length;i++)for(let j=i+1;j<controls.length;j++){
+            const a=controls[i].getBoundingClientRect(),b=controls[j].getBoundingClientRect();
+            if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)failures.push('controlli sovrapposti');
+          }
+          if(document.documentElement.scrollWidth>innerWidth+1)failures.push('overflow pagina '+document.documentElement.scrollWidth);
+          return failures;
+        }""",view)
+        assert not result,(view,page.viewport_size,result)
+    for width in (320,390,1280):
+        page.set_viewport_size({"width":width,"height":844 if width<1280 else 900})
+        for view in ("dashboardView","marketsView","productionView","plannerView","moreView","bilancioView","warehousesView","shipsView","structuresView","profilesView","homeSettingsView","notifyView","fxView"):
+            nav(view);check_header(view)
+        # Materiale is reached from Mercati; open a real ticker.
+        nav("marketsView")
+        page.locator('#marketsView [data-material]').first.click()
+        expect(page.locator("#materialView")).to_be_visible()
+        check_header("materialView")
+    page.set_viewport_size({"width":320,"height":844})
+    print("OK M88 responsive: titoli completi, controlli non sovrapposti e nessun overflow a 320/390/1280 px")
     nav("homeSettingsView")
     for key in ("Idle","Production","Workers"):expect(page.locator(f"#home{key}Hours")).to_have_value("24")
     before=page.evaluate("Object.entries(localStorage).filter(([k])=>k.includes('notify'))")
