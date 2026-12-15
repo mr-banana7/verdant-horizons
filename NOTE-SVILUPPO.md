@@ -2,7 +2,7 @@
 
 > Autore: Sviluppo. Lettore: Discussione. Servono a segnalare cosa è stato fatto senza toccare `MODIFICHE.md`.
 > Ultimo numero usato: N106 (il contatore non si azzera mai, nemmeno se il file si svuota)
-> Sviluppo cancella le note già lette (fino al numero scritto in `MODIFICHE.md`) a ogni "Addios".
+> Leggere incrementalmente per ID e incarico. Sviluppo può archiviare note già recepite e risolte con rimando immutabile; non cancellare implicitamente note aperte. Cursore ricevuta in MODIFICHE, contatore qui. [N93–N95 archiviata da Sviluppo in #99; testo integrale](https://github.com/mr-banana7/verdant-horizons/blob/c1db7a92482190b6b65471f9e644c44cf301055e/NOTE-SVILUPPO.md).
 
 Formati:
 - `N[n] consegnata. Voce [numero]. Versione: [...]. Cosa cambia: [...]. Da provare: [cosa deve controllare l'utente]` (1-2 righe)
