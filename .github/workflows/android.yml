@@ -19,11 +19,19 @@ on:
         type: boolean
         default: false
 
+# New commits supersede ordinary PR runs; do not cancel main or publication.
+# Preserve a required evidence run before pushing a superseding revision.
+concurrency:
+  group: apk-android-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
-  contents: write # to publish the APK as a release on main
+  contents: read
+
 
 jobs:
-  build:
+  engines:
+    name: Versione, architettura e motori
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -44,11 +52,56 @@ jobs:
             fi
           fi
 
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Test mirati motori ES
+        run: |
+          python3 tests/check_architecture.py
+          node --test tests/engines.test.mjs
+
+  browser_pwa:
+    name: Browser, PWA e migrazione
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
       - name: Test browser obbligatori
         run: |
           pip install playwright==1.66.0
           playwright install --with-deps chromium
           python3 tests/run.py
+
+      - name: Compatibilità PWA e migrazione v63
+        run: |
+          mkdir -p "$RUNNER_TEMP/compat-v63"
+          git archive 8b9ce59c3e7e5720e2cfb529c2168e364fc24161 | tar -x -C "$RUNNER_TEMP/compat-v63"
+          python3 tests/compatibility_modularization.py "$RUNNER_TEMP/compat-v63"
+
+  visual:
+    name: Invarianti ed evidenze grafiche
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Prepara Chromium per evidenze visive
+        run: |
+          pip install playwright==1.66.0
+          playwright install --with-deps chromium
 
       - name: Compatibilità PWA da v63
         if: github.event_name == 'pull_request' && github.head_ref == 'sviluppo/modularizzazione-v64'
@@ -59,7 +112,7 @@ jobs:
           python3 tests/compatibility_modularization.py "$RUNNER_TEMP/verdant-v63"
           python3 tests/check_architecture.py "$RUNNER_TEMP/verdant-v63"
 
-      # M83–M87: evidence only on the technical PR; existing browser gate unchanged.
+
       - name: Acquisisci evidenze modularizzazione
         if: github.event_name == 'pull_request' && github.head_ref == 'sviluppo/modularizzazione-v64'
         run: |
@@ -90,17 +143,6 @@ jobs:
           node-version: 24
           cache: npm
 
-      - name: Test mirati motori ES
-        run: |
-          python3 tests/check_architecture.py
-          node --test tests/engines.test.mjs
-
-      - name: Compatibilità PWA e migrazione v63
-        run: |
-          mkdir -p "$RUNNER_TEMP/compat-v63"
-          git archive 8b9ce59c3e7e5720e2cfb529c2168e364fc24161 | tar -x -C "$RUNNER_TEMP/compat-v63"
-          python3 tests/compatibility_modularization.py "$RUNNER_TEMP/compat-v63"
-
       - name: Invarianti M83, negativi e confronto visivo mirato
         id: visual-gate
         env:
@@ -125,6 +167,24 @@ jobs:
             visual-proposal-evidence/
           if-no-files-found: warn
           retention-days: 90
+
+  android:
+    name: Android, Java e packaging
+    runs-on: ubuntu-latest
+    needs: [engines, browser_pwa]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
 
       - uses: actions/setup-java@v6
         with:
@@ -154,9 +214,28 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
 
-      # On main the APK is also published as the "apk" release, with a fixed link that needs no
-      # login and works from the phone:
-      # https://github.com/<owner>/<repo>/releases/latest/download/verdant-horizons.apk
+
+  publish:
+    name: Pubblicazione APK verificata
+    runs-on: ubuntu-latest
+    needs: [engines, browser_pwa, visual, android]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
       - name: Verifica se è cambiata la versione applicativa
         id: app-version
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -171,15 +250,43 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Pubblica l'APK come release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.app-version.outputs.changed == 'true'
+      - uses: actions/download-artifact@v7
+        if: steps.app-version.outputs.changed == 'true'
+        with:
+          name: verdant-horizons-apk
+          path: release-apk
+
+      # A versioned draft is uploaded and verified before becoming latest.
+      # Never delete the previous release or overwrite a published asset.
+      - name: Prepara e verifica release prima di promuoverla
+        if: steps.app-version.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk verdant-horizons.apk
-          gh release delete apk --yes --cleanup-tag || true
+          set -euo pipefail
           VERSION=$(node -p "parseInt(require('./package.json').version, 10)")
-          gh release create apk verdant-horizons.apk \
-            --title "Verdant Horizons v$VERSION" \
-            --notes "Ultima versione compilata da main (${GITHUB_SHA::7}). Scarica verdant-horizons.apk e aprilo sul telefono; si installa sopra la precedente senza perdere i dati." \
-            --target "$GITHUB_SHA" --latest
+          TAG="v${VERSION}"
+          TITLE="Verdant Horizons v${VERSION}"
+          APK="verdant-horizons.apk"
+          cp release-apk/app-debug.apk "$APK"
+          test -s "$APK"
+          if ! gh release view "$TAG" --json tagName > /dev/null 2>&1; then
+            gh release create "$TAG" "$APK" --draft --target "$GITHUB_SHA" --title "$TITLE" \
+              --notes "Versione compilata da main (${GITHUB_SHA::7}). Scarica verdant-horizons.apk e aprilo sul telefono; si installa sopra la precedente senza perdere i dati."
+          fi
+          # Refuse to reuse a tag or draft targeting a different commit.
+          gh release view "$TAG" --json isDraft,name,targetCommitish,assets > release.json
+          python3 -c 'import json,os,sys; r=json.load(open("release.json")); assert r["name"]==sys.argv[1]; assert r["targetCommitish"]==os.environ["GITHUB_SHA"]; assert any(a["name"]=="verdant-horizons.apk" and a["size"]==os.path.getsize("verdant-horizons.apk") for a in r["assets"])' "$TITLE"
+          mkdir -p verified-release
+          gh release download "$TAG" --pattern "$APK" --dir verified-release
+          cmp "$APK" "verified-release/$APK"
+          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true ]; then
+            # Prevent an older completed run from moving latest backwards.
+            test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+            gh release edit "$TAG" --draft=false --latest
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$TAG"
+          curl --fail --location --retry 2 --output verified-latest.apk \
+            "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/$APK"
+          cmp "$APK" verified-latest.apk
