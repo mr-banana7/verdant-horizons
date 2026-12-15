@@ -62,6 +62,7 @@ def resolve(registry, plan, head):
         config = ref["config"]
         names = [v["id"]+"-"+c["id"] for v in config["viewports"] for c in v["cases"]]
         assert len(names) == len(set(names)) and config["negativeCase"] in names
+        assert re.fullmatch(r"#[A-Za-z0-9_-]+", config.get("negativeSelector", "#exchange"))
         assert set(ref["approvedCases"]) <= set(names)
         assert len(config["viewports"]) == len({v["id"] for v in config["viewports"]})
         assert set(ref["numeric"]) == {v["id"] for v in config["viewports"]}
@@ -200,7 +201,8 @@ def main():
                 archive(V63,legacy)
                 subprocess.run(["python3","tests/check_architecture.py",str(legacy)],cwd=ROOT,check=True)
                 subprocess.run(["python3","tests/compatibility_modularization.py",str(legacy)],cwd=ROOT,check=True)
-            for key in sorted(set(plan["cases"].values())):
+            for key in sorted(set(plan["cases"].values()) | {"v64"}):
+                active = key in plan["cases"].values()
                 r = refs[key]
                 group = out/key
                 group.mkdir()
@@ -209,7 +211,8 @@ def main():
                 reference = tmp/(key+"-ref")
                 candidate = tmp/(key+"-candidate")
                 archive(r["commit"],reference)
-                archive(head,candidate)
+                if active:
+                    archive(head,candidate)
                 assert re.search(r"APP_VERSION\s*=\s*"+str(r["version"])+r"\b", (reference/"js/version.js").read_text()), "Versione del riferimento errata"
                 fixture = reference/r["fixture"]
                 assert fixture.is_file()
@@ -221,8 +224,9 @@ def main():
                 for i, folder in enumerate(captures):
                     acquire(reference,frozen,config,folder,negative=i==0)
                 current = group/"candidate"
-                acquire(candidate,frozen,config,current)
-                folders = [*captures,current]
+                if active:
+                    acquire(candidate,frozen,config,current)
+                folders = [*captures,current] if active else captures
                 environment = [(f/"environment.json").read_bytes() for f in folders]
                 assert all(e == environment[0] for e in environment), "Ambienti diversi"
                 names = cases(r)

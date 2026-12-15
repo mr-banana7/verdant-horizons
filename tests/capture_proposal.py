@@ -1,0 +1,50 @@
+"""Evidence only: never authorizes or replaces the approved visual gate."""
+import argparse
+import tempfile
+from pathlib import Path
+from visual_gate import ROOT, REGISTRY, M83, archive, acquire, evaluate, read, write, sha, cases, git
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--commit", required=True)
+    args = parser.parse_args()
+    commit = git("rev-parse", args.commit).decode().strip()
+    config = read(ROOT/"tests/visual-proposal.json")
+    out = ROOT/"visual-proposal-evidence"
+    out.mkdir(exist_ok=False)
+    write(out/"config.json",config)
+    report = {"candidateCommit":commit,"approval":False,"purpose":"review only","errors":[]}
+    try:
+        prior = read(ROOT/REGISTRY)["references"]["v64"]
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            source, historical = temp/"candidate",temp/"v64"
+            archive(commit,source)
+            archive(prior["commit"],historical)
+            fixture = historical/prior["fixture"]
+            assert git("hash-object",str(fixture)).decode().strip()==prior["fixtureBlob"]
+            captures = [out/str(i) for i in (1,2,3)]
+            for i, folder in enumerate(captures):
+                acquire(source,fixture,out/"config.json",folder,negative=i==0)
+            names = cases({"config":config})
+            for folder in captures:
+                assert {p.stem for p in folder.glob("*.png")}==names
+                assert {p.name.removesuffix(".render.json") for p in folder.glob("*.render.json")}==names
+                for viewport in config["viewports"]:
+                    assert sha(folder/("numeric-"+viewport["id"]+".json"))==M83
+            envs=[(p/"environment.json").read_bytes() for p in captures]
+            assert all(e==envs[0] for e in envs), "Ambienti diversi"
+            report["numeric"]=M83
+            report["cases"]=sorted(names)
+            report["renderStateExact"]={name:len({sha(p/(name+".render.json")) for p in captures})==1 for name in sorted(names)}
+            report["negative"]=evaluate(captures,captures[0]/"negative",config["negativeCase"])
+            assert not report["negative"]["passed"] and not report["negative"]["renderStateExact"], "Negativo CSS non respinto"
+            assert all(report["renderStateExact"].values()), "Stati di rendering instabili"
+    except Exception as exc:
+        report["errors"].append(str(exc))
+        raise
+    finally:
+        write(out/"proposal-report.json",report)
+    print("Evidenze disponibili per revisione umana; nessuna approvazione automatica.")
+if __name__=="__main__":
+    main()

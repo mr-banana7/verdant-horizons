@@ -80,19 +80,6 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Gate grafico permanente M106
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
-        run: python3 -u tests/visual_gate.py --base "$BASE_SHA"
-
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: visual-evidence
-          path: visual-evidence/
-          if-no-files-found: warn
-          retention-days: 90
-
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -102,6 +89,28 @@ jobs:
         run: |
           python3 tests/check_architecture.py
           node --test tests/engines.test.mjs
+
+      - name: Gate grafico permanente M106
+        id: visual-gate
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+        run: python3 -u tests/visual_gate.py --base "$BASE_SHA"
+
+      - name: Acquisisci proposta grafica non approvata
+        if: always() && github.event_name == 'pull_request' && steps.visual-gate.outcome == 'failure' && hashFiles('tests/visual-proposal.json') != ''
+        env:
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 -u tests/capture_proposal.py --commit "$CANDIDATE_SHA"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: visual-evidence
+          path: |
+            visual-evidence/
+            visual-proposal-evidence/
+          if-no-files-found: warn
+          retention-days: 90
 
       - uses: actions/setup-java@v6
         with:
