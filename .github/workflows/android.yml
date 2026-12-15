@@ -1,5 +1,5 @@
 # Builds the Android app (APK) at every push to main and in pull requests, or by hand from the Actions tab.
-# Download it from the "apk" release (main) or Actions › "APK Android" › last run › Artifacts.
+# Download from the latest verified release (main) or Actions › "APK Android" › Artifacts.
 name: APK Android
 
 # M34: commits and pull requests that change ONLY .md files do not build (paths-ignore skips a run
@@ -271,6 +271,11 @@ jobs:
           APK="verdant-horizons.apk"
           cp release-apk/app-debug.apk "$APK"
           test -s "$APK"
+          # A pre-existing tag must identify this exact commit (including annotated tags).
+          git fetch origin --tags
+          if git show-ref --verify --quiet "refs/tags/$TAG"; then
+            test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$GITHUB_SHA"
+          fi
           if ! gh release view "$TAG" --json tagName > /dev/null 2>&1; then
             gh release create "$TAG" "$APK" --draft --target "$GITHUB_SHA" --title "$TITLE" \
               --notes "Versione compilata da main (${GITHUB_SHA::7}). Scarica verdant-horizons.apk e aprilo sul telefono; si installa sopra la precedente senza perdere i dati."
@@ -282,10 +287,16 @@ jobs:
           gh release download "$TAG" --pattern "$APK" --dir verified-release
           cmp "$APK" "verified-release/$APK"
           if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true ]; then
-            # Prevent an older completed run from moving latest backwards.
-            test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+            # Reject an obsolete application build; allow only subsequent Markdown commits.
+            git fetch origin main
+            git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD
+            git diff --name-only -z "$GITHUB_SHA" FETCH_HEAD | python3 -c 'import sys; assert all(x.endswith(b".md") for x in sys.stdin.buffer.read().split(b"\0") if x), "main advanced beyond documentation"'
+            gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name > previous-release.txt
+            cat previous-release.txt
             gh release edit "$TAG" --draft=false --latest
           fi
+          git fetch origin --tags
+          test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$GITHUB_SHA"
           test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$TAG"
           curl --fail --location --retry 2 --output verified-latest.apk \
             "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/$APK"
