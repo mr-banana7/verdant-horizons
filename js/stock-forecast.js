@@ -19,7 +19,7 @@ export const OLD_SNAPSHOT_MS = 6 * 3600e3;
 // M71: project shared M49 events from the stock observation, without manufacturing
 // transfers, negative stocks or a restart time. Scheduled and constrained are independent
 // scenarios; a constrained interruption invalidates subsequent starts on that line.
-export function forecastBase(base, now, since, {horizon=now+14*WORKER_INTERVAL_MS, constrained=false, withWorkers=true, transfers=[], threshold=null, detailedWarnings=false}={}) {
+export function forecastBase(base, now, since, {horizon=now+14*WORKER_INTERVAL_MS, constrained=false, withWorkers=true, transfers=[], threshold=null, detailedWarnings=false, productionUntil=null, workersUntil=null}={}) {
   const issues=new Set(), events=[], warnings=[], limits=[], completed=[], started=[], blocked=new Set(), skipped=new Set(), startedItems=new Set(), timeline=[];
   const stores=base.stores||[], store=stores.length===1?stores[0]:null;
   const stockAt=store?.seenAt;
@@ -82,13 +82,15 @@ export function forecastBase(base, now, since, {horizon=now+14*WORKER_INTERVAL_M
   };
   if(!Number.isFinite(anchor)||anchor>now||!Number.isFinite(horizon)||horizon<now)return {stocks,load,capacity,issues:["orizzonte o rilevazione non determinabili"],warnings,limits,completed,started,events,blocked:[],partial:true};
   checkCapacity(anchor);
-  for(const line of base.lines){
-    const p=productionEvents(line,now,horizon,since);
+  const productionEnd=productionUntil===null?horizon:Math.min(horizon,productionUntil);
+  const workerEnd=workersUntil===null?horizon:Math.min(horizon,workersUntil);
+  for(const line of productionUntil!==null&&productionUntil<=now?[]:base.lines){
+    const p=productionEvents(line,now,productionEnd,since);
     if(p.ambiguous||p.uncertainActive||p.truncated||p.flags.unknown||line.ordersKnown!==true||line.fioOrders!==line.orders.length||line.capacityKnown!==true||!Number.isFinite(line.efficiency))issues.add("eventi produttivi incompleti o incerti");
     for(const it of p.items){
       if(it.uncertain||it.order.partsIncomplete){issues.add("ordine non determinabile");continue;}
-      if(it.end>anchor&&it.end<=horizon)events.push({t:it.end,kind:0,it,line});
-      if(!it.fio&&it.start>=anchor&&it.start<=horizon)events.push({t:it.start,kind:2,it,line});
+      if(it.end>anchor&&it.end<=productionEnd)events.push({t:it.end,kind:0,it,line});
+      if(!it.fio&&it.start>=anchor&&(productionUntil===null?it.start<=productionEnd:it.start<productionEnd))events.push({t:it.start,kind:2,it,line});
       if(!it.fio&&it.start<anchor&&it.end>anchor){
         issues.add("avvio stimato precedente alla rilevazione scorte");
         if(constrained){skipped.add(it);blocked.add(line);}
@@ -96,11 +98,11 @@ export function forecastBase(base, now, since, {horizon=now+14*WORKER_INTERVAL_M
     }
   }
   const drain=new Map();
-  if(withWorkers){
+  if(withWorkers&&(workersUntil===null||workersUntil>now)){
     if(!base.workers||base.workers.incomplete||base.workers.types?.some(t=>!demandComplete(t)))issues.add("fabbisogni lavoratori incompleti");
     for(const t of base.workers?.types||[])for(const n of t.population===0?[]:t.needs||[])if(Number.isFinite(n.perInterval)&&n.perInterval>0)drain.set(n.ticker,(drain.get(n.ticker)||0)+Math.ceil(n.perInterval));
     if(drain.size)issues.add("prelievi a lotti prudenziali, fase e consumi effettivi ignoti");
-    if(drain.size){let n=0;for(let t=anchor;t<=horizon;t+=WORKER_INTERVAL_MS){if(++n>10000){issues.add("limite prelievi raggiunto: dati incompleti");break;}events.push({t,kind:1});}}
+    if(drain.size){let n=0;for(let t=anchor;workersUntil===null?t<=workerEnd:t<workerEnd;t+=WORKER_INTERVAL_MS){if(++n>10000){issues.add("limite prelievi raggiunto: dati incompleti");break;}events.push({t,kind:1});}}
   }
   // Optional explicit, conditional store events for future M78. No caller derives
   // a transfer from a ship arrival or persists a plan in v62.

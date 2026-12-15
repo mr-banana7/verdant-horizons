@@ -163,3 +163,21 @@ test("M81 N85: spazio inizialmente liberabile, parzialità distinta per dimensio
   assert.deepEqual(releasableSpace({...report,complete:false}),{weight:null,volume:null,weightPartial:true,volumePartial:true});
   assert.deepEqual(releasableSpace({...report,rows:[{ticker:"RAT",excess:0,complete:true}]}),{weight:0,volume:0,weightPartial:false,volumePartial:false});
 });
+
+import { shoppingList, allocateCargo } from "../js/shopping-list.js";
+test("M92: ledger unico, orizzonti distinti, attivi esclusi, riserva e due vincoli navali",()=>{
+  const base={siteId:"A",planet:"A",stocks:{H2O:3},stocksKnown:true,stocksObservationComplete:true,stores:[{id:"s",siteVerified:true,complete:true,seenAt:now,weight:3,volume:3,weightCapacity:20,volumeCapacity:20,units:[{ticker:"H2O",weight:1,volume:1},{ticker:"GRN",weight:1,volume:1}]}],
+    lines:[{...line,seenAt:now,orders:[{...line.orders[0],started:now-H/2,completion:now+H/2},...Array.from({length:2},()=>({...line.orders[0]}))],fioOrders:3}],
+    workers:{seenAt:now,types:[{population:100,type:"PIONEER",needs:[{ticker:"H2O",perInterval:2}]}]}};
+  const p={fioSnapshot:{syncedAt:new Date(now).toISOString(),productionStatus:200,productionComplete:true,bases:[base]},inventory:{reserves:[{siteId:"A",ticker:"H2O",amount:1}],plans:[]}};
+  const result=shoppingList(p,"A",now,{productionDays:1,workerDays:2,price:()=>10});
+  const water=result.rows.find(x=>x.ticker==="H2O");assert.equal(water.quantity,6); // 4 pending + 4 workers + 1 reserve - 3 stock
+  assert.equal(water.cost,60);
+  assert.equal(shoppingList(p,"A",now,{productionDays:1,workerDays:0}).rows.find(x=>x.ticker==="H2O").quantity,2);
+  assert.equal(shoppingList(p,"A",now,{productionDays:0,workerDays:2,useStock:false}).rows.find(x=>x.ticker==="H2O").quantity,5);
+  const cargo=(id,w,v)=>({registration:id,cargo:{id,seenAt:now,weight:1,volume:1,weightCapacity:w+1,volumeCapacity:v+1}});
+  const allocation=allocateCargo([{ticker:"RAT",quantity:5,unitWeight:2,unitVolume:1},{ticker:"DW",quantity:3,unitWeight:1,unitVolume:3}], [cargo("S1",6,4),cargo("S2",5,7)],now);
+  assert.ok(allocation.ships.every(s=>s.weight>=0&&s.volume>=0));
+  for(const [ticker,n] of [["RAT",5],["DW",3]])assert.equal(allocation.ships.flatMap(s=>s.items).filter(x=>x.ticker===ticker).reduce((t,x)=>t+x.quantity,0)+allocation.residual.filter(x=>x.ticker===ticker).reduce((t,x)=>t+x.quantity,0),n);
+  assert.equal(allocateCargo([{ticker:"RAT",quantity:1,unitWeight:null,unitVolume:1}], [cargo("S1",6,4)],now).residual[0].quantity,1);
+});

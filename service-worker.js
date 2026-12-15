@@ -19,6 +19,8 @@ const STATIC = [
   "./js/ledger.js",
   "./js/inventory.js",
   "./js/inventory-scope.js",
+  "./js/shopping-list.js",
+  "./js/shopping-view.js",
   "./js/warehouses.js",
   "./js/fio.js",
   "./js/fx.js",

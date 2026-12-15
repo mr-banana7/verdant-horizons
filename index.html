@@ -259,6 +259,16 @@
             </div>
             <div id="warehouseAllocation"></div>
             <div id="warehouseNeeds"></div>
+            <section class="panel">
+              <b>Lista acquisti per base</b>
+              <div class="inventory-filters"><label>Produzione (giorni)<input id="shoppingProduction" type="number" min="0" max="14" step="1" value="7"></label><label>Lavoratori (giorni)<input id="shoppingWorkers" type="number" min="0" max="14" step="1" value="7"></label></div>
+              <label>Scorte<select id="shoppingStock"><option value="local">Considera scorte locali</option><option value="none">Non considerare scorte locali</option></select></label>
+              <label>Mercato Ask<select id="shoppingExchange"></select></label>
+              <div id="shoppingShips"></div><button id="shoppingCalculate" type="button">Calcola lista</button>
+              <div id="shoppingResult" role="status" class="mini"></div>
+              <label>Lista copiabile<textarea id="shoppingText" rows="5" readonly></textarea></label>
+              <button id="shoppingCopy" type="button" class="secondary">Copia lista</button><span id="shoppingMessage" class="hint" role="status"></span>
+            </section>
           </div>
           <p class="micro-note">Valore indicativo al Bid e costo di riacquisto all’Ask del mercato selezionato, non ricavo garantito né patrimonio. Fabbisogni dagli eventi M71 e prelievi prudenziali, non consumo medio. Nessuna vendita automatica.</p>
         </section>

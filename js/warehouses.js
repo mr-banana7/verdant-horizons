@@ -6,6 +6,7 @@ import { refreshFromFio } from "./queues.js";
 import { $, escapeHTML as esc, fillSelect, isTicker, money, code } from "./util.js";
 import { inventoryReport, inventoryValues, baseItems, previewPlans, snapshotToken, releasableSpace } from "./inventory.js";
 import { inventoryScopes } from "./inventory-scope.js";
+import { renderShopping, initShopping } from "./shopping-view.js";
 
 const fmt=x=>Number.isFinite(x)?money(x):"N/D";
 const date=t=>Number.isFinite(t)?new Date(t).toLocaleString("it-IT"):"N/D";
@@ -120,7 +121,7 @@ function renderWarehouses(){
     const summary='<div class="vh-tile"><b>Spazio potenzialmente liberabile all\'inizio</b><div>Peso '+fmt(space.weight)+' t'+(space.weightPartial?' · parziale':'')+' · Volume '+fmt(space.volume)+' m³'+(space.volumePartial?' · parziale':'')+'</div><small>Solo questa base · fino a '+esc(date(r.horizon))+' · '+(r.withPlans?'con piani condizionali':'senza piani')+' · non è spazio garantito.</small></div>';
     return '<section class="recipe-section"><h3>'+esc(r.base.planet||"Base")+'</h3><div class="mini">Solo scorte locali; '+(r.complete?'scenario condizionale':'dati incompleti')+'</div>'+summary+'<b>Mancanze</b>'+ (r.rows.filter(x=>x.shortage===null||x.shortage>0).map(row).join("")||'<p class="hint">'+(r.complete?'Nessuna mancanza nello scenario.':'Mancanze non determinabili.')+'</p>')+'<b>Eccedenze</b>'+(r.rows.filter(x=>x.complete&&x.excess>0).map(row).join("")||'<p class="hint">Nessuna eccedenza determinabile.</p>')+'</section>';
   }).join("");
-  renderReserves(p);renderPlans(p);
+  renderReserves(p);renderPlans(p);renderShopping();
 }
 function renderIntegration(){
   const p=activeProfile(),view=currentView();
@@ -180,5 +181,5 @@ export function initWarehouses(){
   // Capture before the navigation listener: a ship button selects that specific stiva.
   document.addEventListener("click",e=>{const b=e.target.closest("[data-inventory-ship]");if(b){pendingShip=b.dataset.inventoryShip;setTab("plans");}},true);
   for(const event of ["profiles","market","view"])on(event,renderIntegration);
-  setTab("stock");renderIntegration();
+  initShopping();setTab("stock");renderIntegration();
 }

@@ -176,5 +176,15 @@ with sync_playwright() as pw:
     page.select_option("#warehouseType","all");expect(page.locator("#warehouseItems")).to_be_visible()
     assert not errors,errors
     print("OK M90/M91: quattro schede, perimetri distinti, affitto non verificato e responsive")
+    page.click('[data-inventory-tab="needs"]')
+    page.select_option("#warehouseBase","s1")
+    expect(page.locator("#warehouseNeeds")).to_contain_text("Spazio potenzialmente liberabile")
+    page.fill("#shoppingProduction","7");page.fill("#shoppingWorkers","10")
+    page.select_option("#shoppingStock","none");page.click("#shoppingCalculate")
+    expect(page.locator("#shoppingResult")).to_contain_text("produzione 7 gg, lavoratori 10 gg")
+    expect(page.locator("#shoppingResult")).to_contain_text("Proposta di carico")
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+    assert not errors,errors
+    print("OK M81/N85 M92: spazio liberabile, orizzonti distinti, scenario e lista copiabile")
     browser.close()
 server.shutdown()
