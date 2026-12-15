@@ -33,6 +33,9 @@ def sha(path):
 def cases(reference):
     return {v["id"]+"-"+c["id"] for v in reference["config"]["viewports"] for c in v["cases"]}
 
+def approved_cases(registry):
+    return {name for ref in registry["references"].values() for name in ref["approvedCases"]}
+
 def resolve(registry, plan, head):
     assert registry["schema"] == plan["schema"] == 1
     refs = registry["references"]
@@ -41,6 +44,12 @@ def resolve(registry, plan, head):
     assert required == HISTORIC and set(refs["v64"]["numeric"].values()) == {M83}
     assert required <= plan["cases"].keys(), "Copertura storica rimossa"
     assert plan["cases"], "Piano vuoto"
+    # All cases approved for any active reference remain covered, even if a
+    # later reference replaces their assignment. Registration alone remains
+    # separate from activation.
+    for key in set(plan["cases"].values()):
+        assert key in refs, ("Riferimento non approvato", key)
+        assert set(refs[key]["approvedCases"]) <= plan["cases"].keys(), "Copertura di un riferimento attivo rimossa"
     for name, key in plan["cases"].items():
         assert key in refs, ("Riferimento non approvato", key)
         ref = refs[key]
@@ -80,6 +89,12 @@ def policy(current, plan, previous, previous_plan, changed):
         assert set(plan["cases"].values()) == {"v64"}
         return current
     assert all(current["references"].get(k) == v for k,v in previous["references"].items()), "Riferimento storico alterato"
+    assert previous_plan is not None
+    assert previous_plan["cases"].keys() <= plan["cases"].keys(), "Caso precedentemente attivo rimosso"
+    if plan != previous_plan:
+        # A plan activation must preserve every separately registered approved
+        # case. A registry-only PR deliberately keeps the old plan unchanged.
+        assert approved_cases(previous) <= plan["cases"].keys(), "Caso approvato non attivato o rimosso"
     if current != previous:
         assert plan == previous_plan, "Approvazione e attivazione nella stessa PR"
         assert all(p == REGISTRY or p.endswith(".md") for p in changed), "Registro modificato insieme al candidato"
@@ -127,7 +142,10 @@ def negative_policy_tests(registry, plan):
         except AssertionError:
             return
         raise AssertionError("Controllo negativo policy non respinto")
-    # Usare sempre il piano storico per testare la policy, anche quando il piano reale cambia.
+    # Fixture synthetic and isolated: real registered cases must not affect
+    # the fixed policy tests, and no synthetic reference enters the registry.
+    assert "prova" not in registry["references"], "ID riservato ai test sintetici"
+    registry = {"schema":1,"references":{"v64":copy.deepcopy(registry["references"]["v64"])}}
     plan = {"schema":1,"cases":{name:"v64" for name in sorted(HISTORIC)}}
     resolve(registry, plan, "f"*40)
     candidate = copy.deepcopy(plan)
@@ -151,6 +169,31 @@ def negative_policy_tests(registry, plan):
     rejects(lambda: resolve(old, candidate, "f"*40))
     resolve(new, candidate, "f"*40)
     assert policy(new, candidate, new, plan, [PLAN]) == new
+
+    # A new non-historical case is registered separately, then activated.
+    extra = "320-casoNuovo"
+    extended = copy.deepcopy(new)
+    proposal = extended["references"]["prova"]
+    proposal["config"]["viewports"][0]["cases"].append({"id":"casoNuovo","view":"dashboardView","state":"prova","steps":[]})
+    proposal["approvedCases"].append(extra)
+    # Registration alone still runs the old plan.
+    assert policy(extended, plan, new, plan, [REGISTRY]) == new
+    # Partial activation may not omit the extra approved case.
+    rejects(lambda: policy(extended, candidate, extended, plan, [PLAN]))
+    rejects(lambda: resolve(extended, candidate, "f"*40))
+    active = copy.deepcopy(candidate)
+    active["cases"][extra] = "prova"
+    assert policy(extended, active, extended, plan, [PLAN]) == extended
+    resolve(extended, active, "f"*40)
+    # Removal from an already-active reference is rejected, including a
+    # rollback of every assignment to v64 (which would bypass resolve alone).
+    missing = copy.deepcopy(active)
+    del missing["cases"][extra]
+    rejects(lambda: resolve(extended, missing, "f"*40))
+    rejects(lambda: policy(extended, missing, extended, active, [PLAN]))
+    rejects(lambda: policy(extended, plan, extended, active, [PLAN]))
+    assert policy(extended, active, extended, active, []) == extended
+    print("OK M106/N94: nuovi casi approvati protetti da omissione, rimozione e rollback del piano")
     # Stessa regola RGBA per riferimento precedente e nuovo, non un esonero.
     a,b = bytes((10,20,30,255)),bytes((90,80,70,255))
     old_img, new_img = (1,1,[a]), (1,1,[b])
