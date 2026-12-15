@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "cases": {
+    "320-dashboardView": "v64",
+    "320-marketsView": "v64",
+    "320-productionView": "v64",
+    "320-plannerView": "v64",
+    "320-bilancioView": "v64",
+    "320-warehousesView": "v64",
+    "1280-dashboardView": "v64",
+    "1280-marketsView": "v64",
+    "1280-productionView": "v64",
+    "1280-plannerView": "v64",
+    "1280-bilancioView": "v64",
+    "1280-warehousesView": "v64"
+  }
+}

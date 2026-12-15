@@ -22,14 +22,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
 
+      - name: Verifica incremento versione per modifiche applicative
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+        run: |
+          if ! git diff --quiet "$BASE_SHA" HEAD -- js css android scripts index.html service-worker.js package.json package-lock.json; then
+            if git diff --quiet "$BASE_SHA" HEAD -- js/version.js; then
+              echo "Modifica applicativa senza incremento versione"; exit 1
+            fi
+          fi
+
       - name: Test browser obbligatori
         run: |
-          pip install playwright
+          pip install playwright==1.66.0
           playwright install --with-deps chromium
           python3 tests/run.py
 
@@ -67,6 +79,19 @@ jobs:
             modularization-baseline/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Gate grafico permanente M106
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+        run: python3 -u tests/visual_gate.py --base "$BASE_SHA"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: visual-evidence
+          path: visual-evidence/
+          if-no-files-found: warn
+          retention-days: 90
 
       - uses: actions/setup-node@v7
         with:
@@ -109,8 +134,22 @@ jobs:
       # On main the APK is also published as the "apk" release, with a fixed link that needs no
       # login and works from the phone:
       # https://github.com/<owner>/<repo>/releases/latest/download/verdant-horizons.apk
-      - name: Pubblica l'APK come release
+      - name: Verifica se è cambiata la versione applicativa
+        id: app-version
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          CURRENT=$(node -p "require('./package.json').version")
+          PREVIOUS=$(git show "$BEFORE:package.json" | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version")
+          if [ "$CURRENT" != "$PREVIOUS" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Pubblica l'APK come release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.app-version.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
