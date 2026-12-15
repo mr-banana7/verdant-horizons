@@ -84,7 +84,9 @@ function resultCard(r) {
 
 /** Take the key from the field (then clear it) or reuse the session one. */
 function takeKey(message) {
-  const key = takeSessionKey($("fioSessionKey").value);
+  const entered = $("fioSessionKey").value;
+  const key = takeSessionKey(entered);
+  if (key && entered.trim()) sessionUser = "";
   if (!key) {
     say(message, "error");
     return null;
@@ -211,7 +213,8 @@ export async function importCompany({username: requestedUser, contextual = false
   const username = String(requestedUser || $("profileFioUser").value || activeProfile()?.fioUser || "").trim();
   if (contextual && !hasCompanySession(username)) return false;
   if (!username || username.length > 80) return say("Inserisci soltanto il tuo username di gioco nel campo Username. Non serve creare un profilo.", "error");
-  const key = takeKey("Inserisci la tua chiave API di sola lettura nel campo protetto. Non condividerla in chat.");
+  // Il refresh contestuale usa solo la sessione già associata a questa azienda.
+  const key = contextual ? takeSessionKey("") : takeKey("Inserisci la tua chiave API di sola lettura nel campo protetto. Non condividerla in chat.");
   if (!key) return;
   await withLock(async () => {
     say("FIO: verifico la chiave e recupero i dati del tuo account…");
