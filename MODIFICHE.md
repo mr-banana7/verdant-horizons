@@ -68,16 +68,34 @@ Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...].
 - M5 [B] Home per base con scorte dei lavoratori. File: `js/queues.js`, `js/fio.js`, `js/balance.js`, `index.html`. Decisione: un blocco per base, con code in scadenza e giorni di scorte (da `/storage` e `/workforce`). Motivo: con più basi la Home mista confonde. Dettagli: STORIA.md, M5. Aggiunta del 7/12: qui entrano anche i materiali «dati ai lavoratori» di M2 (campi `/workforce`, da verificare su dati reali). Stato: consegnata v48 (N9), da provare. Prova 9/12: una base coerente; separazione multibase ancora non verificabile.
 
 ## Accettate (decise, in coda)
+- M88 [A] Interfaccia comune: intestazioni, aggiornamenti contestuali, densità e navigazione; distinzione mercato/azienda. Ciclo 1. Dettagli: STORIA.md, 15/12/2026, M88.
+- M89 [B] Code: filtri, ordini attivi/in attesa, dettagli e criticità per linea. Dipende M88/M69/M71. Ciclo 1. Dettagli: STORIA.md, 15/12/2026, M89.
+- M90 [B] Inventari: quattro schede, griglia adattiva e ripartizione peso/volume; completamento M81 coordinato. Ciclo 2. Dettagli: STORIA.md, 15/12/2026, M90.
+- M91 [A] Inventari di basi, depositi affittati e stive: identificazione FIO verificata, disponibilità locale. Ciclo 2. Dettagli: STORIA.md, 15/12/2026, M91.
+- M92 [A] Lista acquisti per base con orizzonti distinti, costi, capacità e distribuzione su più navi. Dipende M81/M91. Ciclo 2. Dettagli: STORIA.md, 15/12/2026, M92.
+- M93 [B] Produzione: griglia due colonne, dettaglio a schede, filtri e ordinamento netto. Ciclo 3. Dettagli: STORIA.md, 15/12/2026, M93.
+- M94 [B] Storico della redditività stimata 7/30/90 giorni per azienda/base; persistenza e backup. Dipende M75. Ciclo 3. Dettagli: STORIA.md, 15/12/2026, M94.
+- M95 [B] Mercati: categorie, preferiti, eccedenze, densità e ordinamenti. Ciclo 4. Dettagli: STORIA.md, 15/12/2026, M95.
+- M96 [B] Materiale: schede prezzi, ordini, storico, alert, ricette e comandi APEX. Ciclo 4. Dettagli: STORIA.md, 15/12/2026, M96.
+- M97 [A] Simulatore acquisto/vendita per quantità e profondità ordini, confronto cambi e integrazione M92. Ciclo 4. Dettagli: STORIA.md, 15/12/2026, M97.
+- M98 [B] Navi: riquadri compatti, ordinamento arrivi, filtri e collegamenti a stive e trasferimenti. Ciclo 5. Dettagli: STORIA.md, 15/12/2026, M98.
+- M99 [B] Strutture: griglia adattiva, filtri, ordinamenti e dettagli. Ciclo 5. Dettagli: STORIA.md, 15/12/2026, M99.
+- M100 [A] Riparazioni: selezione edifici, fabbisogno cumulativo e lista acquisti; dipende M92/M99. Ciclo 5. Dettagli: STORIA.md, 15/12/2026, M100.
+- M101 [B] Altro: menu a due colonne per ambito, preferenze e aggiornamento versione. Ciclo 1. Dettagli: STORIA.md, 15/12/2026, M101.
+- M102 [B] Profili e FIO: schede aziende, collegamento, backup, diagnostica e stati coerenti. Ciclo 6. Dettagli: STORIA.md, 15/12/2026, M102.
+- M103 [B] Notifiche: anticipi indipendenti per code e navi; migrazione delle preferenze. Ciclo 6. Dettagli: STORIA.md, 15/12/2026, M103.
+- M104 [C] Cambi: convertitore in alto, tassi manuali compatti, data modifica e comandi APEX. Ciclo 6. Dettagli: STORIA.md, 15/12/2026, M104.
+- M105 [B] Sospendere accesso a Pianificazione aziendale dal menu senza eliminare dati, scenari o codice. Ciclo 1. Dettagli: STORIA.md, 15/12/2026, M105.
 - M22 [B] Uscite in 2 versioni. Decisione: gruppo 1 = M1-M4; gruppo 2 = M5-M6 (v48; la v47 è solo il pulsante diagnostico, N7-N8), poi M7. Motivo: meno aggiornamenti; M5-M6 leggono campi FIO non verificati e non devono bloccare il resto. M9 uscita a parte (N1). Approvata il 7/12/2026.
 
-- M69 [B] Home operativa: sole criticità rilevate/previste/condizionali, per base e urgenza; indipendente dalle notifiche. Dipende M70/M71. Approvata 14/12/2026; dettagli: STORIA.md, M69.
-- M70 [B] Impostazioni soglie e categorie Home per azienda/base, orizzonte e riserve; notifiche separate. Approvata 14/12/2026; dettagli: STORIA.md, M70.
-- M75 [B] Bilancio: grafici ricavi/costi/netto e contributi linee, dettagli compatti; dipende M74. Approvata 14/12/2026; dettagli: STORIA.md, M75.
+- M69 [B] Home operativa: solo code senza lavoro, carenze produttive/lavoratori, alert prezzo separati; selettore azienda. Dipende M70/M71. Revisione approvata 15/12; ciclo 1. Dettagli: STORIA.md, M69 (15/12).
+- M70 [B] Home: tre anticipi indipendenti, default 24h ciascuno, personalizzabili, categorie/preferenze persistenti; indipendenti da notifiche. Revisione approvata 15/12; ciclo 1. Dettagli: STORIA.md, M70 (15/12).
+- M75 [B] Bilancio: Rendimento/Previsioni/Code residue, grafici e linee compatte; dipende M74. Revisione approvata 15/12; ciclo 3. Dettagli: STORIA.md, M75 (15/12).
 
-Roadmap: ciclo tecnico v64 M83–M87/M33 chiuso il 15/12/2026; riprende revisione funzionale e grafica della v64, una vista alla volta. M69/M70/M75 restano Accettate, non autorizzate a Sviluppo fino a nuove specifiche/ok. v61–v63: prove pregresse pendenti, M81 parziale. Dettagli: STORIA.md, 15/12/2026.
+Roadmap: v64 tecnica chiusa; revisione completa approvata 15/12/2026. Cicli indicativi: 1/v65 M88/M70/M69/M89/M101/M105; 2/v66 M90/M91/M81-N85/M92; 3/v67 M93/M75/M94; 4/v68 M95/M96/M97; 5/v69 M98/M99/M100; 6/v70 M102/M103/M104. Nessun nuovo passaggio a Sviluppo ancora autorizzato. Specifiche e vincoli: STORIA.md, 15/12/2026. Verifiche pregresse invariate; M31 sospesa.
 
 ## In pausa (con motivo e cosa la sblocca)
-- M31 [C] Progettazione di base (strutture, guadagno possibile, materiali e costo di costruzione). Fuori per ora: è un planner e va contro M16 (esiste PrUn Planner). Si riapre solo se l'utente lo chiede, magari ridotta al costo di costruzione.
+- M31 [C] Simulatore avanzato di basi (stile PRUNplanner), possibile futuro ciclo; sospeso, non autorizzato. M16 resta valido. M105 nasconde pianificazione attuale senza cancellarla. Dettagli: STORIA.md, 15/12/2026.
 
 ## In attesa (proposte, da approvare)
 - M10 [B] Tutorial mobile dei comandi del gioco, dai base agli avanzati (navi, nuova base). File: nuova vista. Motivo: richiesta iniziale dell'utente. Servono le sue indicazioni d'uso da telefono; comandi da verificare sul manuale APEX. Include spiegare le voci dell'app e che per usare FIO si devono aprire certe schermate (appunto dell'utente, 8/12).
