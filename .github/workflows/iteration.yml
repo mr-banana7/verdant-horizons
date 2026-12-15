@@ -1,0 +1,84 @@
+# Preliminary feedback only. Never open a PR from a disposable iteration branch;
+# transfer the reviewed changes to the version PR for all mandatory gates.
+name: Iterazione rapida (NON consegna)
+run-name: Iterazione NON consegna · ${{ github.ref_name }} · ${{ github.sha }}
+on:
+  push:
+    branches:
+      - 'iterazione/motori/**'
+      - 'iterazione/browser/**'
+      - 'iterazione/android/**'
+    paths-ignore:
+      - '**.md'
+permissions:
+  contents: read
+concurrency:
+  group: verdant-iteration-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  engines:
+    name: Iterazione motori e architettura (non consegna)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Test motori e architettura
+        run: |
+          python3 tests/check_architecture.py
+          node --test tests/engines.test.mjs
+      - name: Limiti
+        if: always()
+        run: echo "Esito preliminare; non sostituisce CI completa su PR e main."
+
+  browser:
+    name: Iterazione browser (non consegna)
+    if: startsWith(github.ref, 'refs/heads/iterazione/browser/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Prepara Chromium
+        run: |
+          pip install playwright==1.66.0
+          playwright install --with-deps chromium
+      - name: Suite browser
+        run: python3 tests/run.py
+      - name: Limiti
+        if: always()
+        run: echo "Esito preliminare; PWA/migrazione, grafica e Android non attestati."
+
+  android:
+    name: Iterazione Java (non consegna)
+    if: startsWith(github.ref, 'refs/heads/iterazione/android/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - uses: android-actions/setup-android@v4
+      - name: Prepara i file dell'app
+        run: |
+          npm ci
+          npm run android
+      - name: Test Java
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest --no-daemon
+      - name: Limiti
+        if: always()
+        run: echo "Esito preliminare; nessuna verifica APK, packaging o pubblicazione."

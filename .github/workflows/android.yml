@@ -19,11 +19,11 @@ on:
         type: boolean
         default: false
 
-# New commits supersede ordinary PR runs; do not cancel main or publication.
-# Preserve a required evidence run before pushing a superseding revision.
+# Full PR/manual runs are evidence: never supersede them automatically.
+# Serialize main; do not push another release while main is publishing.
 concurrency:
-  group: apk-android-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: apk-android-${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'main' || format('evidence-{0}', github.run_id) }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -74,11 +74,13 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Test browser obbligatori
+      - name: Prepara Chromium per test browser
         run: |
           pip install playwright==1.66.0
           playwright install --with-deps chromium
-          python3 tests/run.py
+
+      - name: Test browser obbligatori
+        run: python3 tests/run.py
 
       - name: Compatibilità PWA e migrazione v63
         run: |
