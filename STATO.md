@@ -16,5 +16,5 @@
 - Revisione indipendente per traguardi e anticipata per alto rischio secondo #96; #95 aperta e in conflitto, confrontare residui prima di eventuale chiusura. #94 chiusa senza merge. Non riclassificare CI storiche.
 
 ## Organizzatore
-- Mandato utente 15/12: riorganizzazione approvata, separata dalla v65; nessuna modifica a #91. Dopo release riconciliare i delta di main, specifiche, note, versione e riferimenti tecnici; solo dopo verificare e unire PR documentale. CI separata da validare senza bypass.
+- Mandato utente 15/12: riorganizzazione approvata, separata dalla v65; nessuna modifica a #91. Dopo release riconciliare i delta di main, specifiche, note, versione e riferimenti tecnici; solo dopo verificare e unire PR documentale. CI separata preparata nel ramo organizzatore/ci-separata-candidato, commit f2ac45d4fd43e13218919ab0d45d1b5ed7831462; procedura e criteri in CI-ORGANIZZAZIONE.md. Non integrare prima della v65.
 - Snapshot di partenza main [694f68b](https://github.com/mr-banana7/verdant-horizons/commit/694f68b469b60a1d44125bd4c87962aa23f82507), candidato v65 [8a4132a](https://github.com/mr-banana7/verdant-horizons/commit/8a4132a484f1acc89f749b3457c9f52fcdac68a4). Le prove e decisioni restano consultabili a questi SHA.

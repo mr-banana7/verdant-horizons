@@ -17,7 +17,7 @@ Utente unico per ora (italiano); possibile uso da parte di altri giocatori. Repo
 - Compila: GitHub Actions `.github/workflows/android.yml` (Node 24, Java 21; esegue `testDebugUnitTest`). Su `main`
   pubblica la release `apk`: `.../releases/latest/download/verdant-horizons.apk`. In locale: `npm ci`, `npm run android`.
 - Versione: alzare insieme `js/version.js`, `package.json`, `android/app/build.gradle` (code e name), `service-worker.js`
-  (CACHE); se non coincidono la build si ferma. Attuale: **64** (pubblicata). Firma: keystore di debug fisso `android/app/verdant-debug.keystore`.
+  (CACHE); se non coincidono la build si ferma. Versione pubblicata e candidato: STATO.md. Firma: keystore di debug fisso `android/app/verdant-debug.keystore`.
 
 ## 2b. Documenti: responsabilità e letture
 | File | Autore | Lettura |
@@ -94,13 +94,13 @@ All'inizio l'utente indica Discussione, Sviluppo, Controllo o Organizzatore; se 
 - Non fermarsi al codice, alla PR o al merge: verificare ogni fase prima di dichiarare la consegna. Se un controllo pre-merge manca o fallisce, non unire; risolvere autonomamente i problemi nei limiti delle regole. Se non è possibile proseguire o la CI è ancora pendente, dichiarare lavoro incompleto, fase, motivo e link; alla ripresa continuare dalla fase mancante senza chiedere nuovi ok. Non dichiarare l'APK disponibile prima della verifica; le note preparate nella PR non equivalgono a una consegna effettiva. L'utente deve solo installare e provare l'aggiornamento pubblicato.
 - Scelte di design nuove: nota "proposta" (fino a circa 10 righe: opzioni, raccomandazione, motivo) e mi avvisa. Non decide da sola.
 - Voce rapida (eccezione alla regola 11): un difetto piccolo l'utente lo scrive in una riga direttamente a Sviluppo, senza specifica. Piccolo = qualcosa di già deciso che non funziona; niente regole, design, testi nuovi, dati salvati o campi FIO non verificati. Se non è piccolo, Sviluppo si ferma e scrive una nota "proposta". A lavoro fatto: nota "consegnata" con "Voce rapida: [riga dell'utente]"; Discussione la registra in coda con un numero quando legge la nota.
-- Il contatore delle note (N1, N2...) non si azzera mai: l'ultimo numero sta in `NOTE-SVILUPPO.md`. A ogni "Addios" cancella le note già lette.
+- Il contatore delle note (N1, N2...) non si azzera mai: l'ultimo numero sta in `NOTE-SVILUPPO.md`. Archivia solo note già recepite e risolte, con rimando immutabile; conserva le note aperte.
 
 **Controllo** (verifiche indipendenti a fine versione, anticipabili per alto rischio):
 - Verifica a fine versione; anticipare per motori/formule, dati/migrazioni, sicurezza, nativo/notifiche o nuovi campi FIO. Non costituisce passaggio obbligatorio fra cicli autorizzati.
 - Legge, misura e propone: coerenza tra coda, note, documenti e codice; i test solo se l'utente li chiede. Distingue ciò che ha misurato da ciò che stima.
 - Non scrive la coda né il codice. Eccezione dichiarata alla regola dell'autore unico: solo su richiesta esplicita dell'utente modifica i documenti di progetto e fa commit di soli documenti, su un ramo suo, dicendo cosa ha cambiato.
-- Lavora su un ramo suo. Commit di soli `*.md`: nessuna build (M34), il ramo lo unisce l'utente, salvo sua autorizzazione esplicita al merge di Controllo. Se il commit tocca altro, mai su `main`.
+- Aggiorna la propria sezione STATO. Lavora su un ramo suo. Commit di soli `*.md`: nessuna build (M34), il ramo lo unisce l'utente, salvo sua autorizzazione esplicita al merge di Controllo. Se il commit tocca altro, mai su `main`.
 - Prima di scrivere rilegge il file dalla repo e controlla la data dell'ultima modifica. L'autore di un file toccato da Controllo lo rilegge prima di riscriverlo.
 
 **Organizzatore** (occasionale, solo workflow):
