@@ -134,6 +134,13 @@ def evaluate(refs, candidate, name):
 def passed(stats):
     return stats["passed"] and stats["renderStateExact"]
 
+def record_case(report, name, stats, redesign):
+    if not passed(stats):
+        if name in redesign.get("cases", {}):
+            report["intentionalDifferences"][name] = redesign["cases"][name]
+        else:
+            report["failures"].append(name)
+
 def negative_policy_tests(registry, plan):
     import copy
     def rejects(fn):
@@ -200,6 +207,14 @@ def negative_policy_tests(registry, plan):
     assert not compare([old_img]*3,new_img)["passed"]
     assert compare([new_img]*3,new_img)["passed"]
     assert not compare([new_img]*3,old_img)["passed"]
+    # PR #96: documented visual mismatches are reported, others still fail.
+    report={"failures":["negativo CSS"],"intentionalDifferences":{}}
+    diff={"passed":False,"renderStateExact":False}
+    record_case(report,"intenzionale",diff,{"cases":{"intenzionale":"redesign"}})
+    record_case(report,"non previsto",diff,{"cases":{"intenzionale":"redesign"}})
+    record_case(report,"parità",diff,{})
+    assert report["failures"]==["negativo CSS","non previsto","parità"]
+    assert report["intentionalDifferences"]=={"intenzionale":"redesign"}
     print("OK M106: riferimento nuovo separato, non approvato/rimosso/autocertificato respinti")
 
 def main():
@@ -296,11 +311,7 @@ def main():
                     stats = evaluate(captures,current,name)
                     stats["reference"] = key
                     report["screens"][name] = stats
-                    if not passed(stats):
-                        if name in redesign.get("cases", {}):
-                            report["intentionalDifferences"][name] = redesign["cases"][name]
-                        else:
-                            report["failures"].append(name)
+                    record_case(report,name,stats,redesign)
                     print(name,key,"render",stats["renderStateExact"],"RGBA",stats["passed"],flush=True)
             assert set(report["screens"]) == set(plan["cases"]), "Casi non confrontati"
             assert not report["failures"], report["failures"]

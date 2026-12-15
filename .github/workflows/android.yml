@@ -114,7 +114,6 @@ jobs:
           python3 -u tests/visual_gate.py --base "$BASE_SHA" "${MODE[@]}"
 
       - name: Copertura casi N95, invarianti e negativo CSS contestuale
-        if: hashFiles('tests/visual-proposal.json') != ''
         run: python3 -u tests/capture_proposal.py --commit HEAD
 
       - uses: actions/upload-artifact@v7

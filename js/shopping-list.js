@@ -66,6 +66,7 @@ export function shoppingList(profile,siteId,now,{productionDays,workerDays,useSt
       weight:finite(u.weight)?quantity*u.weight:null,volume:finite(u.volume)?quantity*u.volume:null,cost:finite(ask)?quantity*ask:null};
   });
   const issues=[...f.issues];
+  if(productionDays>0&&(!base.lines?.length||base.lines.some(l=>l.ordersKnown!==true)))issues.push("Code assenti o incomplete: lista non esaustiva");
   if(rows.some(r=>!Number.isSafeInteger(r.quantity)))return {error:"Quantità oltre il limite numerico rappresentabile: verifica dati e orizzonti."};
   if(snap.productionStatus!==200||snap.productionComplete!==true)issues.push("Perimetro produzione incompleto");
   if(!known||!fresh(base.stores?.[0]?.seenAt,now))issues.push("Scorte locali incomplete o vecchie");
