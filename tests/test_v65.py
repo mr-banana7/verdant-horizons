@@ -71,7 +71,7 @@ with sync_playwright() as pw:
             nav(view);check_header(view)
         # Materiale is reached from Mercati; open a real ticker.
         nav("marketsView")
-        page.locator('#marketsView [data-material]').first.click()
+        page.locator('#marketsView [data-material]:visible').first.click()
         expect(page.locator("#materialView")).to_be_visible()
         check_header("materialView")
     page.set_viewport_size({"width":320,"height":844})

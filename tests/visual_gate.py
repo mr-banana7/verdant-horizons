@@ -177,7 +177,7 @@ def negative_policy_tests(registry, plan):
     proposal["config"]["viewports"][0]["cases"].append({"id":"casoNuovo","view":"dashboardView","state":"prova","steps":[]})
     proposal["approvedCases"].append(extra)
     # Registration alone still runs the old plan.
-    assert policy(extended, plan, new, plan, [REGISTRY]) == new
+    assert policy(extended, plan, registry, plan, [REGISTRY]) == registry
     # Partial activation may not omit the extra approved case.
     rejects(lambda: policy(extended, candidate, extended, plan, [PLAN]))
     rejects(lambda: resolve(extended, candidate, "f"*40))
