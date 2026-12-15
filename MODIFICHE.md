@@ -18,6 +18,7 @@ Ruoli, passaggi di stato (In attesa → Accettate → In corso → Fatte), conse
 Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...]. Decisione: [una riga]. Motivo: [una riga]`
 
 ## In corso
+- M106 [A] Prerequisito v65: controlli grafici riutilizzabili, baseline versionate e approvate per redesign. Passata a Sviluppo 15/12/2026; specifica sotto. Ciclo 1 subordinato a verifica e approvazione.
 - M77 [B] Magazzini in Altro: inventari, capacità peso/volume, filtri e ricerca per base. Passata a Sviluppo v63 il 14/12/2026; specifica sotto. Consegnata v63 (N80), da provare.
 - M78 [B] Piani manuali di carico/scarico parziali per nave e magazzino; scenari condizionali M71. Passata a Sviluppo v63 il 14/12/2026; specifica sotto. Consegnata v63 (N81), da provare. Più depositi: sola anteprima.
 - M80 [B] Riserve minime aggiuntive per materiale/base; persistenti, collegate M81. Passata a Sviluppo v63 il 14/12/2026; specifica sotto. Consegnata v63 (N82), da provare.
@@ -69,30 +70,30 @@ Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...].
 
 ## Accettate (decise, in coda)
 - M88 [A] Interfaccia comune: intestazioni, aggiornamenti contestuali, densità e navigazione; distinzione mercato/azienda. Ciclo 1. Dettagli: STORIA.md, 15/12/2026, M88.
-- M89 [B] Code: filtri, ordini attivi/in attesa, dettagli e criticità per linea. Dipende M88/M69/M71. Ciclo 1. Dettagli: STORIA.md, 15/12/2026, M89.
+- M89 [B] Code: filtri, ordini attivi/in attesa, dettagli e criticità per linea; stesso motore scadenze/avvisi di M69. Dipende M88/M69/M71. Ciclo 1. Dettagli: STORIA.md, 15/12, M89 e precisazioni Controllo.
 - M90 [B] Inventari: quattro schede, griglia adattiva e ripartizione peso/volume; completamento M81 coordinato. Ciclo 2. Dettagli: STORIA.md, 15/12/2026, M90.
 - M91 [A] Inventari di basi, depositi affittati e stive: identificazione FIO verificata, disponibilità locale. Ciclo 2. Dettagli: STORIA.md, 15/12/2026, M91.
-- M92 [A] Lista acquisti per base con orizzonti distinti, costi, capacità e distribuzione su più navi. Dipende M81/M91. Ciclo 2. Dettagli: STORIA.md, 15/12/2026, M92.
+- M92 [A] Lista acquisti: orizzonti distinti sullo stesso motore/ledger; ripartizione navi con peso, volume e unità indivisibili. Dipende M81/M91. Ciclo 2. Dettagli: STORIA.md, 15/12, M92 e precisazioni Controllo.
 - M93 [B] Produzione: griglia due colonne, dettaglio a schede, filtri e ordinamento netto. Ciclo 3. Dettagli: STORIA.md, 15/12/2026, M93.
-- M94 [B] Storico della redditività stimata 7/30/90 giorni per azienda/base; persistenza e backup. Dipende M75. Ciclo 3. Dettagli: STORIA.md, 15/12/2026, M94.
+- M94 [B] Storico stimato 7/30/90 giorni; definire/approvare cadenza, conservazione, deduplica e identità serie prima di sviluppo. Dipende M75. Ciclo 3. Dettagli: STORIA.md, 15/12, M94 e precisazioni Controllo.
 - M95 [B] Mercati: categorie, preferiti, eccedenze, densità e ordinamenti. Ciclo 4. Dettagli: STORIA.md, 15/12/2026, M95.
 - M96 [B] Materiale: schede prezzi, ordini, storico, alert, ricette e comandi APEX. Ciclo 4. Dettagli: STORIA.md, 15/12/2026, M96.
-- M97 [A] Simulatore acquisto/vendita per quantità e profondità ordini, confronto cambi e integrazione M92. Ciclo 4. Dettagli: STORIA.md, 15/12/2026, M97.
+- M97 [A] Simulatore per quantità sull'intera profondità disponibile, indipendente dalle 5 migliori offerte visualizzate; cambi e M92. Ciclo 4. Dettagli: STORIA.md, 15/12, M97 e precisazioni Controllo.
 - M98 [B] Navi: riquadri compatti, ordinamento arrivi, filtri e collegamenti a stive e trasferimenti. Ciclo 5. Dettagli: STORIA.md, 15/12/2026, M98.
 - M99 [B] Strutture: griglia adattiva, filtri, ordinamenti e dettagli. Ciclo 5. Dettagli: STORIA.md, 15/12/2026, M99.
 - M100 [A] Riparazioni: selezione edifici, fabbisogno cumulativo e lista acquisti; dipende M92/M99. Ciclo 5. Dettagli: STORIA.md, 15/12/2026, M100.
 - M101 [B] Altro: menu a due colonne per ambito, preferenze e aggiornamento versione. Ciclo 1. Dettagli: STORIA.md, 15/12/2026, M101.
 - M102 [B] Profili e FIO: schede aziende, collegamento, backup, diagnostica e stati coerenti. Ciclo 6. Dettagli: STORIA.md, 15/12/2026, M102.
-- M103 [B] Notifiche: anticipi indipendenti per code e navi; migrazione delle preferenze. Ciclo 6. Dettagli: STORIA.md, 15/12/2026, M103.
+- M103 [B] Anticipi separati code/navi; migrazione, compatibilità bridge e nativo Android, test JS/Java e prova reale. Ciclo 6. Dettagli: STORIA.md, 15/12, M103 e precisazioni Controllo.
 - M104 [C] Cambi: convertitore in alto, tassi manuali compatti, data modifica e comandi APEX. Ciclo 6. Dettagli: STORIA.md, 15/12/2026, M104.
 - M105 [B] Sospendere accesso a Pianificazione aziendale dal menu senza eliminare dati, scenari o codice. Ciclo 1. Dettagli: STORIA.md, 15/12/2026, M105.
 - M22 [B] Uscite in 2 versioni. Decisione: gruppo 1 = M1-M4; gruppo 2 = M5-M6 (v48; la v47 è solo il pulsante diagnostico, N7-N8), poi M7. Motivo: meno aggiornamenti; M5-M6 leggono campi FIO non verificati e non devono bloccare il resto. M9 uscita a parte (N1). Approvata il 7/12/2026.
 
-- M69 [B] Home operativa: solo code senza lavoro, carenze produttive/lavoratori, alert prezzo separati; selettore azienda. Dipende M70/M71. Revisione approvata 15/12; ciclo 1. Dettagli: STORIA.md, M69 (15/12).
+- M69 [B] Home operativa: code senza lavoro, carenze produttive/lavoratori, alert prezzo separati; selettore azienda. Motore condiviso M49/M71 con M89, soglie M70. Ciclo 1. Dettagli: STORIA.md, M69 (15/12), precisazioni Controllo.
 - M70 [B] Home: tre anticipi indipendenti, default 24h ciascuno, personalizzabili, categorie/preferenze persistenti; indipendenti da notifiche. Revisione approvata 15/12; ciclo 1. Dettagli: STORIA.md, M70 (15/12).
 - M75 [B] Bilancio: Rendimento/Previsioni/Code residue, grafici e linee compatte; dipende M74. Revisione approvata 15/12; ciclo 3. Dettagli: STORIA.md, M75 (15/12).
 
-Roadmap: v64 tecnica chiusa; revisione completa approvata 15/12/2026. Cicli indicativi: 1/v65 M88/M70/M69/M89/M101/M105; 2/v66 M90/M91/M81-N85/M92; 3/v67 M93/M75/M94; 4/v68 M95/M96/M97; 5/v69 M98/M99/M100; 6/v70 M102/M103/M104. Nessun nuovo passaggio a Sviluppo ancora autorizzato. Specifiche e vincoli: STORIA.md, 15/12/2026. Verifiche pregresse invariate; M31 sospesa.
+Roadmap: Controllo approva sei cicli 15/12/2026. Prima v65: M106 in corso, gate grafico da verificare/approvare. Cicli indicativi: 1/v65 M88/M70/M69/M89/M101/M105; 2/v66 M90/M91/M81-N85/M92; 3/v67 M93/M75/M94; 4/v68 M95/M96/M97; 5/v69 M98/M99/M100; 6/v70 M102/M103/M104. Cicli funzionali ancora Accettate, passaggi separati. Specifiche e precisazioni: STORIA.md, 15/12/2026. Verifiche pregresse invariate; M31 sospesa.
 
 ## In pausa (con motivo e cosa la sblocca)
 - M31 [C] Simulatore avanzato di basi (stile PRUNplanner), possibile futuro ciclo; sospeso, non autorizzato. M16 resta valido. M105 nasconde pianificazione attuale senza cancellarla. Dettagli: STORIA.md, 15/12/2026.
@@ -175,3 +176,5 @@ Prima di tutto: i test del browser (si chiedono a Sviluppo) devono dare 30 ok.
 - **M81 [A] Fabbisogni/eccedenze:** usare cronologia M71 con orizzonte esplicito (7 giorni nel provino, configurabile da coordinare con M70), scorte locali, consumi produttivi/lavoratori, rifornimenti e riserva M80; eccedenza solo se prelievo iniziale non causa carenze né violazioni riserva durante l'orizzonte (non semplice saldo finale), distinguere scenari condizionali e dati ignoti, non suggerire vendita certa per assenza da code. Mostrare quantità/carenze/spazio potenzialmente liberabile, integrazione Mercati (eccedenze), Code, Navi, Home, Strutture (materiali riparazioni disponibili) e Bilancio (valore scorte separato). Considerare fabbisogni riparazioni noti come impegni solo se pianificati/espliciti; preservare M58 stock locale. Test carenza intermedia poi rifornimento, riserva, più basi, dati parziali, scenari, assenza doppio conteggio.
 - **M79 [B] Valorizzazione inventario:** quantità × Bid (valore indicativo vendita, non ricavo garantito/profondità) e × Ask (riacquisto) per materiale/base e aggregato senza duplicati; selettore mercato, prezzi mancanti e subtotali parziali espliciti. Grafico ripartizione per fabbisogni produzione/lavoratori/eccedenza secondo M81 senza doppio conto, valore scorte separato dal margine Bilancio, non patrimonio aziendale. Test prezzi assenti, mercati/basi, quantità zero.
 - Precisazioni approvate: Magazzini con due barre peso/volume, valore Bid e riacquisto Ask, ripartizione scorte per destinazione con unità di misura esplicita e categoria ignota se necessario; inventario con fabbisogno, riserva, eccedenza/carenza e dettaglio materiale. Orizzonte iniziale 7 giorni; usare eventi M71, non consumo medio semplificato. Trasferimenti locali condizionali, anteprima capacità prima/dopo, nessuna azione nel gioco. M69 Home rinviata a un ciclo funzionale successivo alla v64. Non dichiarare vendibile una quantità con dati insufficienti.
+
+**M106 [A] — prerequisito grafico v65, 15/12/2026.** Generalizzare acquisizione/confronto/report v64 per riferimenti versionati per vista/stato/viewport/fixture; riferimento di partenza v64, evidenze v63/v64 conservate. Viste invariate: confronto precedente; modifiche intenzionali: nuovi riferimenti solo dopo revisione/approvazione esplicita, elenco e motivazione delle differenze, mai autocertificazione dal candidato. Preservare criterio N91/N92, controlli negativi, evidenze, invarianti numerici e B01–B77; niente maschere/tolleranze arbitrarie/retry fino al verde, nessun gate disattivato. Fatta: v64 invariata, CI verde, prove positive/negative, procedura e limiti documentati, proposta criterio/baseline pronta per Discussione e Controllo. Nessuna funzionalità nuova, nessuna nuova dipendenza; non iniziare ciclo 1 prima della verifica e del passaggio esplicito. Dettagli: STORIA.md, «15/12/2026 — precisazioni di Controllo».
