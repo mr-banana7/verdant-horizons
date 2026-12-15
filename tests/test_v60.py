@@ -46,7 +46,12 @@ with sync_playwright() as p:
         page.wait_for_function("document.getElementById('status').className==='success' && !document.getElementById('update').classList.contains('busy')")
     loaded()
     def nav(view):
-        if view in ("profilesView","bilancioView","planningView","structuresView","notifyView"):
+        # M105: no ordinary navigation; retained manual scenarios are exercised directly.
+        if view=="planningView":
+            assert page.locator('[data-nav="planningView"]').count()==0
+            page.evaluate("async()=>{const {showView}=await import('./js/nav.js');showView('planningView');}")
+            return
+        if view in ("profilesView","bilancioView","structuresView","notifyView"):
             page.click('.tabbar [data-nav="moreView"]'); page.click(f'#moreView [data-nav="{view}"]')
         else: page.click(f'.tabbar [data-nav="{view}"]')
     nav("bilancioView")

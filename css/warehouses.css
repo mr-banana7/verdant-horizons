@@ -6,3 +6,14 @@
 .alloc-production {background:#679cc4}.alloc-workers {background:#bd9360}.alloc-transfer {background:#967ac1}.alloc-reserve {background:#b9b66d}.alloc-excess {background:#69b38e}.alloc-unknown {background:#707985}
 #warehousesView .row, #warehousesView .plan-entry {flex-wrap:wrap;}
 #warehousesView input, #warehousesView select {min-width:0;max-width:100%;}
+
+.inventory-tabs,.inventory-filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0;}
+.inventory-tabs button {min-width:0;white-space:normal;overflow-wrap:anywhere;padding:8px 4px;text-transform:none;}
+.inventory-tabs button.active {background:var(--orange);color:#152237;}
+.inventory-filters label {min-width:0;}
+.inventory-material-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(57px,100%),1fr));gap:5px;}
+.inventory-material-grid .inventory-row {padding:5px;margin:0;}
+.inventory-material-grid summary {display:grid;text-align:center;min-width:0;gap:2px;cursor:pointer;list-style:none;font-size:.81rem;overflow-wrap:anywhere;}
+.inventory-material-grid details[open] {grid-column:1/-1;}
+@media (min-width:450px){.inventory-material-grid {grid-template-columns:repeat(auto-fit,minmax(82px,1fr));}}
+@media (min-width:800px){.inventory-material-grid {grid-template-columns:repeat(auto-fit,minmax(105px,1fr));}}

@@ -259,8 +259,7 @@ function addLine() {
 function renderHome() {
   const p = db.profiles.find((x) => x.name === db.activeProfile);
   $("homeCompany").textContent = db.activeProfile || "Nessuna azienda selezionata";
-  $("homePlanet").textContent = p ? p.planet || "Pianeta non indicato" : "Apri Altro › Profili e importa la tua azienda da FIO.";
-  $("homeBuildings").textContent = p?.buildings ? "Edifici: " + p.buildings : "Edifici non configurati";
+  $("homePlanet").textContent = p ? (p.fioSnapshot?.bases?.map(b=>b.planet).filter(Boolean).join(" · ") || p.planet || "Basi non disponibili") : "Apri Altro › Profili e importa la tua azienda da FIO.";
 }
 
 export function initBalance() {

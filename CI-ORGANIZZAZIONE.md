@@ -1,6 +1,6 @@
 # CI: piano organizzativo approvato (candidato, non ancora attivo)
 
-Base tecnica: [workflow v65 #91](https://github.com/mr-banana7/verdant-horizons/blob/8a4132a484f1acc89f749b3457c9f52fcdac68a4/.github/workflows/android.yml). Candidato effettivo: [workflow a job separati](https://github.com/mr-banana7/verdant-horizons/blob/0379b5174a235f2954a3d7509242ef6ea6d56606/.github/workflows/android.yml), ramo organizzatore/ci-separata-candidato. Non unire il ramo intero: dopo v65 portare solo i due diff YAML sul nuovo main, riconciliando tutte le modifiche successive della #91. Non aprire ora PR tecnica/CI duplicata. Nessun test eseguito sul candidato.
+Base tecnica: [workflow v65 #91](https://github.com/mr-banana7/verdant-horizons/blob/8a4132a484f1acc89f749b3457c9f52fcdac68a4/.github/workflows/android.yml). Candidato effettivo: [workflow a job separati](https://github.com/mr-banana7/verdant-horizons/blob/0379b5174a235f2954a3d7509242ef6ea6d56606/.github/workflows/android.yml), ramo organizzatore/ci-separata-candidato. Non unire il ramo intero: dopo v65 portare solo i due diff YAML sul nuovo main, riconciliando tutte le modifiche successive della #91. v65 consegnata (#98/#99), YAML di main identico alla base tecnica del candidato. Dopo #97 aprire una sola PR tecnica sul main aggiornato. Nessun test eseguito sul candidato.
 
 ## Struttura
 - engines: incremento versione, architettura e motori.

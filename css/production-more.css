@@ -23,3 +23,10 @@
 .more-item span { display: flex; flex-direction: column; font-size: 0.95rem; font-weight: 700; }
 .more-item small { margin: 2px 0 0; font-size: 0.75rem; font-weight: 400; color: var(--note); }
 
+
+/* M101: grouped, two-column Altro menu at phone widths. */
+.more-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.more-grid .more-item { min-width:0; align-items:flex-start; flex-direction:column; gap:4px; padding:9px; font-size:1rem; overflow-wrap:anywhere; }
+.more-grid .more-item span { min-width:0; font-size:.87rem; }
+.more-grid .more-item small { font-size:.72rem; }
+#moreView #appVersion { margin-top:12px; }

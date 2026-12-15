@@ -6,16 +6,16 @@ build e nessun dato inviato altrove. Profili e scenari restano nel browser.
 
 ## Sezioni
 
-Barra in basso con cinque schede; in alto, sempre visibili, l'Exchange scelto, «Aggiorna» e l'età dei prezzi.
+Barra in basso con cinque schede; in alto, titolo, azienda o Exchange e aggiornamento contestuale secondo la vista.
 
 | Scheda | Cosa fa |
 | --- | --- |
-| **Home** | Azienda attiva, prossime scadenze delle code FIO, preferiti con il prezzo e la variazione |
+| **Home** | Azienda attiva, criticità operative per base e alert di prezzo scattati; anticipi configurabili separatamente |
 | **Mercati** | Preferiti e «I miei materiali» in due colonne (produzione, consumi e lavoratori FIO), Bid/Ask con variazioni rispetto all'ultima rilevazione locale del giorno precedente UTC; gli altri con la ricerca |
 | **Scheda materiale** | Si apre toccando qualsiasi codice: prezzi in tutti gli Exchange (ordinati in una valuta se imposti i cambi), ordini 5+5, storico e grafici CXPC, ricette che lo producono/usano, comandi APEX da copiare, ☆ preferito |
 | **Produzione** | Tutte le ricette FIO in righe compatte con il margine all'ora (input all'Ask, output al Bid) |
 | **Code** | Code reali da FIO, filtro base, disponibilità e completamento stimati, avvisi quando un materiale sta per finire |
-| **Altro** | Bilancio automatico FIO, Pianificazione aziendale manuale, Profili e collegamento FIO, Strutture con costo riparazioni stimato, Navi, Notifiche, Cambi (tassi di riferimento), Aggiorna app |
+| **Altro** | Bilancio automatico FIO, Inventari, Profili e collegamento FIO, Strutture, Navi, Preferenze Home, Notifiche, Cambi, Aggiorna app |
 
 ## App Android (APK)
 
@@ -76,6 +76,14 @@ I flussi e i contratti sono documentati in [ARCHITETTURA.md](ARCHITETTURA.md); b
   backup. «Scollega» la cancella. Serve al controllo in background delle code.
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
+
+## Novità della v65
+
+- **M88/M70/M69/M89:** intestazioni contestuali e responsive, Home operativa con tre anticipi indipendenti, Code con eventi e carenze condivisi.
+- **M101/M105:** menu Altro raggruppato; accesso ordinario alla pianificazione manuale sospeso, dati e scenari conservati.
+- **M91/M90:** inventari per base e stiva, depositi non associati separati; quattro schede Inventario, Fabbisogni, Riserve e Trasferimenti. Affitti non classificati senza prova reale FIO.
+- **M81/N85/M92:** spazio potenzialmente liberabile, lista acquisti condizionale con orizzonti distinti e ripartizione intera del carico tra navi; nessun trasferimento automatico.
+- Workflow semplificato (PR #96): controlli obbligatori preservati, confronti visivi mirati; evidenze N94/N95 storiche. Verifiche FIO/Android reali pregresse restano aperte.
 
 ## Novità della v64
 

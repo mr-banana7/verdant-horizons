@@ -159,6 +159,7 @@ function renderMarketList() {
 
 /** Home: favourites with their Bid on the selected Exchange. */
 export function renderHomeWatch() {
+  if (!$("homeWatch")) return; // M69: favourites remain available in material sheets, not Home.
   const fav = favourites();
   const rows = fav.map((t) => market.current.find((r) => r.ticker === t)).filter(Boolean);
   $("homeWatch").innerHTML = !fav.length
@@ -403,6 +404,8 @@ export function autoUpdate() {
   if (age > AUTO_UPDATE_AFTER_MS && navigator.onLine !== false) update();
 }
 
+export const refreshMarket = () => updating ? Promise.resolve(false) : update();
+
 async function update() {
   const button = $("update");
   // While downloading the button stays usable: it cancels, so it can never get stuck.
@@ -417,6 +420,7 @@ async function update() {
   renderFreshness();
   button.innerHTML = '<span aria-hidden="true">✕</span><span class="sr-only">Annulla</span>';
   button.title = "Annulla il download";
+  button.setAttribute("aria-label", "Annulla aggiornamento mercato");
   button.classList.add("busy");
   resetHistory("Aggiornamento dello storico in attesa…");
   $("export").disabled = true;
@@ -487,7 +491,8 @@ async function update() {
     updating = false;
     controller = null;
     button.innerHTML = '<span aria-hidden="true">↻</span><span class="sr-only">Aggiorna</span>';
-    button.title = "Scarica prezzi e ricette FIO";
+    button.title = "Aggiorna mercato";
+    button.setAttribute("aria-label", "Aggiorna mercato");
     button.classList.remove("busy");
     renderFreshness();
   }

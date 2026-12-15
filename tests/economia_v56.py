@@ -76,7 +76,12 @@ with sync_playwright() as p:
     page.wait_for_function("document.getElementById('status').className === 'success'")
     page.wait_for_function("Array.from(document.querySelectorAll('#prodBuilding option')).some(o => o.value === 'BMP')")
     def nav(v):
-        if v in ("profilesView","bilancioView","planningView","shipsView"):
+        # M105: no ordinary navigation; retained manual scenarios are exercised directly.
+        if v=="planningView":
+            assert page.locator('[data-nav="planningView"]').count()==0
+            page.evaluate("async()=>{const {showView}=await import('./js/nav.js');showView('planningView');}")
+            return
+        if v in ("profilesView","bilancioView","shipsView"):
             page.click('.tabbar [data-nav="moreView"]')
             page.click(f'#moreView [data-nav="{v}"]')
         else: page.click(f'.tabbar [data-nav="{v}"]')
@@ -107,7 +112,12 @@ with sync_playwright() as p:
     initial_balance=balance_values()
     # M56 mobile rendering as well as numerical checks below.
     page.set_viewport_size({"width":320,"height":844})
-    for view,sel in [("dashboardView","#homeQueues [data-deadline]"),("plannerView","#fioQueues [data-deadline]")]:
+    # M69 intentionally replaces ordinary Home deadlines with operational warnings.
+    nav("dashboardView")
+    expect(page.locator("#homeQueues")).to_be_visible()
+    assert page.locator("#homeQueues [data-deadline]").count()==0
+    assert page.locator("#homeQueues .operational-warning").evaluate_all("(els)=>els.every(e=>e.getBoundingClientRect().right<=window.innerWidth+1)")
+    for view,sel in [("plannerView","#fioQueues [data-deadline]")]:
         nav(view)
         deadlines=page.locator(sel)
         assert deadlines.count()>0
