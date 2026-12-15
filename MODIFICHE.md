@@ -18,6 +18,7 @@ Ruoli, passaggi di stato (In attesa → Accettate → In corso → Fatte), conse
 Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...]. Decisione: [una riga]. Motivo: [una riga]`
 
 ## In corso
+- M106 [A] Prerequisito v65: controlli grafici riutilizzabili e baseline versionate/approvate. In corso dal 15/12/2026; specifica sotto. Gate da verificare e approvare prima dei cicli 1–2 già autorizzati.
 - M88 [A] Interfaccia comune: intestazioni, aggiornamenti contestuali, densità e navigazione; distinzione mercato/azienda. Ciclo 1. Dettagli: STORIA.md, 15/12/2026, M88. Passata a Sviluppo v65 il 15/12/2026, subordinata a M106; specifica sotto.
 - M70 [B] Home: tre anticipi indipendenti, default 24h ciascuno, personalizzabili, categorie/preferenze persistenti; indipendenti da notifiche. Revisione approvata 15/12; ciclo 1. Dettagli: STORIA.md, M70 (15/12). Passata a Sviluppo v65 il 15/12/2026, subordinata a M106; specifica sotto.
 - M69 [B] Home operativa: code senza lavoro, carenze produttive/lavoratori, alert prezzo separati; selettore azienda. Motore condiviso M49/M71 con M89, soglie M70. Ciclo 1. Dettagli: STORIA.md, M69 (15/12), precisazioni Controllo. Passata a Sviluppo v65 il 15/12/2026, subordinata a M106; specifica sotto.
@@ -27,7 +28,6 @@ Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...].
 - M90 [B] Inventari: quattro schede, griglia adattiva e ripartizione peso/volume; completamento M81 coordinato. Ciclo 2. Dettagli: STORIA.md, 15/12/2026, M90. Passata a Sviluppo v65 il 15/12/2026, subordinata a M106; specifica sotto.
 - M91 [A] Inventari di basi, depositi affittati e stive: identificazione FIO verificata, disponibilità locale. Ciclo 2. Dettagli: STORIA.md, 15/12/2026, M91. Passata a Sviluppo v65 il 15/12/2026, subordinata a M106; specifica sotto.
 - M92 [A] Lista acquisti: orizzonti distinti sullo stesso motore/ledger; ripartizione navi con peso, volume e unità indivisibili. Dipende M81/M91. Ciclo 2. Dettagli: STORIA.md, 15/12, M92 e precisazioni Controllo. Passata a Sviluppo v65 il 15/12/2026, subordinata a M106; specifica sotto.
-- M106 [A] Prerequisito v65: controlli grafici riutilizzabili e baseline versionate/approvate. In corso dal 15/12/2026; specifica sotto. Gate da verificare e approvare prima dei cicli 1–2 già autorizzati.
 - M77 [B] Magazzini in Altro: inventari, capacità peso/volume, filtri e ricerca per base. Passata a Sviluppo v63 il 14/12/2026; specifica sotto. Consegnata v63 (N80), da provare.
 - M78 [B] Piani manuali di carico/scarico parziali per nave e magazzino; scenari condizionali M71. Passata a Sviluppo v63 il 14/12/2026; specifica sotto. Consegnata v63 (N81), da provare. Più depositi: sola anteprima.
 - M80 [B] Riserve minime aggiuntive per materiale/base; persistenti, collegate M81. Passata a Sviluppo v63 il 14/12/2026; specifica sotto. Consegnata v63 (N82), da provare.
