@@ -42,7 +42,7 @@ with sync_playwright() as p:
     expect(page.locator("#warehouseBase option")).to_have_count(3)
     page.select_option("#warehouseBase","A")
     expect(page.locator("#warehouseLoads [role=progressbar]")).to_have_count(2)
-    expect(page.locator("#warehouseItems")).to_contain_text("10,00")
+    expect(page.locator('#warehouseItems [data-ticker="RAT"]')).to_have_attribute("data-amount","10")
     expect(page.locator("#warehouseItems")).not_to_contain_text("Beta")
     page.select_option("#warehouseStore","a")
     page.fill("#warehouseFilter","RAT")
@@ -69,6 +69,7 @@ with sync_playwright() as p:
       if(previewPlans(p,now).results[0].status==='condizionale')throw Error('duplicate after import');
       p.inventoryRevision--;
     }""")
+    page.click('[data-inventory-tab="plans"]') # M90: transfer controls are now on their own tab
     page.select_option("#transferShip","cargo")
     page.select_option("#transferStore",'["A","a"]')
     page.fill("#transferTicker","RAT");page.fill("#transferAmount","2")
@@ -81,6 +82,7 @@ with sync_playwright() as p:
     page.click("#transferCancel")
     page.locator("#transferList [data-plan-remove]").last.click()
     print("OK M78: anteprima due capacità, scenari separati, orario, modifica e sospensione dopo import")
+    page.click('[data-inventory-tab="reserves"]') # M90: reserve controls are now on their own tab
     page.select_option("#reserveBase","")
     page.fill("#reserveTicker","RAT");page.fill("#reserveAmount","3");page.click("#reserveSave")
     page.select_option("#reserveBase","A");page.fill("#reserveAmount","0");page.click("#reserveSave")
@@ -94,6 +96,7 @@ with sync_playwright() as p:
     }""")
     page.reload()
     page.click('.tabbar [data-nav="moreView"]');page.click('#moreView [data-nav="warehousesView"]')
+    page.click('[data-inventory-tab="reserves"]')
     expect(page.locator("#reserveList")).to_contain_text("Globale")
     expect(page.locator("#reserveList")).to_contain_text("0,00")
     print("OK M80: riserva globale, override zero, persistenza e migrazione")

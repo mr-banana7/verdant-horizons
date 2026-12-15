@@ -5,13 +5,22 @@ import { currentView } from "./nav.js";
 import { refreshFromFio } from "./queues.js";
 import { $, escapeHTML as esc, fillSelect, isTicker, money, code } from "./util.js";
 import { inventoryReport, inventoryValues, baseItems, previewPlans, snapshotToken } from "./inventory.js";
+import { inventoryScopes } from "./inventory-scope.js";
 
 const fmt=x=>Number.isFinite(x)?money(x):"N/D";
 const date=t=>Number.isFinite(t)?new Date(t).toLocaleString("it-IT"):"N/D";
 const currency=()=>esc(CURRENCY[market.loadedMarket]||market.loadedMarket||"");
 const tickerButton=t=>'<button type="button" class="tk" data-material="'+esc(t)+'">'+esc(t)+'</button>';
-const link='<button type="button" class="secondary" data-nav="warehousesView">Magazzini · scorte e fabbisogni</button>';
-let editing=null, editingProfile=null, pendingShip=null;
+const link='<button type="button" class="secondary" data-nav="warehousesView">Inventari · scorte e fabbisogni</button>';
+let editing=null, editingProfile=null, pendingShip=null, activeTab="stock";
+function setTab(tab){
+  activeTab=tab;
+  for(const [key,id] of [["stock","inventoryStockPanel"],["needs","inventoryNeedsPanel"],["reserves","warehouseReservesPanel"],["plans","warehousePlansPanel"]])$(id).hidden=key!==tab;
+  $("inventoryScopeFilters").hidden=tab==="reserves"||tab==="plans";
+  $("warehouseTypeRow").hidden=tab!=="stock";
+  $("warehouseStoreRow").hidden=tab!=="stock";
+  for(const b of document.querySelectorAll("[data-inventory-tab]")){b.setAttribute("aria-pressed",String(b.dataset.inventoryTab===tab));b.classList.toggle("active",b.dataset.inventoryTab===tab);}
+}
 const prefs=()=>cleanInventory(activeProfile()?.inventory);
 const bases=()=>activeProfile()?.fioSnapshot?.bases||[];
 const storeOptions=()=>bases().flatMap(b=>(b.stores||[]).filter(s=>s.id&&b.siteId).map(s=>[JSON.stringify([b.siteId,s.id]),(b.planet||"Base")+" · "+(s.name||s.id)]));
@@ -21,12 +30,20 @@ function bar(label,value,cap,unit){
   return '<div class="vh-tile"><div class="mini">'+label+'</div><strong>'+fmt(value)+' / '+fmt(cap)+' '+unit+'</strong><div class="mini">'+(pct===null?"N/D":fmt(pct)+"%"+(pct>100?" · oltre capacità":pct>=75?" · attenzione (75%)":""))+'</div>'+(pct===null?"":'<div class="queue-bar" role="progressbar" aria-label="'+label+'" aria-valuenow="'+Math.min(100,pct)+'" aria-valuemin="0" aria-valuemax="100"><div style="width:'+Math.min(100,pct)+'%"></div></div>')+'</div>';
 }
 const valuesHtml=v=>'<div class="mini">Valore Bid: <b>'+fmt(v.bid)+' '+currency()+'</b>'+(v.bidPartial?' · parziale':'')+' · Riacquisto Ask: <b>'+fmt(v.ask)+' '+currency()+'</b>'+(v.askPartial?' · parziale':'')+'</div>';
-function allocations(rows){
+function allocations(rows,units){
+  const k=$("warehouseDimension").value,unit=k==="weight"?"t":"m³";
   const keys=[["production","Produzione"],["workers","Lavoratori"],["transfer","Carichi pianificati"],["reserve","Riserva"],["excess","Eccedenza potenziale"],["unknown","Ignoto"]];
-  const sums=keys.map(([key,label])=>({key,label,n:rows.reduce((s,r)=>s+r.allocation[key],0)}));
+  let partial=false;
+  const sums=keys.map(([key,label])=>({key,label,n:rows.reduce((s,r)=>{
+    if(!r.allocation[key])return s;
+    const values=units.filter(u=>u.ticker===r.ticker).map(u=>u[k]);
+    if(!values.length||values.some(v=>!Number.isFinite(v)||v<0||v!==values[0])){partial=true;return s;}
+    return s+r.allocation[key]*values[0];
+  },0)}));
   const total=sums.reduce((s,x)=>s+x.n,0);
-  return total>0?'<details class="info"><summary>Ripartizione delle scorte della base (unità)</summary><div class="inventory-stack" role="img" aria-label="Ripartizione quantità in unità">'+sums.filter(x=>x.n>0).map(x=>'<span class="alloc-'+x.key+'" style="width:'+x.n/total*100+'%"></span>').join("")+'</div>'+sums.map(x=>'<div class="mini"><span class="alloc-dot alloc-'+x.key+'"></span> '+x.label+': '+fmt(x.n)+' unità</div>').join("")+'<p class="micro-note">Somma delle unità di materiali diversi, non peso, volume o valore. Assegnazione iniziale minima nello scenario; nessun doppio conteggio.</p></details>':"";
+  return '<details class="info"><summary>Ripartizione per '+(k==="weight"?"peso":"volume")+(partial?' · parziale':'')+'</summary>'+ (total>0?'<div class="inventory-stack" role="img" aria-label="Ripartizione '+unit+'">'+sums.filter(x=>x.n>0).map(x=>'<span class="alloc-'+x.key+'" style="width:'+x.n/total*100+'%"></span>').join("")+'</div>':'')+sums.map(x=>'<div class="mini"><span class="alloc-dot alloc-'+x.key+'"></span> '+x.label+': '+fmt(x.n)+' '+unit+'</div>').join("")+(partial?'<p class="hint">Dimensioni mancanti: subtotale dei materiali noti, non totale della base.</p>':'')+'</details>';
 }
+const compact=n=>Number.isFinite(n)?n.toLocaleString("it-IT",{maximumFractionDigits:8}):"N/D";
 function inventoryItems(items,units,rows,baseScope){
   const q=$("warehouseFilter").value.trim().toLowerCase(),sort=$("warehouseSort").value;
   const byTicker=new Map(rows.map(r=>[r.ticker,r]));
@@ -40,7 +57,7 @@ function inventoryItems(items,units,rows,baseScope){
     return {...x,weight:multiply(u?.weight),volume:multiply(u?.volume),bid:multiply(price(x.ticker,"bid")),ask:multiply(price(x.ticker,"ask")),r:byTicker.get(x.ticker)};
   }).filter(x=>(x.ticker+" "+(market.materials.get(x.ticker)||"")).toLowerCase().includes(q));
   all.sort((a,b)=>sort==="ticker"?a.ticker.localeCompare(b.ticker):(b[sort]??-Infinity)-(a[sort]??-Infinity)||a.ticker.localeCompare(b.ticker));
-  return all.map(x=>'<article class="vh-tile inventory-row"><div>'+tickerButton(x.ticker)+' <b>'+esc(market.materials.get(x.ticker)||"")+'</b> · '+fmt(x.amount)+' unità</div><div class="mini">Peso '+fmt(x.weight)+' t · Volume '+fmt(x.volume)+' m³ · Bid '+fmt(x.bid)+' · Ask '+fmt(x.ask)+' '+currency()+'</div>'+(x.r?'<div class="mini">'+(baseScope?'':'Intera base: ')+'Fabbisogno iniziale + riserva '+fmt(x.r.required)+' · Riserva '+fmt(x.r.reserve)+' · '+(x.r.complete?'Eccedenza potenziale '+fmt(x.r.excess??0):'Eccedenza non determinabile')+' · '+(x.r.complete?'Carenza '+fmt(x.r.shortage):'Carenza stimata/parziale '+fmt(x.r.shortage))+'</div><details class="info"><summary>Dettaglio fabbisogno</summary><div class="mini">Input programmati '+fmt(x.r.production)+' · prelievi prudenziali lavoratori '+fmt(x.r.workers)+' · carichi ipotetici '+fmt(x.r.transfer)+' unità. '+(x.r.first!==null?'Prima violazione stimata '+esc(date(x.r.first)):'Nessuna violazione nella cronologia nota.')+'</div></details>':'')+'</article>').join("")||'<div class="hint">Nessun materiale leggibile o corrispondente alla ricerca.</div>';
+  return '<div class="inventory-material-grid">'+all.map(x=>'<details class="vh-tile inventory-row" data-ticker="'+esc(x.ticker)+'" data-amount="'+esc(String(x.amount))+'"><summary><b>'+esc(x.ticker)+'</b><span>'+compact(x.amount)+'</span></summary><div class="mini">'+esc(market.materials.get(x.ticker)||"Nome N/D")+' · '+tickerButton(x.ticker)+'</div><div class="mini">Peso '+fmt(x.weight)+' t · Volume '+fmt(x.volume)+' m³ · Bid '+fmt(x.bid)+' · Ask '+fmt(x.ask)+' '+currency()+'</div>'+(x.r?'<div class="mini">'+(baseScope?'':'Intera base: ')+'Fabbisogno iniziale + riserva '+fmt(x.r.required)+' · Riserva '+fmt(x.r.reserve)+' · '+(x.r.complete?'Eccedenza potenziale '+fmt(x.r.excess??0):'Eccedenza non determinabile')+' · Carenza '+fmt(x.r.shortage)+'</div>':'')+'</details>').join("")+'</div>'+(all.length?'':'<div class="hint">Nessun materiale leggibile o corrispondente alla ricerca.</div>');
 }
 function renderReserves(p){
   fillSelect($("reserveBase"),[["","Globale (ogni base)"],...bases().filter(b=>b.siteId).map(b=>[b.siteId,b.planet||b.siteId])]);
@@ -74,14 +91,32 @@ function renderWarehouses(){
   const store=chosen?.stores?.find(s=>s.id===$("warehouseStore").value);
   const reports=inventoryReport(p,now,{days:Number($("warehouseDays").value),withPlans:$("warehouseScenario").value==="plans"});
   $("warehouseMeta").textContent=p?.fioSnapshot?"Rilevazioni FIO: ogni magazzino ha un proprio timestamp. "+(reports.some(r=>!r.complete)?"Fabbisogni/eccedenze incompleti: reimporta o verifica i dati.":"Previsione condizionata alla cronologia nota."):"Importa l'azienda da FIO in Profili.";
-  $("warehouseLoads").innerHTML=scope.flatMap(b=>(b.stores||[]).filter(s=>!store||s===store).map(s=>'<article class="recipe-section"><b>'+esc(b.planet||"Base")+' · '+esc(s.name||s.id||"Magazzino")+'</b><div class="mini">Rilevato '+esc(date(s.seenAt))+(Number.isFinite(s.seenAt)&&now-s.seenAt>6*3600e3?' · dato vecchio':'')+(s.siteVerified!==true?' · associazione base non verificata':'')+'</div><div class="inventory-grid">'+bar("Peso",s.weight,s.weightCapacity,"t")+bar("Volume",s.volume,s.volumeCapacity,"m³")+'</div></article>')).join("")||'<div class="hint">Dati per singolo magazzino non disponibili: reimporta FIO.</div>';
-  const items=store?store.items||[]:scope.flatMap(baseItems),complete=store?store.complete===true:scope.length>0&&scope.every(b=>b.stocksKnown&&b.stocksObservationComplete===true);
-  $("warehouseValue").innerHTML=valuesHtml(inventoryValues(items,price,complete));
-  $("warehouseAllocation").innerHTML=reports.filter(r=>scope.includes(r.base)).map(r=>'<div class="mini"><b>'+esc(r.base.planet||"Base")+'</b> · '+(r.complete?'scenario condizionale':'parziale, eccedenze non determinabili')+'</div>'+allocations(r.rows)).join("");
-  $("warehouseItems").innerHTML=reports.filter(r=>scope.includes(r.base)).map(r=>{
-    const b=r.base,units=store?store.units||[]:(b.stores||[]).flatMap(s=>s.units||[]);
-    const rows=inventoryItems(store?store.items||[]:baseItems(b),units,r.rows,!store);
-    return '<section class="recipe-section"><h3>'+esc(b.planet||"Base")+(store?' · '+esc(store.name||store.id):"")+'</h3>'+(scope.length>1?valuesHtml(inventoryValues(baseItems(b),price,b.stocksKnown&&b.stocksObservationComplete===true)):"")+rows+'</section>';
+  const type=$("warehouseType").value;
+  $("warehouseBase").disabled=activeTab==="stock"&&type!=="base"&&type!=="all";
+  $("warehouseStore").disabled=$("warehouseStore").disabled||type!=="base"&&type!=="all";
+  const entries=inventoryScopes(p).filter(e=>{
+    if(type==="rent")return false; // no verified rental type yet
+    if(type==="ship")return e.kind==="ship";
+    if(type==="base")return e.kind==="base"&&scope.some(b=>b.siteId===e.siteId)&&(!store||store.id===e.store.id);
+    return !chosen||e.siteId===chosen.siteId&&(!store||store.id===e.store.id);
+  });
+  const title=e=>e.kind==="ship"?"Stiva "+(e.ship||e.store.id||"N/D")+" · "+(e.place||"luogo N/D"):e.kind==="base"?(e.place||"Base")+" · "+(e.store.name||e.store.id||"Deposito"):"Deposito non associato · "+(e.place||e.store.name||e.store.id||"N/D");
+  const unavailable=type==="rent"?"Affitti: tipo e associazione non verificati su dati reali FIO. I depositi non associati sono in Tutti.":"Nessun inventario verificabile in questo perimetro.";
+  $("warehouseLoads").innerHTML=entries.map(e=>{const s=e.store;return '<article class="recipe-section"><b>'+esc(title(e))+'</b><div class="mini">Rilevato '+esc(date(s.seenAt))+(Number.isFinite(s.seenAt)&&now-s.seenAt>6*3600e3?' · dato vecchio':'')+(e.kind==="unknown"?' · associazione/tipo non verificati; escluso dalla disponibilità produttiva':'')+'</div><div class="inventory-grid">'+bar("Peso",s.weight,s.weightCapacity,"t")+bar("Volume",s.volume,s.volumeCapacity,"m³")+'</div></article>';}).join("")||'<div class="hint">'+unavailable+'</div>';
+  const verified=entries.filter(e=>e.kind!=="unknown"&&!e.ambiguous&&e.store.id);
+  // Aggregate values only for a single verified physical inventory; multiple
+  // stores remain individually valued until shared capacity/disjointness is verified.
+  $("warehouseValue").innerHTML=verified.length===1&&entries.length===1?valuesHtml(inventoryValues(verified[0].store.items||[],price,verified[0].store.complete===true)):'<div class="hint">Valori per deposito sotto; nessun totale aggregato non verificato.</div>';
+  fillSelect($("inventoryExchange"),[...$("exchange").options].map(o=>[o.value,o.textContent]),$("exchange").value);
+  $("warehouseItems").innerHTML=entries.map(e=>{
+    const s=e.store,r=reports.find(r=>e.kind==="base"&&r.base.siteId===e.siteId);
+    return '<section class="recipe-section"><h3>'+esc(title(e))+'</h3>'+valuesHtml(inventoryValues(s.items||[],price,s.complete===true&&e.kind!=="unknown"))+inventoryItems((s.items||[]).filter(x=>isTicker(x.ticker)&&Number.isFinite(x.amount)&&x.amount>=0),s.units||[],r?.rows||[],false)+'</section>';
+  }).join("");
+  const selectedReports=reports.filter(r=>scope.includes(r.base));
+  $("warehouseAllocation").innerHTML=selectedReports.map(r=>'<div class="mini"><b>'+esc(r.base.planet||"Base")+'</b> · '+(r.complete?'scenario condizionale':'parziale, eccedenze non determinabili')+'</div>'+allocations(r.rows,(r.base.stores||[]).flatMap(s=>s.units||[]))).join("");
+  $("warehouseNeeds").innerHTML=selectedReports.map(r=>{
+    const row=x=>'<div class="vh-tile inventory-row"><b>'+esc(x.ticker)+'</b> · scorta '+fmt(x.stock)+' · necessari '+fmt(x.required)+' · mancanti '+fmt(x.shortage)+' · eccedenza '+fmt(x.excess)+'</div>';
+    return '<section class="recipe-section"><h3>'+esc(r.base.planet||"Base")+'</h3><div class="mini">Solo scorte locali; '+(r.complete?'scenario condizionale':'dati incompleti')+'</div><b>Mancanze</b>'+ (r.rows.filter(x=>x.shortage===null||x.shortage>0).map(row).join("")||'<p class="hint">'+(r.complete?'Nessuna mancanza nello scenario.':'Mancanze non determinabili.')+'</p>')+'<b>Eccedenze</b>'+(r.rows.filter(x=>x.complete&&x.excess>0).map(row).join("")||'<p class="hint">Nessuna eccedenza determinabile.</p>')+'</section>';
   }).join("");
   renderReserves(p);renderPlans(p);
 }
@@ -110,7 +145,9 @@ export function initWarehouses(){
   $("transferAt").value=localTime(Date.now()+3600e3);
   $("warehouseRefresh").addEventListener("click",()=>refreshFromFio($("warehouseMeta"),renderWarehouses));
   $("warehouseProfile").addEventListener("change",()=>setActiveProfile($("warehouseProfile").value));
-  for(const id of ["warehouseBase","warehouseStore","warehouseDays","warehouseScenario","warehouseSort"])$(id).addEventListener("change",renderWarehouses);
+  for(const b of document.querySelectorAll("[data-inventory-tab]"))b.addEventListener("click",()=>{setTab(b.dataset.inventoryTab);renderWarehouses();});
+  $("inventoryExchange").addEventListener("change",()=>{$("exchange").value=$("inventoryExchange").value;$("exchange").dispatchEvent(new Event("change"));});
+  for(const id of ["warehouseBase","warehouseStore","warehouseDays","warehouseScenario","warehouseSort","warehouseType","warehouseDimension"])$(id).addEventListener("change",renderWarehouses);
   $("warehouseFilter").addEventListener("input",renderWarehouses);
   $("transferShip").addEventListener("change",()=>renderPlans(activeProfile()));
   $("reserveSave").addEventListener("click",()=>{
@@ -139,7 +176,7 @@ export function initWarehouses(){
     if(remove){v.plans=v.plans.filter(x=>x.id!==remove.dataset.planRemove);editing=null;savePrefs(v);}
   });
   // Capture before the navigation listener: a ship button selects that specific stiva.
-  document.addEventListener("click",e=>{const b=e.target.closest("[data-inventory-ship]");if(b)pendingShip=b.dataset.inventoryShip;},true);
+  document.addEventListener("click",e=>{const b=e.target.closest("[data-inventory-ship]");if(b){pendingShip=b.dataset.inventoryShip;setTab("plans");}},true);
   for(const event of ["profiles","market","view"])on(event,renderIntegration);
-  renderIntegration();
+  setTab("stock");renderIntegration();
 }

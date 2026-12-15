@@ -166,5 +166,15 @@ with sync_playwright() as pw:
     expect(page.locator("#planningView")).to_be_visible()
     expect(page.locator("#dashProfile")).to_be_visible()
     print("OK M105: accesso ordinario sospeso, vista e scenario conservati")
+    nav("warehousesView")
+    expect(page.locator("#vhActiveSection")).to_have_text("Inventari")
+    expect(page.locator(".inventory-tabs button")).to_have_count(4)
+    for key,panel in [("needs","inventoryNeedsPanel"),("reserves","warehouseReservesPanel"),("plans","warehousePlansPanel"),("stock","inventoryStockPanel")]:
+        page.click(f'[data-inventory-tab="{key}"]');expect(page.locator("#"+panel)).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+    page.select_option("#warehouseType","rent");expect(page.locator("#warehouseLoads")).to_contain_text("non verificati")
+    page.select_option("#warehouseType","all");expect(page.locator("#warehouseItems")).to_be_visible()
+    assert not errors,errors
+    print("OK M90/M91: quattro schede, perimetri distinti, affitto non verificato e responsive")
     browser.close()
 server.shutdown()

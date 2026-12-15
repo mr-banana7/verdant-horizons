@@ -200,7 +200,7 @@
           <b>Gestione aziendale</b>
           <div class="more-list more-grid">
             <button type="button" class="secondary more-item" data-nav="bilancioView">▤ <span>Bilancio<small>Previsione economica da FIO</small></span></button>
-            <button type="button" class="secondary more-item" data-nav="warehousesView">▦ <span>Magazzini<small>Scorte, riserve, eccedenze e piani</small></span></button>
+            <button type="button" class="secondary more-item" data-nav="warehousesView">▦ <span>Inventari<small>Scorte, riserve, eccedenze e piani</small></span></button>
             <button type="button" class="secondary more-item" data-nav="shipsView">🚀 <span>Navi<small>Condizione, posizione e volo in corso</small></span></button>
             <button type="button" class="secondary more-item" data-nav="structuresView">⚙ <span>Strutture<small>Condizione, età e riparazioni degli edifici</small></span></button>
           </div>
@@ -226,25 +226,43 @@
       </div>
 
       <!-- Navi (M28) -->
-      <div id="warehousesView" class="none" data-title="Magazzini" data-tab="moreView" data-back="moreView">
+      <div id="warehousesView" class="none" data-title="Inventari" data-tab="moreView" data-back="moreView">
         <section class="panel">
-          <b>Inventari FIO e previsione locale</b>
-          
-          <label>Azienda<select id="warehouseProfile"></select></label>
-          <label>Base<select id="warehouseBase"></select></label>
-          <label>Magazzino<select id="warehouseStore"></select></label>
+          <div class="inventory-tabs" role="group" aria-label="Schede Inventari">
+            <button type="button" class="secondary" data-inventory-tab="stock" aria-pressed="true">Inventario</button>
+            <button type="button" class="secondary" data-inventory-tab="needs" aria-pressed="false">Fabbisogni</button>
+            <button type="button" class="secondary" data-inventory-tab="reserves" aria-pressed="false">Riserve</button>
+            <button type="button" class="secondary" data-inventory-tab="plans" aria-pressed="false">Trasferimenti</button>
+          </div>
+          <div id="warehouseProfileRow" hidden><label>Azienda<select id="warehouseProfile"></select></label></div>
+          <div class="inventory-filters" id="inventoryScopeFilters">
+            <label id="warehouseTypeRow">Tipo<select id="warehouseType"><option value="base">Basi</option><option value="rent">Affitto</option><option value="ship">Stive</option><option value="all">Tutti</option></select></label>
+            <label id="warehouseBaseRow">Base<select id="warehouseBase"></select></label>
+            <label id="warehouseStoreRow">Deposito<select id="warehouseStore"></select></label>
+          </div>
           <div class="mini" id="warehouseMeta"></div>
-          <div id="warehouseLoads"></div>
-          <div id="warehouseValue"></div>
-          <label>Orizzonte (giorni)<select id="warehouseDays"><option value="1">1</option><option value="3">3</option><option value="7" selected>7</option><option value="14">14</option></select></label>
-          <label>Scenario<select id="warehouseScenario"><option value="baseline">Senza piani</option><option value="plans">Con piani condizionali</option></select></label>
-          <label>Cerca materiale<input id="warehouseFilter" type="search" placeholder="Ticker o nome"></label>
-          <label>Ordina per<select id="warehouseSort"><option value="ticker">Ticker</option><option value="amount">Quantità</option><option value="weight">Peso</option><option value="volume">Volume</option><option value="bid">Valore Bid</option><option value="ask">Valore Ask</option></select></label>
-          <div id="warehouseAllocation"></div>
-          <div id="warehouseItems"></div>
+          <div id="inventoryStockPanel">
+            <div id="warehouseLoads"></div>
+            <label>Mercato dei valori<select id="inventoryExchange"></select></label>
+            <div id="warehouseValue"></div>
+            <div class="inventory-filters">
+              <label>Cerca materiale<input id="warehouseFilter" type="search" placeholder="Ticker o nome"></label>
+              <label>Ordina per<select id="warehouseSort"><option value="ticker">Ticker</option><option value="amount">Quantità</option><option value="weight">Peso</option><option value="volume">Volume</option><option value="bid">Valore Bid</option><option value="ask">Valore Ask</option></select></label>
+            </div>
+            <div id="warehouseItems"></div>
+          </div>
+          <div id="inventoryNeedsPanel" hidden>
+            <div class="inventory-filters">
+              <label>Orizzonte (giorni)<select id="warehouseDays"><option value="1">1</option><option value="3">3</option><option value="7" selected>7</option><option value="14">14</option></select></label>
+              <label>Scenario<select id="warehouseScenario"><option value="baseline">Senza piani</option><option value="plans">Con piani condizionali</option></select></label>
+              <label>Ripartizione<select id="warehouseDimension"><option value="weight">Peso</option><option value="volume">Volume</option></select></label>
+            </div>
+            <div id="warehouseAllocation"></div>
+            <div id="warehouseNeeds"></div>
+          </div>
           <p class="micro-note">Valore indicativo al Bid e costo di riacquisto all’Ask del mercato selezionato, non ricavo garantito né patrimonio. Fabbisogni dagli eventi M71 e prelievi prudenziali, non consumo medio. Nessuna vendita automatica.</p>
         </section>
-        <section class="panel" id="warehouseReservesPanel">
+        <section class="panel" id="warehouseReservesPanel" hidden>
           <b>Riserve minime aggiuntive</b>
           <label>Ambito<select id="reserveBase"></select></label>
           <label>Materiale<input id="reserveTicker" maxlength="16" placeholder="RAT"></label>
@@ -253,7 +271,7 @@
           <div id="reserveMessage" class="mini"></div><div id="reserveList"></div>
           <p class="micro-note">La riserva globale vale per ogni base; una riserva locale, anche zero, la sostituisce per quel materiale.</p>
         </section>
-        <section class="panel" id="warehousePlansPanel">
+        <section class="panel" id="warehousePlansPanel" hidden>
           <b>Piani manuali di carico/scarico</b>
           <label>Nave<select id="transferShip"></select></label>
           <label>Base e magazzino<select id="transferStore"></select></label>
