@@ -156,3 +156,25 @@ export function inventoryValues(items,price,complete=true){
   return {bid:bidPartial&&!bidKnown?null:bid,ask:askPartial&&!askKnown?null:ask,bidPartial,askPartial};
 }
 export function baseItems(b){return Object.entries(b?.stocks||{}).filter(([ticker,amount])=>isTicker(ticker)&&nonnegative(amount)).map(([ticker,amount])=>({ticker,amount}));}
+
+/** N85: initially removable stock only. Unit dimensions must agree across observations. */
+export function releasableSpace(report){
+  const units=(report.base.stores||[]).flatMap(s=>s.units||[]);
+  const result={weight:null,volume:null,weightPartial:!report.complete,volumePartial:!report.complete};
+  if(!report.complete)return result;
+  for(const k of ["weight","volume"]){
+    let total=0,known=0,unknown=false;
+    for(const row of report.rows){
+      if(!row.complete){unknown=true;continue;}
+      if(row.excess===null&&row.shortage>0)continue; // known deficit: no initially removable quantity
+      if(!nonnegative(row.excess)){unknown=true;continue;}
+      if(!row.excess)continue;
+      const candidates=units.filter(x=>x.ticker===row.ticker).map(x=>x[k]);
+      if(!candidates.length||candidates.some(v=>!nonnegative(v)||v!==candidates[0])){unknown=true;continue;}
+      total+=row.excess*candidates[0];known++;
+    }
+    result[k]=unknown&&!known?null:total;
+    result[k+"Partial"]=unknown;
+  }
+  return result;
+}

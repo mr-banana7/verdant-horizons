@@ -204,7 +204,11 @@ with sync_playwright() as p:
             if args.negative and name == CONFIG["negativeCase"]:
                 negative = OUT / "negative"
                 negative.mkdir(exist_ok=True)
-                style = page.add_style_tag(content="#exchange { background: #ff00ff !important; border: 3px solid #00ff00 !important; }")
+                selector = CONFIG.get("negativeSelector", "#exchange")
+                target = page.locator(selector)
+                expect(target).to_have_count(1)
+                expect(target).to_be_visible()
+                style = page.add_style_tag(content=selector + " { background: #ff00ff !important; border: 3px solid #00ff00 !important; }")
                 page.wait_for_timeout(150)
                 save_state(page, negative / f"{name}.render.json")
                 page.screenshot(path=str(negative / f"{name}.png"), full_page=True, animations="disabled")

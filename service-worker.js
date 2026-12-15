@@ -1,6 +1,6 @@
 // Network-first for the app's own files, with an offline fallback.
 // FIO requests (another origin) are never intercepted or cached.
-const CACHE = "verdant-horizons-v64";
+const CACHE = "verdant-horizons-v65";
 const STATIC = [
   "./",
   "./index.html",
@@ -9,10 +9,18 @@ const STATIC = [
   "./icon-512.png",
   "./css/style.css",
   "./js/main.js",
+  "./js/context-header.js",
+  "./js/home-preferences.js",
+  "./js/home-settings-view.js",
+  "./js/operational-model.js",
+  "./js/operational-view.js",
   "./js/api.js",
   "./js/balance.js",
   "./js/ledger.js",
   "./js/inventory.js",
+  "./js/inventory-scope.js",
+  "./js/shopping-list.js",
+  "./js/shopping-view.js",
   "./js/warehouses.js",
   "./js/fio.js",
   "./js/fx.js",
@@ -92,17 +100,27 @@ self.addEventListener("activate", (e) => {
   );
 });
 
+// M85: identify the controller, not just the presence of the new cache.
+self.addEventListener("message", (e) => {
+  if (e.data === "verdant-cache-version" && e.ports[0]) e.ports[0].postMessage(CACHE);
+});
+
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== self.location.origin) return;
-  e.respondWith(
-    fetch(e.request)
-      .then((response) => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, copy));
-        }
-        return response;
-      })
-      .catch(() => caches.match(e.request, { ignoreSearch: true })),
-  );
+  e.respondWith((async () => {
+    // Bind reads/writes to this worker's cache. Never mix resources from old versions.
+    const cache = await caches.open(CACHE);
+    try {
+      const response = await fetch(e.request);
+      if (response.ok) {
+        try { await cache.put(e.request, response.clone()); }
+        catch (err) { console.warn("Cache update failed", err); }
+      }
+      return response;
+    } catch (err) {
+      const cached = await cache.match(e.request, { ignoreSearch: true });
+      if (cached) return cached;
+      throw err;
+    }
+  })());
 });

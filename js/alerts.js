@@ -106,16 +106,14 @@ function renderSheet() {
 
 function renderHome() {
   const fired = alerts.filter((a) => a.triggeredAt).sort((a, b) => b.triggeredAt.localeCompare(a.triggeredAt));
-  const armed = alerts.length - fired.length;
   $("homeAlerts").innerHTML =
     fired
-      .slice(0, 5)
       .map(
         (a) =>
           `<button type="button" class="market-row alert-row" data-material="${escapeHTML(a.ticker)}"><span class="mr-name"><b>${escapeHTML(a.ticker)} · ${escapeHTML(a.ex)}</b><small>${escapeHTML(SIDES[a.side].label + " " + SIDES[a.side].text + " " + money(a.value))}</small></span><span class="mr-price"><span>soglia ${money(a.price)}</span><small>${new Date(a.triggeredAt).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}</small></span></button>`,
       )
       .join("") +
-    `<div class="hint">${armed ? armed + (armed === 1 ? " alert attivo" : " alert attivi") + "." : fired.length ? "" : "Nessun alert: impostali dalla scheda di un materiale."}</div>`;
+    (fired.length ? "" : '<div class="hint">Nessun alert di prezzo scattato.</div>');
 }
 
 export function render() {

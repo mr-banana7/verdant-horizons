@@ -22,9 +22,8 @@
   font-weight: 800;
   line-height: 1.2;
   color: #eef5fc;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .back-button:not([hidden]) + .vh-section-name { border-left: 0; padding-left: 2px; }
 .back-button {
@@ -74,3 +73,32 @@
 .lead-grid label { display: flex; align-items: center; gap: 8px; font-weight: 500; }
 .lead-grid input { width: auto; min-height: 0; margin: 0; }
 
+
+/* M88: contextual company selector and independent request status. */
+.header-company { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:8px; margin-top:4px; min-width:0; }
+.header-company select { min-width:0; margin:0; min-height:36px; padding:5px 8px; }
+.app-bar .freshness { white-space:normal; overflow-wrap:anywhere; }
+.company-refresh.busy > span:first-child { display:inline-block; animation:company-spin .9s linear infinite; }
+@keyframes company-spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .company-refresh.busy > span:first-child { animation:none; } }
+
+/* M88: controls never compete for the title's text at narrow widths.
+ * Do not hide overflowing content or reduce the touch targets. */
+.app-bar-row { min-width:0; }
+.app-bar .exchange-chip { min-width:0; }
+@media (max-width: 620px) {
+  /* responsive.css is imported earlier; keep margins paired with body padding. */
+  .app-bar { margin-inline:-10px; padding-inline:10px; }
+  .app-bar-row {
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr) auto;
+    gap:6px 8px;
+  }
+  .app-bar-row > .back-button { grid-column:1; grid-row:1; }
+  .app-bar-row > .vh-section-name { grid-column:2; grid-row:1; font-size:1.12rem; }
+  .app-bar-row > .refresh-button { grid-column:3; grid-row:1; }
+  .app-bar-row:not(:has(.back-button:not([hidden]))) > .vh-section-name { grid-column:1 / 3; }
+  .app-bar-row:not(:has(.refresh-button:not([hidden]))) > .vh-section-name { grid-column-end:4; }
+  .app-bar-row > .exchange-chip { grid-column:1 / -1; grid-row:2; width:100%; max-width:100%; }
+  .header-company select { width:100%; max-width:100%; }
+}

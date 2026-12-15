@@ -14,11 +14,14 @@ import { keystore, hasFioSession, hasSavedKey, rememberKey, takeSessionKey, clea
 export { hasFioSession } from "./fio-session.js";
 
 let busy = false;
+let sessionUser = "";
+export const hasCompanySession = user => !!user && hasFioSession() && sessionUser.toLowerCase() === String(user).toLowerCase();
 
 /** Use the remembered key when the active profile is that FIO user. */
 function useSavedKey() {
   const user = useRememberedKey(activeProfile()?.fioUser);
   if (!user) return;
+  sessionUser = user;
   say(`Chiave FIO salvata su questo telefono (protetta da Android) per ${user}: puoi aggiornare code e scorte senza reinserirla.`, "ok");
 }
 
@@ -32,6 +35,7 @@ function say(message, kind) {
 /** Ends the session. With `forget` it also deletes the key saved on the phone. */
 export async function disconnectFio(forget = false) {
   clearSession();
+  sessionUser = "";
   $("fioSessionKey").value = "";
   $("fioConnectionResults").replaceChildren();
   $("fioRawOut").value = "";
@@ -80,7 +84,9 @@ function resultCard(r) {
 
 /** Take the key from the field (then clear it) or reuse the session one. */
 function takeKey(message) {
-  const key = takeSessionKey($("fioSessionKey").value);
+  const entered = $("fioSessionKey").value;
+  const key = takeSessionKey(entered);
+  if (key && entered.trim()) sessionUser = "";
   if (!key) {
     say(message, "error");
     return null;
@@ -121,6 +127,7 @@ async function testConnection() {
       const auth = await getPrivate("/auth", key);
       if (auth.status !== 200)
         return say(`FIO non ha autenticato la chiave (HTTP ${auth.status}). Controlla la chiave nella pagina Settings FIO.`, "error");
+      sessionUser = user;
       say("Chiave riconosciuta. Leggo soltanto i dati del tuo account FIO…", "ok");
       await rememberKey(user, key, $("fioRemember").checked);
       const results = await readAll(user, key, false);
@@ -200,18 +207,21 @@ async function copyRaw() {
 // ---- Company import ----
 
 /** "Importa azienda da FIO": create or refresh a local profile from FIO bases. */
-export async function importCompany() {
+export async function importCompany({username: requestedUser, contextual = false} = {}) {
   if (busy) return false;
   let done = false;
-  const username = String($("profileFioUser").value || activeProfile()?.fioUser || "").trim();
+  const username = String(requestedUser || $("profileFioUser").value || activeProfile()?.fioUser || "").trim();
+  if (contextual && !hasCompanySession(username)) return false;
   if (!username || username.length > 80) return say("Inserisci soltanto il tuo username di gioco nel campo Username. Non serve creare un profilo.", "error");
-  const key = takeKey("Inserisci la tua chiave API di sola lettura nel campo protetto. Non condividerla in chat.");
+  // Il refresh contestuale usa solo la sessione già associata a questa azienda.
+  const key = contextual ? takeSessionKey("") : takeKey("Inserisci la tua chiave API di sola lettura nel campo protetto. Non condividerla in chat.");
   if (!key) return;
   await withLock(async () => {
     say("FIO: verifico la chiave e recupero i dati del tuo account…");
     try {
       const auth = await getPrivate("/auth", key);
       if (auth.status !== 200) return say(`Chiave FIO non riconosciuta (HTTP ${auth.status}). Non è stato salvato nulla.`, "error");
+      sessionUser = username;
       await rememberKey(username, key, $("fioRemember").checked);
       const results = await readAll(username, key, true);
       const get = (label) => results.find((x) => x.label === label);
@@ -252,6 +262,7 @@ export async function initFio() {
   $("fioRawRoute").addEventListener("change", () => { $("fioRawLineLabel").hidden = $("fioRawRoute").value !== "production"; });
   $("fioDisconnect").addEventListener("click", () => disconnectFio(true));
   $("fioRememberRow").hidden = !keystore;
+  on("company", () => { if (sessionUser && !hasCompanySession(activeProfile()?.fioUser)) { clearSession(); sessionUser = ""; $("fioSessionKey").value = ""; } if (keystore) useSavedKey(); });
   if (!keystore) return;
   await loadSavedKey();
   on("profiles", useSavedKey);

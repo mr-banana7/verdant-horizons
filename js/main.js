@@ -17,6 +17,8 @@ import { initAlerts } from "./alerts.js";
 import { initNotifySettings } from "./notifyView.js";
 import { initUpdates } from "./updates.js";
 import { initBackground } from "./background.js";
+import { initContextHeader } from "./context-header.js";
+import { initHomeSettings } from "./home-settings-view.js";
 
 loadStore();
 initNav(); // restores saved field values before the sections render
@@ -34,6 +36,8 @@ initWarehouses();
 initAlerts();
 initNotifySettings();
 initUpdates();
+initContextHeader();
+initHomeSettings();
 showView("dashboardView");
 
 // Last saved prices and recipes appear immediately; fresh ones are fetched if they are old.

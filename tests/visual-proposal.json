@@ -1,0 +1,263 @@
+{
+  "clock": "2026-11-18T21:30:00+01:00",
+  "negativeCase": "320-dashboardView",
+  "viewports": [
+    {
+      "id": "320",
+      "width": 320,
+      "height": 844,
+      "cases": [
+        {
+          "id": "dashboardView",
+          "view": "dashboardView",
+          "state": "default",
+          "steps": []
+        },
+        {
+          "id": "marketsView",
+          "view": "marketsView",
+          "state": "default",
+          "steps": []
+        },
+        {
+          "id": "productionView",
+          "view": "productionView",
+          "state": "recipe-grn-open",
+          "steps": [
+            {
+              "action": "fill",
+              "selector": "#prodSearch",
+              "value": "GRN"
+            },
+            {
+              "action": "open-details",
+              "selector": "#prodResults .recipe-row"
+            }
+          ]
+        },
+        {
+          "id": "plannerView",
+          "view": "plannerView",
+          "state": "default",
+          "steps": []
+        },
+        {
+          "id": "bilancioView",
+          "view": "bilancioView",
+          "state": "default",
+          "steps": []
+        },
+        {
+          "id": "warehousesView",
+          "view": "warehousesView",
+          "state": "default",
+          "steps": []
+        },
+        {
+          "id": "moreView",
+          "view": "moreView",
+          "state": "default",
+          "steps": []
+        },
+        {
+          "id": "homeSettingsView",
+          "view": "homeSettingsView",
+          "state": "default",
+          "steps": []
+        },
+        {
+          "id": "shipsView",
+          "view": "shipsView",
+          "state": "default",
+          "steps": []
+        },
+        {
+          "id": "structuresView",
+          "view": "structuresView",
+          "state": "default",
+          "steps": []
+        },
+        {
+          "id": "profilesView",
+          "view": "profilesView",
+          "state": "default",
+          "steps": []
+        },
+        {
+          "id": "notifyView",
+          "view": "notifyView",
+          "state": "default",
+          "steps": []
+        },
+        {
+          "id": "fxView",
+          "view": "fxView",
+          "state": "default",
+          "steps": []
+        },
+        {
+          "id": "inventoryNeeds",
+          "view": "warehousesView",
+          "state": "needs",
+          "steps": [
+            {
+              "action": "click",
+              "selector": "[data-inventory-tab=\"needs\"]"
+            }
+          ]
+        },
+        {
+          "id": "inventoryReserves",
+          "view": "warehousesView",
+          "state": "reserves",
+          "steps": [
+            {
+              "action": "click",
+              "selector": "[data-inventory-tab=\"reserves\"]"
+            }
+          ]
+        },
+        {
+          "id": "inventoryPlans",
+          "view": "warehousesView",
+          "state": "plans",
+          "steps": [
+            {
+              "action": "click",
+              "selector": "[data-inventory-tab=\"plans\"]"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "1280",
+      "width": 1280,
+      "height": 900,
+      "cases": [
+        {
+          "id": "dashboardView",
+          "view": "dashboardView",
+          "state": "default",
+          "steps": []
+        },
+        {
+          "id": "marketsView",
+          "view": "marketsView",
+          "state": "default",
+          "steps": []
+        },
+        {
+          "id": "productionView",
+          "view": "productionView",
+          "state": "recipe-grn-open",
+          "steps": [
+            {
+              "action": "fill",
+              "selector": "#prodSearch",
+              "value": "GRN"
+            },
+            {
+              "action": "open-details",
+              "selector": "#prodResults .recipe-row"
+            }
+          ]
+        },
+        {
+          "id": "plannerView",
+          "view": "plannerView",
+          "state": "default",
+          "steps": []
+        },
+        {
+          "id": "bilancioView",
+          "view": "bilancioView",
+          "state": "default",
+          "steps": []
+        },
+        {
+          "id": "warehousesView",
+          "view": "warehousesView",
+          "state": "default",
+          "steps": []
+        },
+        {
+          "id": "moreView",
+          "view": "moreView",
+          "state": "default",
+          "steps": []
+        },
+        {
+          "id": "homeSettingsView",
+          "view": "homeSettingsView",
+          "state": "default",
+          "steps": []
+        },
+        {
+          "id": "shipsView",
+          "view": "shipsView",
+          "state": "default",
+          "steps": []
+        },
+        {
+          "id": "structuresView",
+          "view": "structuresView",
+          "state": "default",
+          "steps": []
+        },
+        {
+          "id": "profilesView",
+          "view": "profilesView",
+          "state": "default",
+          "steps": []
+        },
+        {
+          "id": "notifyView",
+          "view": "notifyView",
+          "state": "default",
+          "steps": []
+        },
+        {
+          "id": "fxView",
+          "view": "fxView",
+          "state": "default",
+          "steps": []
+        },
+        {
+          "id": "inventoryNeeds",
+          "view": "warehousesView",
+          "state": "needs",
+          "steps": [
+            {
+              "action": "click",
+              "selector": "[data-inventory-tab=\"needs\"]"
+            }
+          ]
+        },
+        {
+          "id": "inventoryReserves",
+          "view": "warehousesView",
+          "state": "reserves",
+          "steps": [
+            {
+              "action": "click",
+              "selector": "[data-inventory-tab=\"reserves\"]"
+            }
+          ]
+        },
+        {
+          "id": "inventoryPlans",
+          "view": "warehousesView",
+          "state": "plans",
+          "steps": [
+            {
+              "action": "click",
+              "selector": "[data-inventory-tab=\"plans\"]"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "negativeSelector": "#homeFioRefresh"
+}

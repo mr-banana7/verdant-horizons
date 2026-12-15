@@ -20,9 +20,18 @@
         <button id="viewBack" class="back-button" type="button" hidden aria-label="Indietro">‹</button>
         <h1 id="vhActiveSection" class="vh-section-name" aria-live="polite">Home</h1>
         <select id="exchange" class="exchange-chip" aria-label="Exchange"><option value="">Exchange</option></select>
-        <button id="update" class="refresh-button" title="Scarica prezzi e ricette FIO"><span aria-hidden="true">↻</span><span class="sr-only">Aggiorna</span></button>
+        <button id="update" class="refresh-button" title="Aggiorna mercato" aria-label="Aggiorna mercato"><span aria-hidden="true">↻</span><span class="sr-only">Aggiorna</span></button>
+        <button id="homeFioRefresh" type="button" class="refresh-button company-refresh" hidden aria-label="Aggiorna azienda" title="Aggiorna azienda"><span aria-hidden="true">↻</span><span class="sr-only">Aggiorna azienda</span></button>
+        <button id="fioQueuesRefresh" type="button" class="refresh-button company-refresh" hidden aria-label="Aggiorna azienda" title="Aggiorna azienda"><span aria-hidden="true">↻</span><span class="sr-only">Aggiorna azienda</span></button>
+        <button id="warehouseRefresh" type="button" class="refresh-button company-refresh" hidden aria-label="Aggiorna azienda" title="Aggiorna azienda"><span aria-hidden="true">↻</span><span class="sr-only">Aggiorna azienda</span></button>
+        <button id="shipsFioRefresh" type="button" class="refresh-button company-refresh" hidden aria-label="Aggiorna azienda" title="Aggiorna azienda"><span aria-hidden="true">↻</span><span class="sr-only">Aggiorna azienda</span></button>
+        <button id="contextBothRefresh" type="button" class="refresh-button company-refresh" hidden aria-label="Aggiorna tutto" title="Aggiorna tutto"><span aria-hidden="true">↻</span><span class="sr-only">Aggiorna tutto</span></button>
+      </div>
+      <div id="headerCompanyRow" class="header-company" hidden>
+        <label for="headerCompany">Azienda</label><select id="headerCompany" aria-label="Azienda"></select>
       </div>
       <div id="freshness" class="freshness" role="status">Prezzi non ancora scaricati.</div>
+      <div id="companyFreshness" class="freshness" role="status" hidden></div>
     </header>
 
     <main>
@@ -42,20 +51,14 @@
             </div>
             <span class="home-symbol" aria-hidden="true">▣</span>
           </div>
-          <div id="homeBuildings" class="hint">Edifici non configurati</div>
         </section>
         <section class="panel">
-          <div class="panel-title"><b>Prossime scadenze</b><button id="homeFioRefresh" type="button" class="small-button">Aggiorna da FIO</button></div>
-          <div id="homeInventory" class="mini"></div>
+          <div class="panel-title"><b>Criticità operative</b><button type="button" class="small-button secondary" data-nav="homeSettingsView">Preferenze</button></div>
           <div id="homeQueues" class="home-detail">Importa l'azienda da FIO per vedere le code.</div>
         </section>
         <section class="panel">
           <div class="panel-title"><b>Alert di prezzo</b></div>
           <div id="homeAlerts" class="watch-list"></div>
-        </section>
-        <section class="panel">
-          <div class="panel-title"><b>Preferiti</b><button type="button" class="small-button secondary" data-nav="marketsView">Mercati</button></div>
-          <div id="homeWatch" class="watch-list">Aggiungi materiali ai preferiti con ☆ nella loro scheda.</div>
         </section>
       </div>
 
@@ -184,31 +187,35 @@
 
       <div id="plannerView" class="none" data-title="Code" data-tab="plannerView">
           <section id="fioQueuesPanel" class="panel">
-            <div class="row fio-queue-actions">
-              <button id="fioQueuesRefresh" type="button">Aggiorna da FIO</button>
-            </div>
             <b>Code reali da FIO</b>
             <label>Base<select id="queueBase"></select></label>
             <div id="fioQueuesMeta" class="hint">Importa l'azienda da FIO in Profili per vedere code e scorte reali.</div>
-            <div id="queueInventory" class="mini"></div>
             <div id="fioQueues" class="plan-list"></div>
           </section>
       </div>
 
       <!-- Altro -->
       <div id="moreView" class="none" data-title="Altro" data-tab="moreView">
-        <section class="panel more-list">
-          <button type="button" class="secondary more-item" data-nav="bilancioView">▤ <span>Bilancio<small>Previsione economica da FIO</small></span></button>
-          <button type="button" class="secondary more-item" data-nav="planningView">▧ <span>Pianificazione aziendale<small>Scenario economico manuale</small></span></button>
-          <button type="button" class="secondary more-item" data-nav="profilesView">▣ <span>Profili e FIO<small>Azienda, collegamento FIO, backup</small></span></button>
-          <button type="button" class="secondary more-item" data-nav="warehousesView">▦ <span>Magazzini<small>Scorte, riserve, eccedenze e piani</small></span></button>
-          <button type="button" class="secondary more-item" data-nav="shipsView">🚀 <span>Navi<small>Condizione, posizione e volo in corso</small></span></button>
-          <button type="button" class="secondary more-item" data-nav="structuresView">⚙ <span>Strutture<small>Condizione, età e riparazioni degli edifici</small></span></button>
-          <button type="button" class="secondary more-item" data-nav="notifyView">🔔 <span>Notifiche<small>Code in scadenza e alert di prezzo</small></span></button>
-          <button type="button" class="secondary more-item" data-nav="fxView">⇄ <span>Cambi<small>Tassi tra valute per confrontare gli Exchange</small></span></button>
-          <button type="button" id="vhRefreshApp" class="secondary more-item">↻ <span><b id="updateTitle">Aggiorna app</b><small id="updateStatus">Scarica l'ultima versione</small></span></button>
+        <section class="panel">
+          <b>Gestione aziendale</b>
+          <div class="more-list more-grid">
+            <button type="button" class="secondary more-item" data-nav="bilancioView">▤ <span>Bilancio<small>Previsione economica da FIO</small></span></button>
+            <button type="button" class="secondary more-item" data-nav="warehousesView">▦ <span>Inventari<small>Scorte, riserve, eccedenze e piani</small></span></button>
+            <button type="button" class="secondary more-item" data-nav="shipsView">🚀 <span>Navi<small>Condizione, posizione e volo in corso</small></span></button>
+            <button type="button" class="secondary more-item" data-nav="structuresView">⚙ <span>Strutture<small>Condizione, età e riparazioni degli edifici</small></span></button>
+          </div>
         </section>
         <section class="panel">
+          <b>Impostazioni e strumenti</b>
+          <div class="more-list more-grid">
+            <button type="button" class="secondary more-item" data-nav="profilesView">▣ <span>Profili e FIO<small>Azienda, collegamento FIO, backup</small></span></button>
+            <button type="button" class="secondary more-item" data-nav="homeSettingsView">⌂ <span>Preferenze Home<small>Anticipi e categorie operative</small></span></button>
+            <button type="button" class="secondary more-item" data-nav="notifyView">🔔 <span>Notifiche<small>Code in scadenza e alert di prezzo</small></span></button>
+            <button type="button" class="secondary more-item" data-nav="fxView">⇄ <span>Cambi<small>Tassi tra valute per confrontare gli Exchange</small></span></button>
+          </div>
+        </section>
+        <section class="panel">
+          <button type="button" id="vhRefreshApp" class="secondary more-item">↻ <span><b id="updateTitle">Aggiorna app</b><small id="updateStatus">Scarica l'ultima versione</small></span></button>
           <b id="appVersion">Verdant Horizons</b>
           <p class="micro-note">
             Fonte: <a href="https://doc.fnar.net/" target="_blank" rel="noopener">FIO</a>. «Scaricato» indica l’ora della
@@ -219,25 +226,53 @@
       </div>
 
       <!-- Navi (M28) -->
-      <div id="warehousesView" class="none" data-title="Magazzini" data-tab="moreView" data-back="moreView">
+      <div id="warehousesView" class="none" data-title="Inventari" data-tab="moreView" data-back="moreView">
         <section class="panel">
-          <b>Inventari FIO e previsione locale</b>
-          <button type="button" id="warehouseRefresh">Aggiorna da FIO</button>
-          <label>Azienda<select id="warehouseProfile"></select></label>
-          <label>Base<select id="warehouseBase"></select></label>
-          <label>Magazzino<select id="warehouseStore"></select></label>
+          <div class="inventory-tabs" role="group" aria-label="Schede Inventari">
+            <button type="button" class="secondary" data-inventory-tab="stock" aria-pressed="true">Inventario</button>
+            <button type="button" class="secondary" data-inventory-tab="needs" aria-pressed="false">Fabbisogni</button>
+            <button type="button" class="secondary" data-inventory-tab="reserves" aria-pressed="false">Riserve</button>
+            <button type="button" class="secondary" data-inventory-tab="plans" aria-pressed="false">Trasferimenti</button>
+          </div>
+          <div id="warehouseProfileRow" hidden><label>Azienda<select id="warehouseProfile"></select></label></div>
+          <div class="inventory-filters" id="inventoryScopeFilters">
+            <label id="warehouseTypeRow">Tipo<select id="warehouseType"><option value="base">Basi</option><option value="rent">Affitto</option><option value="ship">Stive</option><option value="all">Tutti</option></select></label>
+            <label id="warehouseBaseRow">Base<select id="warehouseBase"></select></label>
+            <label id="warehouseStoreRow">Deposito<select id="warehouseStore"></select></label>
+          </div>
           <div class="mini" id="warehouseMeta"></div>
-          <div id="warehouseLoads"></div>
-          <div id="warehouseValue"></div>
-          <label>Orizzonte (giorni)<select id="warehouseDays"><option value="1">1</option><option value="3">3</option><option value="7" selected>7</option><option value="14">14</option></select></label>
-          <label>Scenario<select id="warehouseScenario"><option value="baseline">Senza piani</option><option value="plans">Con piani condizionali</option></select></label>
-          <label>Cerca materiale<input id="warehouseFilter" type="search" placeholder="Ticker o nome"></label>
-          <label>Ordina per<select id="warehouseSort"><option value="ticker">Ticker</option><option value="amount">Quantità</option><option value="weight">Peso</option><option value="volume">Volume</option><option value="bid">Valore Bid</option><option value="ask">Valore Ask</option></select></label>
-          <div id="warehouseAllocation"></div>
-          <div id="warehouseItems"></div>
+          <div id="inventoryStockPanel">
+            <div id="warehouseLoads"></div>
+            <label>Mercato dei valori<select id="inventoryExchange"></select></label>
+            <div id="warehouseValue"></div>
+            <div class="inventory-filters">
+              <label>Cerca materiale<input id="warehouseFilter" type="search" placeholder="Ticker o nome"></label>
+              <label>Ordina per<select id="warehouseSort"><option value="ticker">Ticker</option><option value="amount">Quantità</option><option value="weight">Peso</option><option value="volume">Volume</option><option value="bid">Valore Bid</option><option value="ask">Valore Ask</option></select></label>
+            </div>
+            <div id="warehouseItems"></div>
+          </div>
+          <div id="inventoryNeedsPanel" hidden>
+            <div class="inventory-filters">
+              <label>Orizzonte (giorni)<select id="warehouseDays"><option value="1">1</option><option value="3">3</option><option value="7" selected>7</option><option value="14">14</option></select></label>
+              <label>Scenario<select id="warehouseScenario"><option value="baseline">Senza piani</option><option value="plans">Con piani condizionali</option></select></label>
+              <label>Ripartizione<select id="warehouseDimension"><option value="weight">Peso</option><option value="volume">Volume</option></select></label>
+            </div>
+            <div id="warehouseAllocation"></div>
+            <div id="warehouseNeeds"></div>
+            <section class="panel">
+              <b>Lista acquisti per base</b>
+              <div class="inventory-filters"><label>Produzione (giorni)<input id="shoppingProduction" type="number" min="0" max="14" step="1" value="7"></label><label>Lavoratori (giorni)<input id="shoppingWorkers" type="number" min="0" max="14" step="1" value="7"></label></div>
+              <label>Scorte<select id="shoppingStock"><option value="local">Considera scorte locali</option><option value="none">Non considerare scorte locali</option></select></label>
+              <label>Mercato Ask<select id="shoppingExchange"></select></label>
+              <div id="shoppingShips"></div><button id="shoppingCalculate" type="button">Calcola lista</button>
+              <div id="shoppingResult" role="status" class="mini"></div>
+              <label>Lista copiabile<textarea id="shoppingText" rows="5" readonly></textarea></label>
+              <button id="shoppingCopy" type="button" class="secondary">Copia lista</button><span id="shoppingMessage" class="hint" role="status"></span>
+            </section>
+          </div>
           <p class="micro-note">Valore indicativo al Bid e costo di riacquisto all’Ask del mercato selezionato, non ricavo garantito né patrimonio. Fabbisogni dagli eventi M71 e prelievi prudenziali, non consumo medio. Nessuna vendita automatica.</p>
         </section>
-        <section class="panel" id="warehouseReservesPanel">
+        <section class="panel" id="warehouseReservesPanel" hidden>
           <b>Riserve minime aggiuntive</b>
           <label>Ambito<select id="reserveBase"></select></label>
           <label>Materiale<input id="reserveTicker" maxlength="16" placeholder="RAT"></label>
@@ -246,7 +281,7 @@
           <div id="reserveMessage" class="mini"></div><div id="reserveList"></div>
           <p class="micro-note">La riserva globale vale per ogni base; una riserva locale, anche zero, la sostituisce per quel materiale.</p>
         </section>
-        <section class="panel" id="warehousePlansPanel">
+        <section class="panel" id="warehousePlansPanel" hidden>
           <b>Piani manuali di carico/scarico</b>
           <label>Nave<select id="transferShip"></select></label>
           <label>Base e magazzino<select id="transferStore"></select></label>
@@ -263,7 +298,7 @@
       <div id="shipsView" class="none" data-title="Navi" data-tab="moreView" data-back="moreView">
         <section class="panel">
           <div class="row fio-queue-actions">
-            <button id="shipsFioRefresh" type="button">Aggiorna da FIO</button>
+            
           </div>
           <div id="shipsMeta" class="hint"></div>
           <div id="shipsResults"></div>
@@ -451,6 +486,24 @@
       </div>
 
       <!-- Notifiche -->
+      <div id="homeSettingsView" class="none" data-title="Preferenze Home" data-tab="moreView" data-back="moreView">
+        <section class="panel">
+          <b id="homeSettingsCompany"></b>
+          <label>Ambito<select id="homeSettingsBase"></select></label>
+          <label id="homeSettingsInheritRow" hidden><input type="checkbox" id="homeSettingsInherit" style="width:auto;min-height:0;margin:0"> Usa le impostazioni dell'azienda</label>
+          <fieldset id="homeSettingsFields" style="min-width:0;border:0;padding:0;margin:8px 0">
+            <div class="panel"><label><input id="homeIdleEnabled" type="checkbox" checked style="width:auto;min-height:0;margin:0"> Produzione senza lavoro</label><label>Anticipo (ore)<input id="homeIdleHours" type="number" min="0" step="any" value="24" inputmode="decimal"></label></div>
+            <div class="panel"><label><input id="homeProductionEnabled" type="checkbox" checked style="width:auto;min-height:0;margin:0"> Materiali mancanti per avvio</label><label>Anticipo (ore)<input id="homeProductionHours" type="number" min="0" step="any" value="24" inputmode="decimal"></label></div>
+            <div class="panel"><label><input id="homeWorkersEnabled" type="checkbox" checked style="width:auto;min-height:0;margin:0"> Scorte dei lavoratori</label><label>Anticipo (ore)<input id="homeWorkersHours" type="number" min="0" step="any" value="24" inputmode="decimal"></label></div>
+            <label><input id="homeEssential" type="checkbox" checked style="width:auto;min-height:0;margin:0"> Beni essenziali</label>
+            <label><input id="homeLuxury" type="checkbox" checked style="width:auto;min-height:0;margin:0"> Beni di lusso</label>
+          </fieldset>
+          <div class="row"><button id="homeSettingsSave" type="button">Salva</button><button id="homeSettingsReset" class="secondary" type="button">Ripristina predefiniti</button></div>
+          <div id="homeSettingsMessage" class="hint" role="status"></div>
+          <p class="micro-note">Tre anticipi indipendenti, inizialmente 24 ore. Non modificano le notifiche Android. Per una base, Ripristina torna alle impostazioni dell'azienda.</p>
+        </section>
+      </div>
+
       <div id="notifyView" class="none" data-title="Notifiche" data-tab="moreView" data-back="moreView">
         <section class="panel">
           <div id="notifyStatus" class="muted-box">Verifica delle notifiche…</div>

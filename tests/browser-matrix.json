@@ -1,6 +1,6 @@
 {
   "baseline": "8b9ce59c3e7e5720e2cfb529c2168e364fc24161",
-  "total": 77,
+  "total": 87,
   "fixturesBlob": "9d91ddf1915dc270ee225567f17f02e97f071b95",
   "domains": [
     {
@@ -169,6 +169,27 @@
             "B75",
             "B76",
             "B77"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "v65: intestazioni e preferenze Home",
+      "files": [
+        {
+          "file": "test_v65.py",
+          "count": 10,
+          "checks": [
+            "B78",
+            "B84",
+            "B79",
+            "B80",
+            "B81",
+            "B85",
+            "B82",
+            "B83",
+            "B86",
+            "B87"
           ]
         }
       ]

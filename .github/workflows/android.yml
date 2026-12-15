@@ -13,6 +13,11 @@ on:
     paths-ignore:
       - "**.md"
   workflow_dispatch:
+    inputs:
+      exact_visual:
+        description: 'Richiedi parità grafica esatta sul piano storico (verifica mirata)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write # to publish the APK as a release on main
@@ -80,19 +85,6 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Gate grafico permanente M106
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
-        run: python3 -u tests/visual_gate.py --base "$BASE_SHA"
-
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: visual-evidence
-          path: visual-evidence/
-          if-no-files-found: warn
-          retention-days: 90
-
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -102,6 +94,37 @@ jobs:
         run: |
           python3 tests/check_architecture.py
           node --test tests/engines.test.mjs
+
+      - name: Compatibilità PWA e migrazione v63
+        run: |
+          mkdir -p "$RUNNER_TEMP/compat-v63"
+          git archive 8b9ce59c3e7e5720e2cfb529c2168e364fc24161 | tar -x -C "$RUNNER_TEMP/compat-v63"
+          python3 tests/compatibility_modularization.py "$RUNNER_TEMP/compat-v63"
+
+      - name: Invarianti M83, negativi e confronto visivo mirato
+        id: visual-gate
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+          EXACT_VISUAL: ${{ inputs.exact_visual || false }}
+        run: |
+          MODE=()
+          if [ "$EXACT_VISUAL" != "true" ] && [ -f tests/visual-redesign.json ] && [ "$(node -p 'parseInt(require("./package.json").version,10)')" = "$(node -p 'require("./tests/visual-redesign.json").version')" ]; then
+            MODE+=(--redesign-report)
+          fi
+          python3 -u tests/visual_gate.py --base "$BASE_SHA" "${MODE[@]}"
+
+      - name: Copertura casi N95, invarianti e negativo CSS contestuale
+        run: python3 -u tests/capture_proposal.py --commit HEAD
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: visual-evidence
+          path: |
+            visual-evidence/
+            visual-proposal-evidence/
+          if-no-files-found: warn
+          retention-days: 90
 
       - uses: actions/setup-java@v6
         with:
