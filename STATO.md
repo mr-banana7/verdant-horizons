@@ -7,7 +7,7 @@
 - N106 ultimo numero; N96–N106 consegne v65 da recepire. M91 parziale: affitti FIO non verificati, STORE non associati isolati; nessuna disponibilità produttiva presunta. v66/v67 non autorizzate. Sviluppo chiuso con #99.
 
 ## Discussione
-- Coda MODIFICHE, specifiche in SPECIFICHE-IN-CORSO; ricevuta N95, N96–N106 da leggere; N94/N95 proposte storiche, non consegne (testo N93–N95 nel link di archivio in NOTE). Nessuna promozione di stato effettuata dall'Organizzatore.
+- 16/12: ricevute N96–N106 registrate in MODIFICHE; v65 consegnata, da provare, M91 parziale. N106 evidenze comuni, controllo applicativo indipendente pendente secondo la nota. N94/N95 proposte storiche, non consegne. Nessuna voce chiusa; v66/v67 accettate, non autorizzate.
 - Prove reali v65 e pregresse aperte; M50/M61, notifiche M29/M67, M57–M59, M81/N85 da provare, M91 parziale. Dettagli nelle note, coda e RIFERIMENTI-TECNICI.
 
 ## Controllo
