@@ -13,6 +13,8 @@
 ## Controllo
 - Controllo indipendente finale v65 pendente; anticipare alto rischio secondo #96. #95 aperta e in conflitto, confrontare residui prima di eventuale chiusura; #94 chiusa senza merge. Non riclassificare CI storiche.
 
+- 16/12: review indipendente [#100](https://github.com/mr-banana7/verdant-horizons/pull/100#pullrequestreview-6379500022) su 9a8fd80: gate conservati nel diff, CI HEAD in corso al controllo; non pronta al merge per verifica end-to-end del rollback e recupero/rerun interrotto. Correzioni e prove mirate richieste; required checks non verificabili (403). Nessuna modifica applicativa o release; controllo finale v65 separato.
+
 ## Organizzatore
 - Mandato 15/12: #97 riconciliata con #98/#99, note N96–N106 conservate. CI candidata sul ramo organizzatore/ci-separata-candidato, commit 0379b5174a235f2954a3d7509242ef6ea6d56606. Workflow v65 invariato rispetto alla base tecnica candidata. Dopo merge documentale, PR tecnica separata: validare sintassi, percorsi e pubblicazione simulata secondo CI-ORGANIZZAZIONE.md. Nessun gate rimosso; nessuna nuova versione applicativa.
 - Snapshot di partenza [694f68b](https://github.com/mr-banana7/verdant-horizons/commit/694f68b469b60a1d44125bd4c87962aa23f82507), consegna/chiusura [b4a25e1](https://github.com/mr-banana7/verdant-horizons/commit/b4a25e1fe7602f8e3978c6f0ee9738c79985fbf7). Storico immutabile.
