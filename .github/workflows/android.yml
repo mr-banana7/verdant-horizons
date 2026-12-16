@@ -288,13 +288,35 @@ jobs:
           mkdir -p verified-release
           gh release download "$TAG" --pattern "$APK" --dir verified-release
           cmp "$APK" "verified-release/$APK"
+          PREVIOUS_TAG=""
+          PROMOTION_ATTEMPTED=false
+          rollback_latest() {
+            status=$?
+            trap - EXIT
+            if [ "$status" -ne 0 ] && [ "$PROMOTION_ATTEMPTED" = true ] && [ -n "$PREVIOUS_TAG" ] && [ "$PREVIOUS_TAG" != "$TAG" ]; then
+              if latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name) && [ "$latest" = "$TAG" ]; then
+                if gh release edit "$PREVIOUS_TAG" --latest && [ "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$PREVIOUS_TAG" ]; then
+                  echo "::warning::Latest precedente ripristinata: $PREVIOUS_TAG"
+                else
+                  echo "::error::Ripristino latest fallito; verificare manualmente $PREVIOUS_TAG"
+                fi
+              else
+                echo "::error::Latest non confermata come $TAG; nessun ripristino automatico, verificare manualmente"
+              fi
+            fi
+            exit "$status"
+          }
+          trap rollback_latest EXIT
           if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true ]; then
             # Reject an obsolete application build; allow only subsequent Markdown commits.
             git fetch origin main
             git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD
             git diff --name-only -z "$GITHUB_SHA" FETCH_HEAD | python3 -c 'import sys; assert all(x.endswith(b".md") for x in sys.stdin.buffer.read().split(b"\0") if x), "main advanced beyond documentation"'
             gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name > previous-release.txt
-            cat previous-release.txt
+            PREVIOUS_TAG=$(cat previous-release.txt)
+            test -n "$PREVIOUS_TAG"
+            echo "Latest precedente: $PREVIOUS_TAG"
+            PROMOTION_ATTEMPTED=true
             gh release edit "$TAG" --draft=false --latest
           fi
           git fetch origin --tags
