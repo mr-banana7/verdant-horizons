@@ -85,6 +85,7 @@ export function lineCard({ line, base, s, state, title, warnings, hasWorkers, de
     s.stopped ? "Efficienza 0%: nessun nuovo avvio previsto" : "",
     s.truncated ? "Limite della proiezione raggiunto" : "",
     s.halted ? `⚠ ${s.halted === 1 ? "1 ordine sospeso" : s.halted + " ordini sospesi"}` : "",
+    line.stale===true ? "⚠ Ultima coda conservata: aggiornamento incompleto o fallito, disponibilità ignota" : "",
     line.ordersKnown !== true ? "⚠ Lista ordini FIO non disponibile: reimporta" : "",
     line.fioOrders - line.orders.length === 1 ? "⚠ 1 ordine di FIO non leggibile" : line.fioOrders > line.orders.length ? `⚠ ${line.fioOrders - line.orders.length} ordini di FIO non leggibili` : "",
   ]
