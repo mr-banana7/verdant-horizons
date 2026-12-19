@@ -91,7 +91,7 @@ export function lineCard({ line, base, s, state, title, warnings, hasWorkers, de
     .filter(Boolean)
     .join(" · ");
   const capacity=line.capacityKnown===true&&Number.isInteger(line.capacity)&&line.capacity>0?line.capacity+" "+(line.capacity===1?"edificio":"edifici"):"Numero edifici non disponibile";
-  return `<div class="queue-line ${state.kind}"><div class="queue-head"><strong>${escapeHTML(title)}</strong><span class="mini">${capacity}</span></div>${deadlineCards(deadlines,now)}${orders}${warnHtml}${idleHtml}<div class="queue-more">${escapeHTML(more)}</div>${seenText(line, now)}</div>`;
+  return `<div class="queue-line ${state.kind}"><div class="queue-head"><strong>${escapeHTML(title)}</strong><span class="mini">${capacity}</span></div>${deadlineCards(deadlines,now)}${orders}${(line.incompleteOrders||[]).map(o=>`<div class="queue-order queue-warn">Ordine ${o.index+1} · ${escapeHTML(o.recipe||"Ricetta ignota")} · ${escapeHTML(o.reason)}${o.halted?" · sospeso":""}${o.recurring===null?" · ricorrenza ignota":o.recurring?" · ricorrente":""} · ${productText(o)}</div>`).join("")}${warnHtml}${idleHtml}<div class="queue-more">${escapeHTML(more)}</div>${seenText(line, now)}</div>`;
 }
 
 /** When FIO saw the line: anything changed in the game after that is not here. */
