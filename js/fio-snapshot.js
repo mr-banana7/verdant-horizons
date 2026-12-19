@@ -163,6 +163,11 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
 
   return {
     syncedAt: new Date(observedAt).toISOString(),
+    collections: Object.fromEntries([["production",production],["storage",storage],["workforce",workforce]].map(([key,response])=>{
+      const valid=response.status===200&&Array.isArray(response.data);
+      const complete=valid&&(key!=="production"||productionComplete);
+      return [key,{attemptedAt:observedAt,importedAt:complete?observedAt:null,result:!valid?"failed":complete?"received":"partial",status:response.status}];
+    })),
     productionStatus: production.status,
     productionComplete,
     storageStatus: storage.status,
