@@ -112,7 +112,7 @@ function renderWarehouses(){
   fillSelect($("inventoryExchange"),[...$("exchange").options].map(o=>[o.value,o.textContent]),$("exchange").value);
   $("warehouseItems").innerHTML=entries.map(e=>{
     const s=e.store,r=reports.find(r=>e.kind==="base"&&r.base.siteId===e.siteId);
-    return '<section class="recipe-section"><h3>'+esc(title(e))+'</h3>'+valuesHtml(inventoryValues(s.items||[],price,s.complete===true&&e.kind!=="unknown"))+inventoryItems((s.items||[]).filter(x=>isTicker(x.ticker)&&Number.isFinite(x.amount)&&x.amount>=0),s.units||[],r?.rows||[],false)+'</section>';
+    return '<section class="recipe-section"><h3>'+esc(title(e))+'</h3>'+valuesHtml(inventoryValues(s.items||[],price,s.complete===true&&e.kind!=="unknown"))+inventoryItems((s.items||[]).filter(x=>isTicker(x.ticker)&&Number.isFinite(x.amount)&&x.amount>=0),s.units||[],r?.rows||[],false)+(s.shipments?.length?'<div class="mini"><b>Spedizioni (non disponibili alla produzione)</b></div>'+s.shipments.map((x,i)=>'<div class="mini">Spedizione '+(i+1)+' · Peso '+fmt(x.weight)+' t · Volume '+fmt(x.volume)+' m³</div>').join("")+'<div class="hint">Il carico aggregato FIO è mostrato sopra senza sommare di nuovo le spedizioni.</div>':"")+'</section>';
   }).join("");
   const selectedReports=reports.filter(r=>scope.includes(r.base));
   $("warehouseAllocation").innerHTML=selectedReports.map(r=>'<div class="mini"><b>'+esc(r.base.planet||"Base")+'</b> · '+(r.complete?'scenario condizionale':'parziale, eccedenze non determinabili')+'</div>'+allocations(r.rows,(r.base.stores||[]).flatMap(s=>s.units||[]))).join("");

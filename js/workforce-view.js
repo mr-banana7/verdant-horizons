@@ -28,7 +28,7 @@ export function workforceObservationHtml(base, staff = null, now = Date.now(), s
       const riskText = status.risk === "unknown" ? "rischio scorte ignoto" : status.risk === "risk" ?
         (status.entry.runsOut <= now ? "scorte insufficienti o carenza possibile" : "carenza possibile entro 2 giorni") + " (stima)" :
         "nessun rischio noto entro 2 giorni (stima)";
-      return `<div class="mini"><b>${escapeHTML(n.ticker)}</b> · <span class="${observedClass}">soddisfazione FIO: ${escapeHTML(satisfactionLabel(n.satisfaction))}${status.observed === "unmet" ? " · non pienamente soddisfatto" : ""}</span> · <span class="${status.risk === "risk" ? "worker-risk" : ""}">${escapeHTML(riskText)}${status.entry ? " · scorte locali FIO: " + escapeHTML(money(status.entry.stock)) : ""}</span></div>`;
+      return `<div class="mini"><b>${escapeHTML(n.ticker)}</b> · consumo medio/24 h: ${Number.isFinite(n.perInterval)&&n.perInterval>=0?escapeHTML(money(n.perInterval)):"N/D"} · lotto prudenziale: ${Number.isFinite(n.perInterval)&&n.perInterval>=0?Math.ceil(n.perInterval):"N/D"} · <span class="${observedClass}">soddisfazione FIO: ${escapeHTML(satisfactionLabel(n.satisfaction))}${status.observed === "unmet" ? " · non pienamente soddisfatto" : ""}</span> · <span class="${status.risk === "risk" ? "worker-risk" : ""}">${escapeHTML(riskText)}${status.entry ? " · scorte locali FIO: " + escapeHTML(money(status.entry.stock)) : ""}</span></div>`;
     }).join("");
     return `<div class="mini"><b>${label(t.type)}</b> · soddisfazione FIO: ${escapeHTML(satisfactionLabel(t.satisfaction))}</div>${needs || '<div class="mini">Bisogni ignoti; reimporta FIO.</div>'}`;
   });

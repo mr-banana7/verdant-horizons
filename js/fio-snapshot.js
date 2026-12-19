@@ -96,7 +96,9 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
     for (const line of production.data.slice(0, 200)) {
       if (!line || typeof line !== "object" || Array.isArray(line)) continue;
       const raw = Array.isArray(line.Orders) ? line.Orders : [];
-      const orders = raw.slice(0, 200).map(readOrder).filter(Boolean);
+      const parsed = raw.slice(0, 200).map((order,index)=>({order,index,parsed:readOrder(order)}));
+      const orders = parsed.map(x=>x.parsed).filter(Boolean);
+      const incompleteOrders = parsed.filter(x=>!x.parsed).map(({order,index})=>({index,recipe:String(order?.StandardRecipeName||"").slice(0,80),inputs:parts(order?.Inputs),outputs:parts(order?.Outputs),started:num(order?.StartedEpochMs),completion:num(order?.CompletionEpochMs),durationMs:num(order?.DurationMs),recurring:typeof order?.Recurring==="boolean"?order.Recurring:null,halted:!!order?.IsHalted,reason:parts(order?.Outputs).length?"Durata non determinabile":"Prodotti non leggibili"}));
       baseFor(line.SiteId, line.PlanetName, line.PlanetNaturalId, line.PlanetIdentifier).lines.push({
         building: buildingOf(line, orders),
         capacity: Math.max(1, Math.min(200, Math.floor(num(line.Capacity) || 1))),
@@ -107,6 +109,7 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
         ordersKnown: Array.isArray(line.Orders),
         fioOrders: Array.isArray(line.Orders) ? raw.length : null, // absent Orders is not a known empty queue
         orders,
+        incompleteOrders,
       });
     }
 
@@ -128,15 +131,20 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
       const id=typeof s.StorageId==="string"&&s.StorageId?s.StorageId:null;
       if(id&&seenStores.has(id)){if(b)b.stocksObservationComplete=false;for(const x of bases)if(x.stores?.some(v=>v.id===id)){x.stocksObservationComplete=false;for(const old of x.stores.filter(v=>v.id===id)){old.complete=false;old.siteVerified=false;}}for(const x of unassignedStores)if(x.id===id)x.complete=false;continue;}
       if(id)seenStores.add(id);
-      const items = parts(s.StorageItems);
-      const normalized={id,siteVerified:!!b?.siteId&&s.AddressableId===b.siteId,name:String(s.Name||"Magazzino").slice(0,80),seenAt:fioTime(s.Timestamp),items,complete:Array.isArray(s.StorageItems)&&items.length===s.StorageItems.length,weight:nonnegative(s.WeightLoad),weightCapacity:nonnegative(s.WeightCapacity),
+      const rawItems = Array.isArray(s.StorageItems) ? s.StorageItems : [];
+      const isShipment = i => String(i?.Type || "").toUpperCase() === "SHIPMENT";
+      const materialItems = rawItems.filter(i => !isShipment(i));
+      const shipments = rawItems.filter(isShipment).map(i => ({weight:nonnegative(i.TotalWeight),volume:nonnegative(i.TotalVolume)}));
+      const items = parts(materialItems);
+      const materialsComplete = Array.isArray(s.StorageItems) && items.length === materialItems.length;
+      const normalized={id,siteVerified:!!b?.siteId&&s.AddressableId===b.siteId,name:String(s.Name||"Magazzino").slice(0,80),seenAt:fioTime(s.Timestamp),items,shipments,complete:materialsComplete,weight:nonnegative(s.WeightLoad),weightCapacity:nonnegative(s.WeightCapacity),
         volume:nonnegative(s.VolumeLoad),volumeCapacity:nonnegative(s.VolumeCapacity),
-        units:(Array.isArray(s.StorageItems)?s.StorageItems:[]).filter(i=>isTicker(code(i?.MaterialTicker))).map(i=>({ticker:code(i.MaterialTicker),weight:nonnegative(i.MaterialWeight),volume:nonnegative(i.MaterialVolume)}))};
+        units:materialItems.filter(i=>isTicker(code(i?.MaterialTicker))).map(i=>({ticker:code(i.MaterialTicker),weight:nonnegative(i.MaterialWeight),volume:nonnegative(i.MaterialVolume)}))};
       if(!b){unassignedStores.push({...normalized,address:typeof s.AddressableId==="string"?s.AddressableId:null});continue;}
       b.stores.push(normalized);
       b.stocksKnown = true;
       b.stocksObservationComplete = b.stocksObservationComplete !== false &&
-        Array.isArray(s.StorageItems) && items.length === s.StorageItems.length;
+        materialsComplete;
       for (const p of items) b.stocks[p.ticker] = (b.stocks[p.ticker] || 0) + p.amount;
     }
   }
@@ -155,6 +163,13 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
 
   return {
     syncedAt: new Date(observedAt).toISOString(),
+    collections: Object.fromEntries([["production",production],["storage",storage],["workforce",workforce]].map(([key,response])=>{
+      const valid=response.status===200&&Array.isArray(response.data);
+      const complete=valid&&(key==="production"?productionComplete&&bases.every(b=>b.lines.every(l=>l.ordersKnown&&l.fioOrders===l.orders.length&&!l.orders.some(o=>o.partsIncomplete))):key==="storage"?response.data.every(s=>s&&typeof s==="object"&&!Array.isArray(s))&&bases.every(b=>!b.stocksKnown||b.stocksObservationComplete===true):response.data.length<=30&&response.data.every(w=>w&&typeof w==="object"&&!Array.isArray(w)&&Array.isArray(w.Workforces)));
+      const timestamps=key==="production"?bases.flatMap(b=>b.lines.map(l=>l.seenAt)):key==="storage"?[...bases.flatMap(b=>b.stores||[]),...unassignedStores].map(s=>s.seenAt):bases.map(b=>b.workers?.seenAt);
+      const known=timestamps.filter(Number.isFinite);
+      return [key,{attemptedAt:observedAt,importedAt:complete?observedAt:null,observedAt:known.length?Math.max(...known):null,result:!valid?"failed":complete?(response.data.length?"received":"empty"):"partial",status:response.status}];
+    })),
     productionStatus: production.status,
     productionComplete,
     storageStatus: storage.status,
@@ -162,4 +177,33 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
     bases: anyData ? bases : [],
     ...(unassignedStores.length?{unassignedStores}:{}),
   };
+}
+
+// A failed collection must not erase the previous observation. A partial response
+// remains inspectable; do not infer missing orders or availability from it.
+export function retainCollections(next, previous, {background=false}={}) {
+  if(!previous)return next;
+  const keys=["production","storage","workforce"];
+  const matches=(a,b)=>a.siteId&&b.siteId?a.siteId===b.siteId:!!a.planet&&a.planet===b.planet;
+  for(const key of keys){
+    const current=next.collections[key], old=previous.collections?.[key];
+    const untouched=background&&key!=="production";
+    if(!untouched&&current.result!=="failed"&&current.result!=="partial")continue;
+    if(untouched){next.collections[key]=old||{attemptedAt:null,importedAt:null,observedAt:null,result:"unknown",status:previous[key+"Status"]};next[key+"Status"]=previous[key+"Status"];}
+    else next.collections[key]={...current,importedAt:old?.importedAt??null,observedAt:old?.observedAt??current.observedAt,retained:true};
+    for(const prior of previous.bases||[]){
+      let b=next.bases.find(x=>matches(x,prior));
+      if(!b){b={planet:prior.planet,siteId:prior.siteId,lines:[],stocks:{},stocksKnown:false,workers:null};next.bases.push(b);}
+      if(key==="production"){
+        if(current.result==="partial"&&b.lines.length)b.partialLines=b.lines;
+        if(prior.lines?.length)b.lines=prior.lines.map(l=>({...l,stale:true}));
+        else b.lines=b.lines.map(l=>({...l,stale:true}));
+      }else if(key==="storage"){
+        if(untouched||prior.stocksKnown){Object.assign(b,{stocks:prior.stocks,stocksKnown:prior.stocksKnown,stocksObservationComplete:untouched?prior.stocksObservationComplete:false,stores:(prior.stores||[]).map(s=>untouched?s:{...s,stale:true,complete:false})});}
+      }else if(prior.workers){b.workers=untouched?prior.workers:{...prior.workers,stale:true,incomplete:true};}
+    }
+    if(key==="production")next.productionComplete=false;
+    if(key==="storage"&&previous.unassignedStores)next.unassignedStores=previous.unassignedStores;
+  }
+  return next;
 }
