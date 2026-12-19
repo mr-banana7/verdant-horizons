@@ -93,13 +93,14 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
   const productionComplete = production.status===200 && Array.isArray(production.data) && production.data.length<=200 &&
     production.data.every(line=>line&&typeof line==="object"&&!Array.isArray(line)&&(line.SiteId||line.PlanetName||line.PlanetNaturalId||line.PlanetIdentifier));
   if (production.status === 200 && Array.isArray(production.data))
-    for (const line of production.data.slice(0, 200)) {
+    for (const [sourceIndex, line] of production.data.slice(0, 200).entries()) {
       if (!line || typeof line !== "object" || Array.isArray(line)) continue;
       const raw = Array.isArray(line.Orders) ? line.Orders : [];
       const parsed = raw.slice(0, 200).map((order,index)=>({order,index,parsed:readOrder(order)}));
-      const orders = parsed.map(x=>x.parsed).filter(Boolean);
+      const orders = parsed.filter(x=>x.parsed).map(x=>({...x.parsed,sourceIndex:x.index}));
       const incompleteOrders = parsed.filter(x=>!x.parsed).map(({order,index})=>({index,recipe:String(order?.StandardRecipeName||"").slice(0,80),inputs:parts(order?.Inputs),outputs:parts(order?.Outputs),started:num(order?.StartedEpochMs),completion:num(order?.CompletionEpochMs),durationMs:num(order?.DurationMs),recurring:typeof order?.Recurring==="boolean"?order.Recurring:null,halted:!!order?.IsHalted,reason:parts(order?.Outputs).length?"Durata non determinabile":"Prodotti non leggibili"}));
       baseFor(line.SiteId, line.PlanetName, line.PlanetNaturalId, line.PlanetIdentifier).lines.push({
+        sourceIndex,
         building: buildingOf(line, orders),
         capacity: Math.max(1, Math.min(200, Math.floor(num(line.Capacity) || 1))),
         capacityKnown: Number.isInteger(num(line.Capacity)) && num(line.Capacity) > 0 && num(line.Capacity) <= 200,
@@ -171,7 +172,8 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
       return [key,{attemptedAt:observedAt,importedAt:complete?observedAt:null,observedAt:known.length?Math.max(...known):null,result:!valid?"failed":complete?(response.data.length?"received":"empty"):"partial",status:response.status}];
     })),
     productionStatus: production.status,
-    productionComplete,
+    productionComplete: productionComplete&&bases.every(b=>b.lines.every(l=>l.ordersKnown&&l.fioOrders===l.orders.length&&!l.orders.some(o=>o.partsIncomplete))),
+    productionDiagnostics: {receivedLines: Array.isArray(production.data)&&production.status===200?production.data.length:null, interpretedLines:bases.reduce((n,b)=>n+b.lines.length,0), limit:200},
     storageStatus: storage.status,
     workforceStatus: workforce.status,
     bases: anyData ? bases : [],
@@ -182,6 +184,10 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
 // A failed collection must not erase the previous observation. A partial response
 // remains inspectable; do not infer missing orders or availability from it.
 export function retainCollections(next, previous, {background=false}={}) {
+  if(next.collections.production.result==="partial"){
+    next.productionComplete=false;
+    for(const b of next.bases)for(const l of b.lines)l.stale=true;
+  }
   if(!previous)return next;
   const keys=["production","storage","workforce"];
   const matches=(a,b)=>a.siteId&&b.siteId?a.siteId===b.siteId:!!a.planet&&a.planet===b.planet;
@@ -196,8 +202,7 @@ export function retainCollections(next, previous, {background=false}={}) {
       if(!b){b={planet:prior.planet,siteId:prior.siteId,lines:[],stocks:{},stocksKnown:false,workers:null};next.bases.push(b);}
       if(key==="production"){
         if(current.result==="partial"&&b.lines.length)b.partialLines=b.lines;
-        if(prior.lines?.length)b.lines=prior.lines.map(l=>({...l,stale:true}));
-        else b.lines=b.lines.map(l=>({...l,stale:true}));
+        b.lines=(prior.lines||[]).map(l=>({...l,stale:true}));
       }else if(key==="storage"){
         if(untouched||prior.stocksKnown){Object.assign(b,{stocks:prior.stocks,stocksKnown:prior.stocksKnown,stocksObservationComplete:untouched?prior.stocksObservationComplete:false,stores:(prior.stores||[]).map(s=>untouched?s:{...s,stale:true,complete:false})});}
       }else if(prior.workers){b.workers=untouched?prior.workers:{...prior.workers,stale:true,incomplete:true};}

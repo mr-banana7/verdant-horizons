@@ -7,13 +7,13 @@ import { on, emit } from "./state.js";
 import { activeProfile } from "./store.js";
 import { showView } from "./nav.js";
 import { hasCompanySession, importCompany } from "./fio.js";
-import { $, fillSelect } from "./util.js";
+import { $, fillSelect, escapeHTML } from "./util.js";
 import { OLD_SNAPSHOT_MS } from "./stock-forecast.js";
 import { operationalModel } from "./operational-model.js";
 import { homeWarnings } from "./operational-view.js";
 import { allLines, oldestSeen } from "./queue-model.js";
 import { ago } from "./queue-format.js";
-import { lineCard } from "./queue-cards.js";
+import { lineCard, lineDiagnostics } from "./queue-cards.js";
 import { syncNotifications } from "./queue-notifications.js";
 export { leadText } from "./queue-format.js";
 export { deadlineText } from "./queue-cards.js";
@@ -62,7 +62,11 @@ export function renderQueues() {
       (model.bases.some(b=>b.forecast.issues.includes("carenza possibile precedente alla previsione corrente")) ?
         " Carenze stimate precedenti: esito e ripresa effettivi non verificabili." : "");
     meta.className = old ? "hint warning" : "hint";
-    list.innerHTML = (shown.length ? '<div class="queue-legend">▸ barra piena: dato FIO · ▹ barra a righe e corsivo: stima dell\'app</div>' : "") + shown.map((l) => lineCard({...l,openDetails}, now)).join("") || (missing ? "" : '<div class="hint">Nessuna linea di produzione in FIO.</div>');
+    const partialBases=baseSelect.value?bases.filter((b,i)=>String(b.siteId||i)===baseSelect.value):bases;
+    const partial=partialBases.filter(b=>b.partialLines?.length).map(b=>`<div class="queue-line"><strong>${escapeHTML(b.planet||"Base")} · ultimo tentativo parziale (escluso dalle proiezioni)</strong>${b.partialLines.map(l=>`<div>${escapeHTML(l.building)}${lineDiagnostics(l)}</div>`).join("")}</div>`).join("");
+    const diagnostics=snap.productionDiagnostics;
+    const summary=diagnostics?`<div class="mini">Fonte ultimo tentativo: linee ricevute ${diagnostics.receivedLines??"N/D"} · importate ${diagnostics.interpretedLines} · escluse ${diagnostics.receivedLines===null?"N/D":Math.max(0,diagnostics.receivedLines-diagnostics.interpretedLines)} (limite ${diagnostics.limit}). Linee visualizzate nel filtro: ${shown.length}.</div>`:"";
+    list.innerHTML = summary+partial+(shown.length ? '<div class="queue-legend">▸ barra piena: dato FIO · ▹ barra a righe e corsivo: stima dell\'app</div>' : "") + shown.map((l) => lineCard({...l,openDetails}, now)).join("") || (missing||snap.productionComplete!==true ? '<div class="hint">Perimetro delle code non verificabile.</div>' : '<div class="hint">Nessuna linea di produzione in FIO.</div>');
   }
 
   syncNotifications();

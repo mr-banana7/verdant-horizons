@@ -31,6 +31,20 @@ function deadlineCards(d,now) {
   return `<div class="queue-deadlines${same?" single":""}" data-deadline>${same?card("Disponibilità e completamento",d.first,"both"):card("Disponibilità",d.first,"first")+card("Completamento",d.last,"last")}</div>`;
 }
 
+function orderDiagnostic(o,index,excluded,visible) {
+  const number=Number.isInteger(o.sourceIndex)?o.sourceIndex+1:Number.isInteger(o.index)?o.index+1:null;
+  const materials=items=>(items||[]).map(p=>`${money(p.amount)} ${p.ticker}`).join(", ")||"N/D";
+  const date=t=>Number.isFinite(t)&&t>0?new Date(t).toLocaleString("it-IT"):"N/D";
+  const reason=excluded?o.reason||"Non interpretabile":o.partsIncomplete?"Materiali incompleti":o.halted?"Sospeso":o.recurringKnown===false||o.recurring===null?"Ricorrenza ignota":"Interpretato";
+  return `<div class="mini">${escapeHTML(`Ordine ${number??"N/D (indice importato "+(index+1)+")"} · ${o.recipe||"Ricetta ignota"} · ${reason} · ${visible?"in vista": "non in vista principale"} · input ${materials(o.inputs)} · output ${materials(o.outputs)} · avvio ${date(o.started)} · fine ${date(o.completion)} · durata ${Number.isFinite(o.durationMs)?span(o.durationMs):"N/D"}`)}</div>`;
+}
+
+export function lineDiagnostics(line,visible=new Set()) {
+  const read=line.orders||[], excluded=line.incompleteOrders||[], received=Number.isInteger(line.fioOrders)?line.fioOrders:null;
+  const omitted=received===null?null:Math.max(0,received-read.length-excluded.length);
+  return `<details class="queue-order"><summary>Diagnostica ordini · linea FIO ${Number.isInteger(line.sourceIndex)?line.sourceIndex+1:"N/D"}</summary><div class="mini">Ricevuti ${received??"N/D"} · interpretati ${read.length} · esclusi ${received===null?"N/D":Math.max(0,received-read.length)} · non acquisiti ${omitted??"N/D"} · visualizzati nella cronologia ${visible.size}</div>${read.map((o,i)=>orderDiagnostic(o,i,false,visible.has(o))).join("")}${excluded.map((o,i)=>orderDiagnostic(o,i,true,false)).join("")}</details>`;
+}
+
 export function lineCard({ line, base, s, state, title, warnings, hasWorkers, deadlines, idle=[], detailKey, openDetails }, now) {
   // Reality (FIO) vs estimate (the app moves the queue on from the FIO data).
   const sim = s.items;
@@ -92,7 +106,7 @@ export function lineCard({ line, base, s, state, title, warnings, hasWorkers, de
     .filter(Boolean)
     .join(" · ");
   const capacity=line.capacityKnown===true&&Number.isInteger(line.capacity)&&line.capacity>0?line.capacity+" "+(line.capacity===1?"edificio":"edifici"):"Numero edifici non disponibile";
-  return `<div class="queue-line ${state.kind}"><div class="queue-head"><strong>${escapeHTML(title)}</strong><span class="mini">${capacity}</span></div>${deadlineCards(deadlines,now)}${orders}${(line.incompleteOrders||[]).map(o=>`<div class="queue-order queue-warn">Ordine ${o.index+1} · ${escapeHTML(o.recipe||"Ricetta ignota")} · ${escapeHTML(o.reason)}${o.halted?" · sospeso":""}${o.recurring===null?" · ricorrenza ignota":o.recurring?" · ricorrente":""} · ${productText(o)}</div>`).join("")}${warnHtml}${idleHtml}<div class="queue-more">${escapeHTML(more)}</div>${seenText(line, now)}</div>`;
+  return `<div class="queue-line ${state.kind}"><div class="queue-head"><strong>${escapeHTML(title)}</strong><span class="mini">${capacity}</span></div>${deadlineCards(deadlines,now)}${orders}${(line.incompleteOrders||[]).map(o=>`<div class="queue-order queue-warn">Ordine ${o.index+1} · ${escapeHTML(o.recipe||"Ricetta ignota")} · ${escapeHTML(o.reason)}${o.halted?" · sospeso":""}${o.recurring===null?" · ricorrenza ignota":o.recurring?" · ricorrente":""} · ${productText(o)}</div>`).join("")}${warnHtml}${idleHtml}<div class="queue-more">${escapeHTML(more)}</div>${seenText(line, now)}${lineDiagnostics(line,new Set([...done.slice(-6),...current,...waiting.slice(0,SHOWN)].map(p=>p.order)))}</div>`;
 }
 
 /** When FIO saw the line: anything changed in the game after that is not here. */
