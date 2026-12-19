@@ -41,3 +41,37 @@ Prima di tutto: i test del browser (si chiedono a Sviluppo) devono dare 30 ok.
 **M106/N93 — integrazione v65 (aggiornata 15/12/2026).** Criterio esatto N91/N92 e strumenti M106 conservati; obbligo PR/approvazione separata superato dal mandato sotto. Negativo CSS contestuale #homeFioRefresh N94/N95 tecnicamente approvato da Controllo, #exchange storico conservato; preservare evidenze e copertura dei nuovi casi. Nessuna chiusura implicita delle prove pregresse.
 
 **Aggiunta 15/12/2026 — mandato approvato: workflow semplificato da v65.** Sviluppo, autore di PROGETTO.md, aggiorni subito §§2b/4b/5b/6 e riferimenti pertinenti: una PR applicativa per versione, commit distinti per voce, verifiche intermedie mirate, autonomia fino a CI completa verde pre/post merge e release verificata. Eliminare l'obbligo di PR/approvazioni separate delle baseline dei redesign; confronto esatto mirato (parità richiesta, regressioni sospette, refactoring conservativo), mantenere strumenti, riferimenti immutabili, criterio N91/N92, negativi ed evidenze; niente tolleranze arbitrarie o autocertificazione. Adeguare GATE-GRAFICO.md, CI e policy nella #91: separare confronto visivo facoltativo per redesign da test obbligatori funzionali, numerici, architetturali, responsive, persistenza/migrazione, compatibilità PWA/Android/Java e packaging; preservare copertura e invarianti, motivare adattamenti, nessun bypass di fallimenti obbligatori. Controllo indipendente a fine versione, anticipato solo per alto rischio (motori/formule, dati/migrazioni, sicurezza, nativo/notifiche, nuovi campi FIO). Ridurre duplicazioni: regole solo PROGETTO.md, specifiche/stati MODIFICHE.md, note sintetiche per consegne/blocchi/decisioni, evidenze nei report pertinenti, STORIA archivio; niente passaggi di chat obbligatori fra cicli autorizzati. N94/N95 ricevute come proposte, non consegne. Mantenere #91 e correzioni, adeguare policy, completare ciclo 2 e pubblicare autonomamente v65. Non approvare retroattivamente baseline né dichiarare verde la CI storica rossa. Prove reali pregresse e N85 fino a completamento aperte.
+
+
+## v66 — M107–M115, mandato autorizzato 19/12/2026
+
+### M107 — Conservazione ultime code valide
+Conservare ultima raccolta valida su errore, timeout, 204 non interpretabile o formato invalido; distinguere vuoto valido, parziale e fallimento. Dati conservati marcati vecchi; nessuna disponibilità certa da code incomplete. Risposte parziali esplicite, senza cancellazioni silenziose.
+
+### M108 — Refresh Produzione
+Ricalcolare dopo aggiornamenti aziendali e mercato in entrambi gli ordini di completamento, preservando filtri, selezioni e dettagli aperti.
+
+### M109 — Ordini incompleti
+Conservare rappresentazione consultabile degli ordini non interpretabili con motivazione e dati disponibili; escludere dai calcoli che richiedono certezza. Segnalare limiti di importazione e ordini sospesi/ricorrenze ignote senza inventare dati.
+
+### M110 — Carico SHIPMENT
+Separare spedizioni dai materiali produttivi; conservare TotalWeight/TotalVolume validi senza ticker, prezzo o quantità inventati. Non sommare due volte al carico aggregato FIO.
+
+### M111 — Completezza scorte
+Separare completezza quantità produttive, carico fisico e dimensioni unitarie; SHIPMENT valido non invalida automaticamente scorte. Conservare protezioni per incertezze reali in fabbisogni, eccedenze, acquisti, capacità e trasferimenti.
+
+### M112 — Timestamp FIO per raccolta
+Distinguere ultima rilevazione, ultima importazione riuscita ed esito dell'ultimo tentativo per raccolta; fuso coerente, dati vecchi/mancanti espliciti. Refresh parziale o background non rende recenti altre raccolte.
+
+### M113 — Diagnostica ordini
+Conteggi ricevuti, interpretati, esclusi e visualizzati per base/linea/ordine, identificativi e motivazioni; distinguere fonte, importazione, elaborazione e vista. Non esporre credenziali; M50 resta aperta.
+
+### M114 — Coerenza revisioni
+Produzione, Code, Home, Fabbisogni e lista acquisti usano revisione coerente dello snapshot; ricalcolare o invalidare proiezioni precedenti. Parità a stesso scenario, senza confondere finalità differenti.
+
+### M115 — Consumi lavoratori leggibili
+Mostrare consumo medio frazionario e prudenziale utilizzato nelle previsioni, senza modificare formule M61 né dichiarare verificati prelievi reali.
+
+Collaudi richiesti: mercato prima/dopo azienda; timeout, 204, vuoto valido, parziale, invalido; ordini attivi/pending/sospesi/ricorrenti e campi mancanti; deposito misto con SHIPMENT e totali validi; capacità, fabbisogni, eccedenze, acquisti, trasferimenti e materiali condivisi; stessa revisione tra viste; consumi frazionari per più categorie e formule invariate. Migrazione e gate obbligatori invariati; controllo anticipato per alto rischio secondo PROGETTO. Continuità produttiva oltre code: proposta separata non approvata, fuori v66; nessun cambio formule M61. Affitti FIO e ricorrenze reali ancora da verificare.
+
+Mandato: solo M107–M115; una PR applicativa, commit distinti per voce/lotto coerente, verifiche mirate e CI completa pre/post merge, release APK verificata secondo PROGETTO.md. Controllo indipendente anticipato per alto rischio e finale; nessun gate derogato. Preservare dati e backup esistenti, migrazione esplicita se necessaria. Non riprendere altri residui né cicli 3–6. Verificare HEAD, STATO, delta specifiche e pipeline effettivamente approvata prima di intervenire; non interferire con PR altrui. Evidenze reali e limiti distinti da fixture/test simulati. Il superamento del tetto indicativo del documento è temporaneo per preservare tutte le specifiche aperte; nessuna archiviazione implicita.
