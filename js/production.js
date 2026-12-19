@@ -130,7 +130,7 @@ export function renderProduction(preserveOpen = false) {
   const findRow=(section,id)=>[...(target.querySelectorAll(".recipe-section")[section]?.querySelectorAll(".recipe-row")||[])].find(el=>el.dataset.recipeId===id);
   for (const entry of open) {
     const row=findRow(entry.section,entry.id);
-    if(row){row.open=true;if(entry.detail)row.querySelector(".recipe-needs details").open=true;if(entry.order)row.querySelector("[data-order-economics]").open=true;if(entry.assumptions)row.querySelector("[data-prod-assumptions]").open=true;}
+    if(row){row.open=true;for(const [keep,selector] of [[entry.detail,".recipe-needs details"],[entry.order,"[data-order-economics]"],[entry.assumptions,"[data-prod-assumptions]"]]){const detail=row.querySelector(selector);if(keep&&detail)detail.open=true;}}
   }
   if(focused) [...(findRow(focused.section,focused.id)?.querySelectorAll("[data-need]")||[])].find(el=>el.dataset.need===focused.ticker)?.focus({preventScroll:true});
 }
@@ -176,7 +176,8 @@ export function initProduction() {
   });
   for (const id of ["prodBuilding", "prodSearch", "prodCount", "prodEfficiency", "prodCycles", "prodFee", "prodSort"])
     $(id).addEventListener("input", () => renderProduction(id === "prodCycles"));
-  on("market", renderProduction);
+  on("market", () => renderProduction(true));
+  on("profiles", () => renderProduction(true));
   on("view", (name) => {
     if (name === "productionView") renderProduction();
   });
