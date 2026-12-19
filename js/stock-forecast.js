@@ -86,7 +86,8 @@ export function forecastBase(base, now, since, {horizon=now+14*WORKER_INTERVAL_M
   const workerEnd=workersUntil===null?horizon:Math.min(horizon,workersUntil);
   for(const line of productionUntil!==null&&productionUntil<=now?[]:base.lines){
     const p=productionEvents(line,now,productionEnd,since);
-    if(p.ambiguous||p.uncertainActive||p.truncated||p.flags.unknown||line.ordersKnown!==true||line.fioOrders!==line.orders.length||line.capacityKnown!==true||!Number.isFinite(line.efficiency))issues.add("eventi produttivi incompleti o incerti");
+    if(line.stale===true||p.ambiguous||p.uncertainActive||p.truncated||p.flags.unknown||line.ordersKnown!==true||line.fioOrders!==line.orders.length||line.capacityKnown!==true||!Number.isFinite(line.efficiency))issues.add("eventi produttivi incompleti o incerti");
+    if(line.stale===true||line.ordersKnown!==true||line.fioOrders!==line.orders.length){issues.add("ordine non determinabile: coda incompleta o conservata");continue;}
     for(const it of p.items){
       if(it.uncertain||it.order.partsIncomplete){issues.add("ordine non determinabile");continue;}
       if(it.end>anchor&&it.end<=productionEnd)events.push({t:it.end,kind:0,it,line});
