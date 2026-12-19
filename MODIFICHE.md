@@ -18,6 +18,15 @@ Ruoli, passaggi di stato (In attesa → Accettate → In corso → Fatte), conse
 Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...]. Decisione: [una riga]. Motivo: [una riga]`
 
 ## In corso
+- M107 [A] Conservazione ultime code valide. v66 correttiva, approvata 19/12/2026; dettagli: STORIA.md, 19/12/2026, M107. Passata a Sviluppo v66 il 19/12/2026; specifica in SPECIFICHE-IN-CORSO.md.
+- M108 [A] Refresh Produzione. v66 correttiva, approvata 19/12/2026; dettagli: STORIA.md, 19/12/2026, M108. Passata a Sviluppo v66 il 19/12/2026; specifica in SPECIFICHE-IN-CORSO.md.
+- M109 [A] Ordini incompleti. v66 correttiva, approvata 19/12/2026; dettagli: STORIA.md, 19/12/2026, M109. Passata a Sviluppo v66 il 19/12/2026; specifica in SPECIFICHE-IN-CORSO.md.
+- M110 [A] Carico SHIPMENT. v66 correttiva, approvata 19/12/2026; dettagli: STORIA.md, 19/12/2026, M110. Passata a Sviluppo v66 il 19/12/2026; specifica in SPECIFICHE-IN-CORSO.md.
+- M111 [A] Completezza scorte. v66 correttiva, approvata 19/12/2026; dettagli: STORIA.md, 19/12/2026, M111. Passata a Sviluppo v66 il 19/12/2026; specifica in SPECIFICHE-IN-CORSO.md.
+- M112 [A] Timestamp FIO per raccolta. v66 correttiva, approvata 19/12/2026; dettagli: STORIA.md, 19/12/2026, M112. Passata a Sviluppo v66 il 19/12/2026; specifica in SPECIFICHE-IN-CORSO.md.
+- M113 [B] Diagnostica ordini. v66 correttiva, approvata 19/12/2026; dettagli: STORIA.md, 19/12/2026, M113. Passata a Sviluppo v66 il 19/12/2026; specifica in SPECIFICHE-IN-CORSO.md.
+- M114 [A] Coerenza revisioni. v66 correttiva, approvata 19/12/2026; dettagli: STORIA.md, 19/12/2026, M114. Passata a Sviluppo v66 il 19/12/2026; specifica in SPECIFICHE-IN-CORSO.md.
+- M115 [B] Consumi lavoratori leggibili. v66 correttiva, approvata 19/12/2026; dettagli: STORIA.md, 19/12/2026, M115. Passata a Sviluppo v66 il 19/12/2026; specifica in SPECIFICHE-IN-CORSO.md.
 - M88 [A] Interfaccia comune: intestazioni, aggiornamenti contestuali, densità e navigazione; distinzione mercato/azienda. Ciclo 1. Dettagli: STORIA.md, 15/12/2026, M88. Passata a Sviluppo v65 il 15/12/2026, M106 approvata; specifica in SPECIFICHE-IN-CORSO.md. Consegnata v65 (N96), da provare su Android.
 - M70 [B] Home: tre anticipi indipendenti, default 24h ciascuno, personalizzabili, categorie/preferenze persistenti; indipendenti da notifiche. Revisione approvata 15/12; ciclo 1. Dettagli: STORIA.md, M70 (15/12). Passata a Sviluppo v65 il 15/12/2026, M106 approvata; specifica in SPECIFICHE-IN-CORSO.md. Consegnata v65 (N97), da provare preferenze e separazione notifiche.
 - M69 [B] Home operativa: code senza lavoro, carenze produttive/lavoratori, alert prezzo separati; selettore azienda. Motore condiviso M49/M71 con M89, soglie M70. Ciclo 1. Dettagli: STORIA.md, M69 (15/12), precisazioni Controllo. Passata a Sviluppo v65 il 15/12/2026, M106 approvata; specifica in SPECIFICHE-IN-CORSO.md. Consegnata v65 (N98), da provare su dati reali.
@@ -77,15 +86,6 @@ Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...].
 - M5 [B] Home per base con scorte dei lavoratori. File: `js/queues.js`, `js/fio.js`, `js/balance.js`, `index.html`. Decisione: un blocco per base, con code in scadenza e giorni di scorte (da `/storage` e `/workforce`). Motivo: con più basi la Home mista confonde. Dettagli: STORIA.md, M5. Aggiunta del 7/12: qui entrano anche i materiali «dati ai lavoratori» di M2 (campi `/workforce`, da verificare su dati reali). Stato: consegnata v48 (N9), da provare. Prova 9/12: una base coerente; separazione multibase ancora non verificabile.
 
 ## Accettate (decise, in coda)
-- M107 [A] Conservazione ultime code valide. v66 correttiva, approvata 19/12/2026; dettagli: STORIA.md, 19/12/2026, M107.
-- M108 [A] Refresh Produzione. v66 correttiva, approvata 19/12/2026; dettagli: STORIA.md, 19/12/2026, M108.
-- M109 [A] Ordini incompleti. v66 correttiva, approvata 19/12/2026; dettagli: STORIA.md, 19/12/2026, M109.
-- M110 [A] Carico SHIPMENT. v66 correttiva, approvata 19/12/2026; dettagli: STORIA.md, 19/12/2026, M110.
-- M111 [A] Completezza scorte. v66 correttiva, approvata 19/12/2026; dettagli: STORIA.md, 19/12/2026, M111.
-- M112 [A] Timestamp FIO per raccolta. v66 correttiva, approvata 19/12/2026; dettagli: STORIA.md, 19/12/2026, M112.
-- M113 [B] Diagnostica ordini. v66 correttiva, approvata 19/12/2026; dettagli: STORIA.md, 19/12/2026, M113.
-- M114 [A] Coerenza revisioni. v66 correttiva, approvata 19/12/2026; dettagli: STORIA.md, 19/12/2026, M114.
-- M115 [B] Consumi lavoratori leggibili. v66 correttiva, approvata 19/12/2026; dettagli: STORIA.md, 19/12/2026, M115.
 
 - M93 [B] Produzione: griglia due colonne, dettaglio a schede, filtri e ordinamento netto. Ciclo 3. Dettagli: STORIA.md, 15/12/2026, M93.
 - M94 [B] Storico stimato 7/30/90 giorni; definire/approvare cadenza, conservazione, deduplica e identità serie prima di sviluppo. Dipende M75. Ciclo 3. Dettagli: STORIA.md, 15/12, M94 e precisazioni Controllo.
@@ -102,7 +102,7 @@ Formato di una voce: `[prefisso][n] [priorità A/B/C] Titolo breve. File: [...].
 
 - M75 [B] Bilancio: Rendimento/Previsioni/Code residue, grafici e linee compatte; dipende M74. Revisione approvata 15/12; ciclo 3. Dettagli: STORIA.md, M75 (15/12).
 
-Roadmap approvata dall'utente 15/12/2026: v65 = cicli 1–2 (M88/M70/M69/M89/M101/M105; M90/M91/M81-N85/M92), autorizzata; v66 = M107–M115, correzioni dedicate approvate 19/12/2026, Accettate; v67 = cicli 3–4 (M93/M75/M94; M95/M96/M97), Accettate; v68 = cicli 5–6 (M98/M99/M100; M102/M103/M104), Accettate. M106/N93 verificata e approvata il 15/12/2026: via libera ai cicli 1–2; workflow semplificato da v65, vedi mandato in SPECIFICHE-IN-CORSO.md. Una PR per versione, commit distinti per voce, verifiche intermedie mirate, CI completa verde prima e dopo merge, evitare APK intermedi non necessari senza indebolire i controlli. Specifiche e precisazioni: STORIA.md, 15/12/2026. Verifiche pregresse invariate; M31 sospesa.
+Roadmap approvata dall'utente 15/12/2026: v65 = cicli 1–2 (M88/M70/M69/M89/M101/M105; M90/M91/M81-N85/M92), autorizzata; v66 = M107–M115, correzioni dedicate approvate e autorizzate 19/12/2026, In corso; v67 = cicli 3–4 (M93/M75/M94; M95/M96/M97), Accettate; v68 = cicli 5–6 (M98/M99/M100; M102/M103/M104), Accettate. M106/N93 verificata e approvata il 15/12/2026: via libera ai cicli 1–2; workflow semplificato da v65, vedi mandato in SPECIFICHE-IN-CORSO.md. Una PR per versione, commit distinti per voce, verifiche intermedie mirate, CI completa verde prima e dopo merge, evitare APK intermedi non necessari senza indebolire i controlli. Specifiche e precisazioni: STORIA.md, 15/12/2026. Verifiche pregresse invariate; M31 sospesa.
 
 ## In pausa (con motivo e cosa la sblocca)
 - M31 [C] Simulatore avanzato di basi (stile PRUNplanner), possibile futuro ciclo; sospeso, non autorizzato. M16 resta valido. M105 nasconde pianificazione attuale senza cancellarla. Dettagli: STORIA.md, 15/12/2026.

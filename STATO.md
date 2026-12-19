@@ -7,7 +7,7 @@
 - N106 ultimo numero; N96–N106 consegne v65 da recepire. M91 parziale: affitti FIO non verificati, STORE non associati isolati; nessuna disponibilità produttiva presunta. v66/v67 non autorizzate. Sviluppo chiuso con #99.
 
 ## Discussione
-- 19/12: approvate M107–M115, v66 correttiva dedicata; cicli 3–4 slittano a v67, 5–6 a v68. Accettate, non ancora passate a Sviluppo. Specifiche in STORIA.md, 19/12; continuità produttiva esclusa. Analisi statica v65, prove reali e controllo indipendente ancora aperti.
+- 19/12: utente autorizza Sviluppo v66 correttiva M107–M115, ora In corso; mandato in SPECIFICHE-IN-CORSO.md. Cicli 3–4 v67, 5–6 v68 restano Accettate, non autorizzate. Continuità produttiva esclusa. Analisi statica v65, prove reali e controllo indipendente ancora aperti. Sviluppo responsabile dell'attuazione; verificare stato pipeline e HEAD prima di iniziare.
 - 16/12: ricevute N96–N106 registrate in MODIFICHE; v65 consegnata, da provare, M91 parziale. N106 evidenze comuni, controllo applicativo indipendente pendente secondo la nota. N94/N95 proposte storiche, non consegne. Nessuna voce chiusa; v66/v67 accettate, non autorizzate.
 - Prove reali v65 e pregresse aperte; M50/M61, notifiche M29/M67, M57–M59, M81/N85 da provare, M91 parziale. Dettagli nelle note, coda e RIFERIMENTI-TECNICI.
 
