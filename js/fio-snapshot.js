@@ -128,15 +128,20 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
       const id=typeof s.StorageId==="string"&&s.StorageId?s.StorageId:null;
       if(id&&seenStores.has(id)){if(b)b.stocksObservationComplete=false;for(const x of bases)if(x.stores?.some(v=>v.id===id)){x.stocksObservationComplete=false;for(const old of x.stores.filter(v=>v.id===id)){old.complete=false;old.siteVerified=false;}}for(const x of unassignedStores)if(x.id===id)x.complete=false;continue;}
       if(id)seenStores.add(id);
-      const items = parts(s.StorageItems);
-      const normalized={id,siteVerified:!!b?.siteId&&s.AddressableId===b.siteId,name:String(s.Name||"Magazzino").slice(0,80),seenAt:fioTime(s.Timestamp),items,complete:Array.isArray(s.StorageItems)&&items.length===s.StorageItems.length,weight:nonnegative(s.WeightLoad),weightCapacity:nonnegative(s.WeightCapacity),
+      const rawItems = Array.isArray(s.StorageItems) ? s.StorageItems : [];
+      const isShipment = i => String(i?.Type || "").toUpperCase() === "SHIPMENT";
+      const materialItems = rawItems.filter(i => !isShipment(i));
+      const shipments = rawItems.filter(isShipment).map(i => ({weight:nonnegative(i.TotalWeight),volume:nonnegative(i.TotalVolume)}));
+      const items = parts(materialItems);
+      const materialsComplete = Array.isArray(s.StorageItems) && items.length === materialItems.length;
+      const normalized={id,siteVerified:!!b?.siteId&&s.AddressableId===b.siteId,name:String(s.Name||"Magazzino").slice(0,80),seenAt:fioTime(s.Timestamp),items,shipments,complete:materialsComplete,weight:nonnegative(s.WeightLoad),weightCapacity:nonnegative(s.WeightCapacity),
         volume:nonnegative(s.VolumeLoad),volumeCapacity:nonnegative(s.VolumeCapacity),
-        units:(Array.isArray(s.StorageItems)?s.StorageItems:[]).filter(i=>isTicker(code(i?.MaterialTicker))).map(i=>({ticker:code(i.MaterialTicker),weight:nonnegative(i.MaterialWeight),volume:nonnegative(i.MaterialVolume)}))};
+        units:materialItems.filter(i=>isTicker(code(i?.MaterialTicker))).map(i=>({ticker:code(i.MaterialTicker),weight:nonnegative(i.MaterialWeight),volume:nonnegative(i.MaterialVolume)}))};
       if(!b){unassignedStores.push({...normalized,address:typeof s.AddressableId==="string"?s.AddressableId:null});continue;}
       b.stores.push(normalized);
       b.stocksKnown = true;
       b.stocksObservationComplete = b.stocksObservationComplete !== false &&
-        Array.isArray(s.StorageItems) && items.length === s.StorageItems.length;
+        materialsComplete;
       for (const p of items) b.stocks[p.ticker] = (b.stocks[p.ticker] || 0) + p.amount;
     }
   }
