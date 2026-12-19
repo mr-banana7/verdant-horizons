@@ -29,10 +29,13 @@ function renderCompany() {
   select.disabled = companyBusy || !db.profiles.length;
   const stamp = p?.fioSnapshot?.syncedAt || p?.fioSyncedAt;
   const date = stamp && Number.isFinite(Date.parse(stamp)) ? new Date(stamp).toLocaleString("it-IT") : null;
-  const failed = last && last.user === p?.fioUser && last.done === false;
+  const collections=p?.fioSnapshot?.collections;
+  const failed = (last && last.user === p?.fioUser && last.done === false)||Object.values(collections||{}).some(c=>c.result==="failed"||c.result==="partial");
+  const format=t=>Number.isFinite(t)?new Date(t).toLocaleString("it-IT"):"N/D";
+  const detail=collections?Object.entries({production:"Code",storage:"Magazzini",workforce:"Lavoratori"}).map(([k,label])=>{const c=collections[k]||{};return `${label}: rilevazione ${format(c.observedAt)}, import riuscito ${format(c.importedAt)}, tentativo ${format(c.attemptedAt)} (${({received:"riuscito",empty:"vuoto valido",partial:"parziale",failed:"fallito",unknown:"ignoto"})[c.result]||"ignoto"}${c.retained?", dato precedente conservato":""})`;}).join(" · "):null;
   $("companyFreshness").textContent = companyBusy ? "Azienda · richiesta FIO in corso…" :
     "Azienda · " + (failed ? "aggiornamento non riuscito; " : "") +
-    (date ? "import FIO " + date : "nessun import FIO") + ". Rilevazione gioco nelle viste.";
+    (detail || (date ? "ultimo import FIO " + date + " · dettaglio per raccolta non disponibile" : "nessun import FIO")) + ".";
   $("companyFreshness").classList.toggle("error", !!failed && !companyBusy);
   for (const id of buttonIds.filter(x=>x!=="update")) {
     const busy = companyBusy || (id==="contextBothRefresh" && bothBusy);
