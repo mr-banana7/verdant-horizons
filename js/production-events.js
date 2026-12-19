@@ -70,7 +70,7 @@ export function simulateLine(line, now, observedAt = null) {return productionEve
  */
 export function lineDeadlines(line, s, now) {
   const unknown = {first:null,last:null,recurring:false};
-  if (line.ordersKnown !== true || (Number.isFinite(line.fioOrders) && line.fioOrders !== line.orders.length) ||
+  if (line.stale === true || line.ordersKnown !== true || (Number.isFinite(line.fioOrders) && line.fioOrders !== line.orders.length) ||
       line.capacityKnown !== true || !Number.isInteger(line.capacity) || line.capacity <= 0 ||
       s.truncated || s.uncertainActive) return {...unknown,recurring:s.recurring};
   if (s.halted || s.flags.unknown || (line.orders.length && !Number.isFinite(line.efficiency))) return {...unknown,recurring:s.recurring};
