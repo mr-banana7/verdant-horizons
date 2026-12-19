@@ -96,7 +96,9 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
     for (const line of production.data.slice(0, 200)) {
       if (!line || typeof line !== "object" || Array.isArray(line)) continue;
       const raw = Array.isArray(line.Orders) ? line.Orders : [];
-      const orders = raw.slice(0, 200).map(readOrder).filter(Boolean);
+      const parsed = raw.slice(0, 200).map((order,index)=>({order,index,parsed:readOrder(order)}));
+      const orders = parsed.map(x=>x.parsed).filter(Boolean);
+      const incompleteOrders = parsed.filter(x=>!x.parsed).map(({order,index})=>({index,recipe:String(order?.StandardRecipeName||"").slice(0,80),inputs:parts(order?.Inputs),outputs:parts(order?.Outputs),started:num(order?.StartedEpochMs),completion:num(order?.CompletionEpochMs),durationMs:num(order?.DurationMs),recurring:typeof order?.Recurring==="boolean"?order.Recurring:null,halted:!!order?.IsHalted,reason:parts(order?.Outputs).length?"Durata non determinabile":"Prodotti non leggibili"}));
       baseFor(line.SiteId, line.PlanetName, line.PlanetNaturalId, line.PlanetIdentifier).lines.push({
         building: buildingOf(line, orders),
         capacity: Math.max(1, Math.min(200, Math.floor(num(line.Capacity) || 1))),
@@ -107,6 +109,7 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
         ordersKnown: Array.isArray(line.Orders),
         fioOrders: Array.isArray(line.Orders) ? raw.length : null, // absent Orders is not a known empty queue
         orders,
+        incompleteOrders,
       });
     }
 
