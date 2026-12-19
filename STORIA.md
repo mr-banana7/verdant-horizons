@@ -393,3 +393,36 @@ N94 proposta. Baseline v65 ciclo 1 e negativo CSS contestuale. Candidato PR #91 
 N95 proposta. Baseline aggiornata ciclo 1 dopo rilievi N94. PR #91 SHA f64ab92a29ec98f93c01d8fca71e492d5871a8fe, CI 49449553451: 85/85 browser (B84 responsive, B85 deficit storico/futuro), 9/9 motori, 55 moduli senza cicli, negativi omissione/rimozione/rollback superati; digest M83 invariato, 26 casi acquisiti, artifact 16837203157. #homeFioRefresh tecnicamente approvato da Controllo, #exchange storico preservato. Raccomandazione: verificare PNG/stati/report aggiornati e approvare esplicitamente la baseline prima della registrazione e del ciclo 2; nessuna attivazione o consegna applicativa. Dettagli GATE-GRAFICO.md.
 
 PR #91: candidato ciclo 1 f64ab92a29ec98f93c01d8fca71e492d5871a8fe, CI 49449553451 rossa sul gate storico di parità; 85 browser, 9 motori, 26 casi proposti secondo N95; Java/build/packaging non eseguiti. La nuova decisione non certifica retroattivamente questo candidato né cancella i report. Proseguire nella stessa PR dopo adeguamento documentato di regole e CI da parte di Sviluppo; mandato in MODIFICHE.md. Nessuna chiusura di voci funzionali.
+
+## 19/12/2026 — v66 correttiva, decisione Discussione
+
+Utente approva nove correzioni e slittamento dei cicli 3–4 a v67 e 5–6 a v68. Registrazione in Accettate; nessun mandato applicativo implicito. Analisi statica Sviluppo sul commit 3863e3a81757775bcccd68a896d669e7cfff9f85: parser SHIPMENT scarta ticker nullo e invalida completezza; refresh Produzione non ascolta direttamente eventi aziendali; raccolta fallita può sostituire code valide; ordini non interpretabili scartati. Episodi Android e latenza FIO non riprodotti. Diagnostica reale Katoa: SHIPMENT 41,52 t/24 m³, carico deposito 1277,256 t/687,402 m³; SiteId corrispondente; consumi EXO/PT 0,5, PWO 0,8, REP 0,2 per intervallo. Nessuna prova reale chiusa.
+
+### M107 — Conservazione ultime code valide
+Conservare ultima raccolta valida su errore, timeout, 204 non interpretabile o formato invalido; distinguere vuoto valido, parziale e fallimento. Dati conservati marcati vecchi; nessuna disponibilità certa da code incomplete. Risposte parziali esplicite, senza cancellazioni silenziose.
+
+### M108 — Refresh Produzione
+Ricalcolare dopo aggiornamenti aziendali e mercato in entrambi gli ordini di completamento, preservando filtri, selezioni e dettagli aperti.
+
+### M109 — Ordini incompleti
+Conservare rappresentazione consultabile degli ordini non interpretabili con motivazione e dati disponibili; escludere dai calcoli che richiedono certezza. Segnalare limiti di importazione e ordini sospesi/ricorrenze ignote senza inventare dati.
+
+### M110 — Carico SHIPMENT
+Separare spedizioni dai materiali produttivi; conservare TotalWeight/TotalVolume validi senza ticker, prezzo o quantità inventati. Non sommare due volte al carico aggregato FIO.
+
+### M111 — Completezza scorte
+Separare completezza quantità produttive, carico fisico e dimensioni unitarie; SHIPMENT valido non invalida automaticamente scorte. Conservare protezioni per incertezze reali in fabbisogni, eccedenze, acquisti, capacità e trasferimenti.
+
+### M112 — Timestamp FIO per raccolta
+Distinguere ultima rilevazione, ultima importazione riuscita ed esito dell'ultimo tentativo per raccolta; fuso coerente, dati vecchi/mancanti espliciti. Refresh parziale o background non rende recenti altre raccolte.
+
+### M113 — Diagnostica ordini
+Conteggi ricevuti, interpretati, esclusi e visualizzati per base/linea/ordine, identificativi e motivazioni; distinguere fonte, importazione, elaborazione e vista. Non esporre credenziali; M50 resta aperta.
+
+### M114 — Coerenza revisioni
+Produzione, Code, Home, Fabbisogni e lista acquisti usano revisione coerente dello snapshot; ricalcolare o invalidare proiezioni precedenti. Parità a stesso scenario, senza confondere finalità differenti.
+
+### M115 — Consumi lavoratori leggibili
+Mostrare consumo medio frazionario e prudenziale utilizzato nelle previsioni, senza modificare formule M61 né dichiarare verificati prelievi reali.
+
+Collaudi richiesti: mercato prima/dopo azienda; timeout, 204, vuoto valido, parziale, invalido; ordini attivi/pending/sospesi/ricorrenti e campi mancanti; deposito misto con SHIPMENT e totali validi; capacità, fabbisogni, eccedenze, acquisti, trasferimenti e materiali condivisi; stessa revisione tra viste; consumi frazionari per più categorie e formule invariate. Migrazione e gate obbligatori invariati; controllo anticipato per alto rischio secondo PROGETTO. Continuità produttiva oltre code: proposta separata non approvata, fuori v66; nessun cambio formule M61. Affitti FIO e ricorrenze reali ancora da verificare.
