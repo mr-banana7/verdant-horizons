@@ -63,10 +63,10 @@ export function renderQueues() {
         " Carenze stimate precedenti: esito e ripresa effettivi non verificabili." : "");
     meta.className = old ? "hint warning" : "hint";
     const partialBases=baseSelect.value?bases.filter((b,i)=>String(b.siteId||i)===baseSelect.value):bases;
-    const partial=partialBases.filter(b=>b.partialLines?.length).map(b=>`<div class="queue-line"><strong>${escapeHTML(b.planet||"Base")} · ultimo tentativo parziale (escluso dalle proiezioni)</strong>${b.partialLines.map(l=>`<div>${escapeHTML(l.building)}${lineDiagnostics(l)}</div>`).join("")}</div>`).join("");
+    const partial=partialBases.filter(b=>b.partialLines?.length).map(b=>`<div class="queue-line"><strong>${escapeHTML(b.planet||"Base")} · ultimo tentativo parziale (escluso dalle proiezioni)</strong>${b.partialLines.map((l,i)=>`<div>${escapeHTML(l.building)}${lineDiagnostics(l,new Set(),b.partialLineSources?.[i])}</div>`).join("")}</div>`).join("");
     const diagnostics=snap.productionDiagnostics;
     const summary=diagnostics?`<div class="mini">Fonte ultimo tentativo: linee ricevute ${diagnostics.receivedLines??"N/D"} · importate ${diagnostics.interpretedLines} · escluse ${diagnostics.receivedLines===null?"N/D":Math.max(0,diagnostics.receivedLines-diagnostics.interpretedLines)} (limite ${diagnostics.limit}). Linee visualizzate nel filtro: ${shown.length}.</div>`:"";
-    list.innerHTML = summary+partial+(shown.length ? '<div class="queue-legend">▸ barra piena: dato FIO · ▹ barra a righe e corsivo: stima dell\'app</div>' : "") + shown.map((l) => lineCard({...l,openDetails}, now)).join("") || (missing||snap.productionComplete!==true ? '<div class="hint">Perimetro delle code non verificabile.</div>' : '<div class="hint">Nessuna linea di produzione in FIO.</div>');
+    list.innerHTML = summary+partial+((shown.length ? '<div class="queue-legend">▸ barra piena: dato FIO · ▹ barra a righe e corsivo: stima dell\'app</div>' : "") + shown.map((l) => lineCard({...l,openDetails}, now)).join("") || (missing||snap.productionComplete!==true ? '<div class="hint">Perimetro delle code non verificabile.</div>' : '<div class="hint">Nessuna linea di produzione in FIO.</div>'));
   }
 
   syncNotifications();

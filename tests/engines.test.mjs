@@ -191,7 +191,10 @@ test("M107/M109/M113: tentativo parziale consultabile, code precedenti conservat
   const partial=retainCollections(buildSnapshot(sites,unavailable,production([null,valid])),prior);
   assert.equal(partial.productionComplete,false);
   assert.equal(partial.bases[0].lines[0].stale,true);
-  assert.equal(partial.bases[0].partialLines[0].orders[0].sourceIndex,1);
+  assert.equal(partial.bases[0].partialLineSources[0],0);
+  assert.equal(partial.bases[0].partialLines[0].orders.length,1);
+  assert.equal(Object.hasOwn(prior.bases[0].lines[0],"incompleteOrders"),false);
+  assert.equal(Object.hasOwn(prior.bases[0].lines[0].orders[0],"sourceIndex"),false);
   assert.equal(partial.bases[0].partialLines[0].incompleteOrders[0].index,0);
   assert.equal(partial.productionDiagnostics.receivedLines,1);
   assert.equal(lineDeadlines(partial.bases[0].lines[0],scheduleLine(partial.bases[0].lines[0],now),now).first,null);

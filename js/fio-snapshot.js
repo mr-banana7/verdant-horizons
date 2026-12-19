@@ -97,10 +97,11 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
       if (!line || typeof line !== "object" || Array.isArray(line)) continue;
       const raw = Array.isArray(line.Orders) ? line.Orders : [];
       const parsed = raw.slice(0, 200).map((order,index)=>({order,index,parsed:readOrder(order)}));
-      const orders = parsed.filter(x=>x.parsed).map(x=>({...x.parsed,sourceIndex:x.index}));
+      const orders = parsed.map(x=>x.parsed).filter(Boolean);
       const incompleteOrders = parsed.filter(x=>!x.parsed).map(({order,index})=>({index,recipe:String(order?.StandardRecipeName||"").slice(0,80),inputs:parts(order?.Inputs),outputs:parts(order?.Outputs),started:num(order?.StartedEpochMs),completion:num(order?.CompletionEpochMs),durationMs:num(order?.DurationMs),recurring:typeof order?.Recurring==="boolean"?order.Recurring:null,halted:!!order?.IsHalted,reason:parts(order?.Outputs).length?"Durata non determinabile":"Prodotti non leggibili"}));
-      baseFor(line.SiteId, line.PlanetName, line.PlanetNaturalId, line.PlanetIdentifier).lines.push({
-        sourceIndex,
+      const base=baseFor(line.SiteId, line.PlanetName, line.PlanetNaturalId, line.PlanetIdentifier);
+      (base.lineSources??=[]).push(sourceIndex);
+      base.lines.push({
         building: buildingOf(line, orders),
         capacity: Math.max(1, Math.min(200, Math.floor(num(line.Capacity) || 1))),
         capacityKnown: Number.isInteger(num(line.Capacity)) && num(line.Capacity) > 0 && num(line.Capacity) <= 200,
@@ -110,7 +111,7 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
         ordersKnown: Array.isArray(line.Orders),
         fioOrders: Array.isArray(line.Orders) ? raw.length : null, // absent Orders is not a known empty queue
         orders,
-        incompleteOrders,
+        ...(incompleteOrders.length?{incompleteOrders}:{}),
       });
     }
 
@@ -138,7 +139,7 @@ export function buildSnapshot(sites, storage, production, workforce = { status: 
       const shipments = rawItems.filter(isShipment).map(i => ({weight:nonnegative(i.TotalWeight),volume:nonnegative(i.TotalVolume)}));
       const items = parts(materialItems);
       const materialsComplete = Array.isArray(s.StorageItems) && items.length === materialItems.length;
-      const normalized={id,siteVerified:!!b?.siteId&&s.AddressableId===b.siteId,name:String(s.Name||"Magazzino").slice(0,80),seenAt:fioTime(s.Timestamp),items,shipments,complete:materialsComplete,weight:nonnegative(s.WeightLoad),weightCapacity:nonnegative(s.WeightCapacity),
+      const normalized={id,siteVerified:!!b?.siteId&&s.AddressableId===b.siteId,name:String(s.Name||"Magazzino").slice(0,80),seenAt:fioTime(s.Timestamp),items,...(shipments.length?{shipments}:{}),complete:materialsComplete,weight:nonnegative(s.WeightLoad),weightCapacity:nonnegative(s.WeightCapacity),
         volume:nonnegative(s.VolumeLoad),volumeCapacity:nonnegative(s.VolumeCapacity),
         units:materialItems.filter(i=>isTicker(code(i?.MaterialTicker))).map(i=>({ticker:code(i.MaterialTicker),weight:nonnegative(i.MaterialWeight),volume:nonnegative(i.MaterialVolume)}))};
       if(!b){unassignedStores.push({...normalized,address:typeof s.AddressableId==="string"?s.AddressableId:null});continue;}
@@ -201,8 +202,9 @@ export function retainCollections(next, previous, {background=false}={}) {
       let b=next.bases.find(x=>matches(x,prior));
       if(!b){b={planet:prior.planet,siteId:prior.siteId,lines:[],stocks:{},stocksKnown:false,workers:null};next.bases.push(b);}
       if(key==="production"){
-        if(current.result==="partial"&&b.lines.length)b.partialLines=b.lines;
+        if(current.result==="partial"&&b.lines.length){b.partialLines=b.lines;b.partialLineSources=b.lineSources;}
         b.lines=(prior.lines||[]).map(l=>({...l,stale:true}));
+        b.lineSources=prior.lineSources;
       }else if(key==="storage"){
         if(untouched||prior.stocksKnown){Object.assign(b,{stocks:prior.stocks,stocksKnown:prior.stocksKnown,stocksObservationComplete:untouched?prior.stocksObservationComplete:false,stores:(prior.stores||[]).map(s=>untouched?s:{...s,stale:true,complete:false})});}
       }else if(prior.workers){b.workers=untouched?prior.workers:{...prior.workers,stale:true,incomplete:true};}
