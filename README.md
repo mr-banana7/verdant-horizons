@@ -79,7 +79,7 @@ I flussi e i contratti sono documentati in [ARCHITETTURA.md](ARCHITETTURA.md); b
 
 ## Novità della v66 (candidato)
 
-Correzioni M107–M115: conservazione dati FIO, refresh Produzione, diagnostica ordini, carico spedizioni, completezza scorte, timestamp e revisioni, leggibilità consumi lavoratori. Candidato in verifica, non ancora pubblicato.
+Correzioni M107–M115: conservazione dati FIO, refresh Produzione, diagnostica ordini, carico spedizioni, completezza scorte, timestamp e revisioni, leggibilità consumi lavoratori. Ripristino delle esportazioni Android tramite selettore di file nativo. Candidato in verifica, non ancora pubblicato.
 
 ## Novità della v65
 
