@@ -1,7 +1,7 @@
 import { code } from "./data-values.js";
 import { isTicker } from "./ticker.js";
 import { db, setActiveProfile } from "./store.js";
-import { buildSnapshot } from "./fio-snapshot.js";
+import { buildSnapshot, retainCollections } from "./fio-snapshot.js";
 import { buildShips } from "./fio-ships.js";
 
 function companyName(data) {
@@ -101,7 +101,7 @@ export function saveImportedCompany(username, auth, results) {
   if (planet && (!p.planet || p.fioSyncedAt)) p.planet = planet;
   if (buildings && (!p.buildings || p.fioSyncedAt)) p.buildings = buildings;
   p.fioSites = sites;
-  p.fioSnapshot = buildSnapshot(sites, get("Magazzini"), get("Produzioni e code"), get("Lavoratori"));
+  p.fioSnapshot = retainCollections(buildSnapshot(sites, get("Magazzini"), get("Produzioni e code"), get("Lavoratori")), p.fioSnapshot);
   p.fioSyncedAt = p.fioSnapshot.syncedAt;
   p.inventoryRevision=(Number.isSafeInteger(p.inventoryRevision)&&p.inventoryRevision>=0?p.inventoryRevision:0)+1;
   p.fioShips = buildShips(get("Navi"), get("Voli"), get("Magazzini")); // M28: not required for the import, a failing route only says so in the view

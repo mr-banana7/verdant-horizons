@@ -31,7 +31,7 @@ test("economia: input espliciti, efficienza ponderata e ordine M60",()=>{
 });
 
 import { rankRecipes, recipesForMaterial } from "../js/recipe-ranking.js";
-import { buildSnapshot, fioTime, readSatisfaction } from "../js/fio-snapshot.js";
+import { buildSnapshot, retainCollections, fioTime, readSatisfaction } from "../js/fio-snapshot.js";
 import { reserveFor } from "../js/inventory.js";
 
 test("normalizzazione FIO: timestamp, assenza e soddisfazione non dedotta",()=>{
@@ -180,4 +180,49 @@ test("M92: ledger unico, orizzonti distinti, attivi esclusi, riserva e due vinco
   assert.ok(allocation.ships.every(s=>s.weight>=0&&s.volume>=0));
   for(const [ticker,n] of [["RAT",5],["DW",3]])assert.equal(allocation.ships.flatMap(s=>s.items).filter(x=>x.ticker===ticker).reduce((t,x)=>t+x.quantity,0)+allocation.residual.filter(x=>x.ticker===ticker).reduce((t,x)=>t+x.quantity,0),n);
   assert.equal(allocateCargo([{ticker:"RAT",quantity:1,unitWeight:null,unitVolume:1}], [cargo("S1",6,4)],now).residual[0].quantity,1);
+});
+
+
+test("M107/M109/M113: tentativo parziale consultabile, code precedenti conservate",()=>{
+  const sites=[{siteId:"A",planet:"Alpha"}], unavailable={status:204};
+  const valid={StandardRecipeName:"FRM:test",DurationMs:H,Inputs:[],Outputs:[{MaterialTicker:"GRN",MaterialAmount:1}],Recurring:false};
+  const production=Orders=>({status:200,data:[{SiteId:"A",Type:"FRM",Capacity:1,Efficiency:1,Timestamp:now,Orders}]});
+  const prior=buildSnapshot(sites,unavailable,production([valid]));
+  const partial=retainCollections(buildSnapshot(sites,unavailable,production([null,valid])),prior);
+  assert.equal(partial.productionComplete,false);
+  assert.equal(partial.bases[0].lines[0].stale,true);
+  assert.equal(partial.bases[0].partialLineSources[0],0);
+  assert.equal(partial.bases[0].partialLines[0].orders.length,1);
+  assert.equal(Object.hasOwn(prior.bases[0].lines[0],"incompleteOrders"),false);
+  assert.equal(Object.hasOwn(prior.bases[0].lines[0].orders[0],"sourceIndex"),false);
+  assert.equal(partial.bases[0].partialLines[0].incompleteOrders[0].index,0);
+  assert.equal(partial.productionDiagnostics.receivedLines,1);
+  assert.equal(lineDeadlines(partial.bases[0].lines[0],scheduleLine(partial.bases[0].lines[0],now),now).first,null);
+  const first=retainCollections(buildSnapshot(sites,unavailable,production([null,valid])),null);
+  assert.equal(first.bases[0].lines[0].stale,true);
+  const empty=buildSnapshot(sites,unavailable,{status:200,data:[]});
+  assert.equal(retainCollections(buildSnapshot(sites,unavailable,production([null,valid])),empty).bases[0].lines.length,0);
+  assert.equal(retainCollections(empty,prior).bases[0].lines.length,0);
+});
+
+
+test("Android export: exact bytes, cancellation and write failure",async()=>{
+  const {saveBlob}=await import("../js/util.js");
+  const oldCap=globalThis.Capacitor, oldWindow=globalThis.window;
+  const messages=[]; let args, response={saved:true};
+  try {
+    globalThis.window={alert:m=>messages.push(m)};
+    globalThis.Capacitor={isNativePlatform:()=>true,PluginHeaders:[{name:"VerdantNative"}],nativePromise:async(plugin,method,options)=>{args={plugin,method,options};if(response instanceof Error)throw response;return response;}};
+    const blob=new Blob(["\ufeffMateriale;Quantità\nGRN;2\n"],{type:"text/csv;charset=utf-8"});
+    assert.equal(await saveBlob(blob,"test.csv"),true);
+    assert.equal(args.plugin,"VerdantNative");assert.equal(args.method,"saveExport");
+    assert.equal(args.options.name,"test.csv");assert.equal(args.options.mime,"text/csv");
+    assert.deepEqual(Buffer.from(args.options.data,"base64"),Buffer.from(await blob.arrayBuffer()));
+    assert.equal(messages.length,1);
+    response={cancelled:true};assert.equal(await saveBlob(blob,"test.csv"),false);assert.equal(messages.length,1);
+    response=new Error("write failed");assert.equal(await saveBlob(blob,"test.csv"),false);assert.equal(messages.length,2);
+    response={saved:true};const json=new Blob(['{"nome":"città"}'],{type:"application/json"});
+    assert.equal(await saveBlob(json,"backup.json"),true);assert.equal(args.options.mime,"application/json");
+    assert.deepEqual(Buffer.from(args.options.data,"base64"),Buffer.from(await json.arrayBuffer()));
+  } finally {if(oldCap===undefined)delete globalThis.Capacitor;else globalThis.Capacitor=oldCap;if(oldWindow===undefined)delete globalThis.window;else globalThis.window=oldWindow;}
 });

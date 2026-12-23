@@ -30,7 +30,23 @@ export { tickerOf } from "./data-values.js";
 export { isTicker } from "./ticker.js";
 export const csvCell = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
 
-export function saveBlob(blob, name) {
+export async function saveBlob(blob, name) {
+  const cap=globalThis.Capacitor;
+  if(cap?.isNativePlatform?.()){
+    try {
+      if(!cap.PluginHeaders?.some(h=>h.name==="VerdantNative"))throw new Error("Salvataggio nativo non disponibile");
+      const bytes=new Uint8Array(await blob.arrayBuffer());
+      let binary="";
+      for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+      const result=await cap.nativePromise("VerdantNative","saveExport",{name,mime:blob.type.split(";")[0]||"application/octet-stream",data:btoa(binary)});
+      if(result?.saved===true)window.alert("File salvato.");
+      else if(result?.cancelled!==true)throw new Error("Salvataggio non confermato");
+      return result?.saved===true;
+    } catch(e) {
+      window.alert("Impossibile salvare il file. Riprova.");
+      return false;
+    }
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -39,6 +55,7 @@ export function saveBlob(blob, name) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return true;
 }
 
 /** Replace a <select>'s options, keeping the previous value when still available. */

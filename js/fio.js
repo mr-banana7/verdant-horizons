@@ -237,12 +237,13 @@ export async function importCompany({username: requestedUser, contextual = false
       results.forEach((r) => (r.status === 200 ? card(r.label, summary(r.data), shape(r.data), true) : card(r.label, "Non disponibile", "HTTP " + r.status + (r.error ? " · " + r.error : ""), false)));
       card("Profilo creato / aggiornato", p.name + " · " + sites.length + " basi", buildings || "Edifici presenti in FIO ma non ancora identificati per codice", true);
       const prod = get("Produzioni e code");
-      const prodEmpty = prod.status === 204 || (prod.status === 200 && Array.isArray(prod.data) && prod.data.length === 0);
+      const prodEmpty = prod.status === 200 && Array.isArray(prod.data) && prod.data.length === 0;
+      const prodResult=p.fioSnapshot.collections?.production;
       const lineCount = p.fioSnapshot.bases.reduce((n, b) => n + b.lines.length, 0);
       say(
         `Profilo «${p.name}» ${existing ? "aggiornato" : "creato"} automaticamente · ${sites.length} basi importate.` +
           (guessed ? "" : " Nome azienda non disponibile da FIO: usato lo username, modificabile nel profilo.") +
-          (prodEmpty
+          (prodResult?.result==="failed"||prodResult?.result==="partial"? " Code FIO non aggiornate completamente: "+(prodResult.retained?"dato precedente conservato.":"nessun dato precedente disponibile.") : prodEmpty
             ? " Le code FIO risultano vuote: apri PROD e PRODQ in APEX con FIO Client attivo per alimentare il database."
             : ` ${lineCount} linee di produzione lette: le trovi in Code.`),
         "ok",

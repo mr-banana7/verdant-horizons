@@ -1,5 +1,12 @@
 package io.github.mrbanana7.verdanthorizons;
 
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.util.Base64;
+import androidx.activity.result.ActivityResult;
+import com.getcapacitor.annotation.ActivityCallback;
+import java.io.OutputStream;
 import android.content.Context;
 import android.content.SharedPreferences;
 import androidx.work.Constraints;
@@ -31,6 +38,57 @@ public class VerdantNativePlugin extends Plugin {
 
     static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    // Storage Access Framework: no broad storage permission and no silent WebView blob download.
+    @PluginMethod
+    public void saveExport(PluginCall call) {
+        String name = call.getString("name", "");
+        String mime = call.getString("mime", "application/octet-stream");
+        String data = call.getString("data");
+        if (name == null || name.trim().isEmpty() || name.length() > 255 ||
+            name.contains("/") || name.contains("\\") || name.indexOf(0) >= 0 ||
+            data == null || mime == null || !mime.matches("[a-zA-Z0-9.+_-]+/[a-zA-Z0-9.+_-]+")) {
+            call.reject("File non valido");
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(mime);
+        intent.putExtra(Intent.EXTRA_TITLE, name);
+        try {
+            startActivityForResult(call, intent, "exportResult");
+        } catch (Exception e) {
+            call.reject("Selettore file non disponibile");
+        }
+    }
+
+    @ActivityCallback
+    private void exportResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (result.getResultCode() == Activity.RESULT_CANCELED) {
+            JSObject response = new JSObject();
+            response.put("cancelled", true);
+            call.resolve(response);
+            return;
+        }
+        Uri uri = result.getData() == null ? null : result.getData().getData();
+        if (result.getResultCode() != Activity.RESULT_OK || uri == null) {
+            call.reject("Destinazione non disponibile");
+            return;
+        }
+        try {
+            byte[] bytes = Base64.decode(call.getString("data", ""), Base64.DEFAULT);
+            try (OutputStream out = getContext().getContentResolver().openOutputStream(uri, "wt")) {
+                if (out == null) throw new java.io.IOException("Destinazione non scrivibile");
+                out.write(bytes);
+            }
+            JSObject response = new JSObject();
+            response.put("saved", true);
+            call.resolve(response);
+        } catch (Exception e) {
+            call.reject("Scrittura file non riuscita");
+        }
     }
 
     @PluginMethod
