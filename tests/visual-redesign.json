@@ -1,5 +1,5 @@
 {
-  "version": 65,
+  "version": 66,
   "cases": {
     "320-dashboardView": "M88 intestazioni contestuali e redesign ciclo 1 (N94/N95)",
     "320-marketsView": "M88 intestazioni contestuali e redesign ciclo 1 (N94/N95)",
@@ -14,5 +14,5 @@
     "1280-bilancioView": "M88 intestazioni contestuali e redesign ciclo 1 (N94/N95)",
     "1280-warehousesView": "M88/M90/M91/M81-N85/M92: Inventari, nuova organizzazione e strumenti"
   },
-  "reason": "Mandato PR #96; differenze intenzionali v65. Report soltanto, nessun riferimento autocertificato."
+  "reason": "Deroga utente 23/12/2026: hotfix esportazioni Android isolato dalla v65; solo differenze visive storiche, invarianti e negativi obbligatori. Non costituisce approvazione di baseline."
 }

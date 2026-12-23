@@ -1,6 +1,6 @@
 // Network-first for the app's own files, with an offline fallback.
 // FIO requests (another origin) are never intercepted or cached.
-const CACHE = "verdant-horizons-v65";
+const CACHE = "verdant-horizons-v66";
 const STATIC = [
   "./",
   "./index.html",
