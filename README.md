@@ -77,6 +77,10 @@ I flussi e i contratti sono documentati in [ARCHITETTURA.md](ARCHITETTURA.md); b
 - Si usano solo richieste `GET`: l'app non modifica nulla nel gioco.
 - I backup importati vengono validati campo per campo prima di essere usati.
 
+## Novità della v66
+
+Ripristino delle esportazioni Android tramite selettore di file nativo. Hotfix isolato; deroga grafica autorizzata dall'utente il 23/12/2026, limitata alla v66.
+
 ## Novità della v65
 
 - **M88/M70/M69/M89:** intestazioni contestuali e responsive, Home operativa con tre anticipi indipendenti, Code con eventi e carenze condivisi.

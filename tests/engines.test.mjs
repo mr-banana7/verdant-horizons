@@ -181,3 +181,25 @@ test("M92: ledger unico, orizzonti distinti, attivi esclusi, riserva e due vinco
   for(const [ticker,n] of [["RAT",5],["DW",3]])assert.equal(allocation.ships.flatMap(s=>s.items).filter(x=>x.ticker===ticker).reduce((t,x)=>t+x.quantity,0)+allocation.residual.filter(x=>x.ticker===ticker).reduce((t,x)=>t+x.quantity,0),n);
   assert.equal(allocateCargo([{ticker:"RAT",quantity:1,unitWeight:null,unitVolume:1}], [cargo("S1",6,4)],now).residual[0].quantity,1);
 });
+
+
+test("Android export: exact bytes, cancellation and write failure",async()=>{
+  const {saveBlob}=await import("../js/util.js");
+  const oldCap=globalThis.Capacitor, oldWindow=globalThis.window;
+  const messages=[]; let args, response={saved:true};
+  try {
+    globalThis.window={alert:m=>messages.push(m)};
+    globalThis.Capacitor={isNativePlatform:()=>true,PluginHeaders:[{name:"VerdantNative"}],nativePromise:async(plugin,method,options)=>{args={plugin,method,options};if(response instanceof Error)throw response;return response;}};
+    const blob=new Blob(["\ufeffMateriale;Quantità\nGRN;2\n"],{type:"text/csv;charset=utf-8"});
+    assert.equal(await saveBlob(blob,"test.csv"),true);
+    assert.equal(args.plugin,"VerdantNative");assert.equal(args.method,"saveExport");
+    assert.equal(args.options.name,"test.csv");assert.equal(args.options.mime,"text/csv");
+    assert.deepEqual(Buffer.from(args.options.data,"base64"),Buffer.from(await blob.arrayBuffer()));
+    assert.equal(messages.length,1);
+    response={cancelled:true};assert.equal(await saveBlob(blob,"test.csv"),false);assert.equal(messages.length,1);
+    response=new Error("write failed");assert.equal(await saveBlob(blob,"test.csv"),false);assert.equal(messages.length,2);
+    response={saved:true};const json=new Blob(['{"nome":"città"}'],{type:"application/json"});
+    assert.equal(await saveBlob(json,"backup.json"),true);assert.equal(args.options.mime,"application/json");
+    assert.deepEqual(Buffer.from(args.options.data,"base64"),Buffer.from(await json.arrayBuffer()));
+  } finally {if(oldCap===undefined)delete globalThis.Capacitor;else globalThis.Capacitor=oldCap;if(oldWindow===undefined)delete globalThis.window;else globalThis.window=oldWindow;}
+});
